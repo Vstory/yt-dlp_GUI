@@ -39,8 +39,8 @@ All Rust compilation, `cargo check` and `cargo test` happen in CI (`.github/work
 |---|---|---|
 | P0 | Skeleton, build, CI | done |
 | P1 | `tools_status` + `probe`, format picker | done |
-| P2 | `start_download`, progress events, task list | next |
-| P3 | cancel, open folder, error mapping | planned |
+| P2 | `start_download`, progress events, task list, log panel | done |
+| P3 | open folder, error-code mapping, cancel polish | next |
 | P4 | full i18n, themes, window state | planned |
 | P5 | first release (NSIS) | planned |
 
