@@ -1,0 +1,57 @@
+{
+  "app": {
+    "title": "yt-dlp GUI",
+    "subtitle": "yt-dlp 的轻量桌面外壳"
+  },
+  "tools": {
+    "label": "运行环境",
+    "ytdlp": "yt-dlp",
+    "ffmpeg": "ffmpeg",
+    "jsRuntime": "JS 运行时",
+    "checking": "检测中…",
+    "missing": "未找到",
+    "recheck": "重新检测",
+    "missingHint": "安装后加入 PATH，再点重新检测。"
+  },
+  "url": {
+    "label": "视频地址",
+    "placeholder": "https://…",
+    "probe": "获取信息"
+  },
+  "media": {
+    "duration": "时长",
+    "uploader": "作者",
+    "empty": "粘贴链接并获取信息后选择格式。"
+  },
+  "format": {
+    "label": "格式",
+    "best": "最佳（视频 + 音频）",
+    "audioOnly": "仅音频（mp3）",
+    "specific": "指定格式"
+  },
+  "download": {
+    "start": "下载",
+    "cancel": "取消",
+    "openFolder": "打开文件夹",
+    "outputDir": "保存到",
+    "browse": "浏览",
+    "idle": "空闲"
+  },
+  "status": {
+    "downloading": "下载中",
+    "processing": "处理中",
+    "done": "已完成",
+    "failed": "失败",
+    "cancelled": "已取消"
+  },
+  "log": {
+    "title": "日志",
+    "empty": "暂无输出。"
+  },
+  "error": {
+    "E_NO_YTDLP": "PATH 里没有找到 yt-dlp。",
+    "E_PROBE_FAILED": "读取视频信息失败。",
+    "E_SPAWN_FAILED": "无法启动 yt-dlp。",
+    "E_CANCELLED": "下载已取消。"
+  }
+}
