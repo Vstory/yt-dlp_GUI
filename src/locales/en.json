@@ -33,14 +33,6 @@
     "audioTag": "audio",
     "videoTag": "video"
   },
-  "download": {
-    "start": "Download",
-    "cancel": "Cancel",
-    "openFolder": "Open folder",
-    "outputDir": "Save to",
-    "browse": "Browse",
-    "idle": "Idle"
-  },
   "status": {
     "downloading": "Downloading",
     "processing": "Processing",
@@ -58,5 +50,16 @@
     "E_SPAWN_FAILED": "Could not start yt-dlp.",
     "E_CANCELLED": "Download cancelled.",
     "unknown": "Something went wrong."
+  },
+  "task": {
+    "title": "Downloads"
+  },
+  "download": {
+    "start": "Download",
+    "cancel": "Cancel",
+    "openFolder": "Open folder",
+    "outputDir": "Save to",
+    "browse": "Browse",
+    "idle": "Idle"
   }
 }

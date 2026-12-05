@@ -1,0 +1,140 @@
+import { ref } from 'vue'
+import { invoke } from '@tauri-apps/api/core'
+import { listen } from '@tauri-apps/api/event'
+
+export type TaskStatus = 'downloading' | 'done' | 'failed' | 'cancelled'
+
+export interface Task {
+  id: string
+  title: string
+  status: TaskStatus
+  percent: number | null
+  speedBps: number | null
+  etaSec: number | null
+  downloadedBytes: number | null
+  totalBytes: number | null
+  outPath: string | null
+  cancelled: boolean
+}
+
+interface ProgressPayload {
+  taskId: string
+  percent: number | null
+  speedBps: number | null
+  etaSec: number | null
+  downloadedBytes: number | null
+  totalBytes: number | null
+  filename: string | null
+}
+
+interface DonePayload {
+  taskId: string
+  code: number
+  outPath: string | null
+}
+
+const MAX_LOG_LINES = 800
+
+const tasks = ref<Task[]>([])
+const logLines = ref<string[]>([])
+let listening = false
+
+function find(id: string) {
+  return tasks.value.find((t) => t.id === id)
+}
+
+/** Listeners are global and installed once; each task is matched by `taskId`. */
+async function subscribe() {
+  if (listening) return
+  listening = true
+
+  await listen<ProgressPayload>('dl://progress', ({ payload }) => {
+    const task = find(payload.taskId)
+    if (!task) return
+    if (payload.percent !== null) task.percent = payload.percent
+    task.speedBps = payload.speedBps
+    task.etaSec = payload.etaSec
+    task.downloadedBytes = payload.downloadedBytes
+    task.totalBytes = payload.totalBytes
+  })
+
+  await listen<{ taskId: string; line: string }>('dl://log', ({ payload }) => {
+    logLines.value.push(payload.line)
+    if (logLines.value.length > MAX_LOG_LINES) {
+      logLines.value.splice(0, logLines.value.length - MAX_LOG_LINES)
+    }
+  })
+
+  await listen<DonePayload>('dl://done', ({ payload }) => {
+    const task = find(payload.taskId)
+    if (!task) return
+    task.outPath = payload.outPath
+    if (task.cancelled) {
+      task.status = 'cancelled'
+    } else if (payload.code === 0) {
+      task.status = 'done'
+      task.percent = 100
+    } else {
+      task.status = 'failed'
+    }
+    task.speedBps = null
+    task.etaSec = null
+  })
+}
+
+export function useDownload() {
+  const starting = ref(false)
+
+  async function start(opts: {
+    url: string
+    format: string
+    audioOnly: boolean
+    outDir: string
+    title: string
+  }) {
+    await subscribe()
+    const id = crypto.randomUUID()
+    tasks.value.push({
+      id,
+      title: opts.title,
+      status: 'downloading',
+      percent: 0,
+      speedBps: null,
+      etaSec: null,
+      downloadedBytes: null,
+      totalBytes: null,
+      outPath: null,
+      cancelled: false,
+    })
+
+    starting.value = true
+    try {
+      await invoke('start_download', {
+        taskId: id,
+        url: opts.url,
+        format: opts.format,
+        outDir: opts.outDir,
+        audioOnly: opts.audioOnly,
+      })
+    } catch (err) {
+      const task = find(id)
+      if (task) task.status = 'failed'
+      throw err
+    } finally {
+      starting.value = false
+    }
+  }
+
+  async function cancel(id: string) {
+    const task = find(id)
+    if (task) task.cancelled = true
+    // The kill makes the child exit, so `dl://done` settles the final status.
+    await invoke('cancel', { taskId: id }).catch(() => {})
+  }
+
+  function clearFinished() {
+    tasks.value = tasks.value.filter((t) => t.status === 'downloading')
+  }
+
+  return { tasks, logLines, starting, start, cancel, clearFinished }
+}

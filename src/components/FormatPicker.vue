@@ -1,20 +1,13 @@
 <script setup lang="ts">
-import { computed } from 'vue'
 import { useI18n } from 'vue-i18n'
 import type { FormatInfo } from '../types'
 import { formatBytes } from '../lib/format'
+import { PRESETS } from '../lib/formats'
 
 defineProps<{ formats: FormatInfo[]; modelValue: string }>()
 const emit = defineEmits<{ 'update:modelValue': [string] }>()
 
 const { t } = useI18n()
-
-const presets = computed(() => [
-  { key: 'best', label: t('format.best') },
-  { key: 'audio', label: t('format.audioOnly') },
-  { key: '1080', label: t('format.upTo', { h: 1080 }) },
-  { key: '720', label: t('format.upTo', { h: 720 }) },
-])
 
 function detail(f: FormatInfo): string {
   const parts = [f.ext, f.formatId, f.resolution, formatBytes(f.filesize)]
@@ -27,13 +20,9 @@ function detail(f: FormatInfo): string {
 <template>
   <section class="picker">
     <p class="caption">{{ t('format.label') }}</p>
-    <label v-for="p in presets" :key="p.key" class="row">
-      <input
-        type="radio"
-        :checked="modelValue === p.key"
-        @change="emit('update:modelValue', p.key)"
-      />
-      <span>{{ p.label }}</span>
+    <label v-for="p in PRESETS" :key="p.key" class="row">
+      <input type="radio" :checked="modelValue === p.key" @change="emit('update:modelValue', p.key)" />
+      <span>{{ t(p.labelKey, { h: p.height ?? '' }) }}</span>
     </label>
 
     <template v-if="formats.length">
@@ -59,7 +48,7 @@ function detail(f: FormatInfo): string {
   display: flex; align-items: center; gap: 8px; padding: 4px 6px;
   border-radius: 6px; font-size: 13px; cursor: pointer;
 }
-.row:hover { background: var(--panel); }
+.row:hover { background: var(--bg); }
 .row input { accent-color: var(--accent); margin: 0; }
 .mono { font-family: ui-monospace, Consolas, monospace; font-size: 12px; }
 .note { color: var(--muted); font-size: 12px; }
