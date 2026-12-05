@@ -40,4 +40,23 @@ jobs:
       - run: pnpm install --frozen-lockfile
       # generate_context!() embeds frontendDist at compile time, so build it first.
       - run: pnpm build
+      # No maintainer machine has the Rust toolchain, so the lock file is generated here and
+      # shipped back as a 1-day artifact until it is committed into the repo.
+      - name: Ensure Cargo.lock exists
+        id: lock
+        shell: pwsh
+        run: |
+          if (Test-Path src-tauri/Cargo.lock) {
+            "generated=false" >> $env:GITHUB_OUTPUT
+          } else {
+            cargo generate-lockfile --manifest-path src-tauri/Cargo.toml
+            "generated=true" >> $env:GITHUB_OUTPUT
+          }
+      - uses: actions/upload-artifact@ea165f8d65b6e75b540449e92b4886f43607fa02 # v4.6.2
+        if: steps.lock.outputs.generated == 'true'
+        with:
+          name: cargo-lock
+          path: src-tauri/Cargo.lock
+          retention-days: 1
       - run: cargo check --manifest-path src-tauri/Cargo.toml
+      - run: cargo test --manifest-path src-tauri/Cargo.toml

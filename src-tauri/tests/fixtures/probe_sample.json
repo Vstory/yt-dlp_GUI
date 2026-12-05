@@ -1,0 +1,80 @@
+{
+  "id": "dQw4w9WgXcQ",
+  "title": "Sample Clip — Full HD",
+  "uploader": "Sample Channel",
+  "channel": "Sample Channel",
+  "duration": 212.0,
+  "thumbnail": "https://i.ytimg.com/vi/dQw4w9WgXcQ/maxresdefault.jpg",
+  "extractor": "youtube",
+  "formats": [
+    {
+      "format_id": "sb0",
+      "ext": "mhtml",
+      "resolution": "48x27",
+      "vcodec": "none",
+      "acodec": "none",
+      "format_note": "storyboard",
+      "protocol": "mhtml"
+    },
+    {
+      "format_id": "140",
+      "ext": "m4a",
+      "resolution": "audio only",
+      "vcodec": "none",
+      "acodec": "mp4a.40.2",
+      "abr": 129.5,
+      "tbr": 129.5,
+      "filesize": 3435612,
+      "format_note": "medium",
+      "protocol": "https"
+    },
+    {
+      "format_id": "18",
+      "ext": "mp4",
+      "resolution": "640x360",
+      "width": 640,
+      "height": 360,
+      "fps": 25,
+      "vcodec": "avc1.42001E",
+      "acodec": "mp4a.40.2",
+      "tbr": 412.7,
+      "filesize_approx": 10940321,
+      "format_note": "360p",
+      "protocol": "https"
+    },
+    {
+      "format_id": "22",
+      "ext": "mp4",
+      "resolution": "1280x720",
+      "width": 1280,
+      "height": 720,
+      "fps": 25,
+      "vcodec": "avc1.64001F",
+      "acodec": "mp4a.40.2",
+      "tbr": 1547.2,
+      "filesize": 41014322,
+      "format_note": "720p",
+      "protocol": "https"
+    },
+    {
+      "format_id": "137",
+      "ext": "mp4",
+      "resolution": "1920x1080",
+      "width": 1920,
+      "height": 1080,
+      "fps": 25,
+      "vcodec": "avc1.640028",
+      "acodec": "none",
+      "tbr": 4312.5,
+      "filesize_approx": 114310400,
+      "format_note": "1080p",
+      "protocol": "https"
+    }
+  ],
+  "subtitles": {},
+  "thumbnails": [
+    { "url": "https://i.ytimg.com/vi/dQw4w9WgXcQ/maxresdefault.jpg", "width": 1280, "height": 720 }
+  ],
+  "_type": "video",
+  "_version": { "version": "2025.12.05", "current_git_head": null, "release_git_head": null, "repository": "yt-dlp/yt-dlp" }
+}
