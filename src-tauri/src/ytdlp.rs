@@ -6,6 +6,8 @@ use std::env;
 use std::path::Path;
 use std::process::Command;
 
+use crate::cookies;
+
 #[cfg(windows)]
 const CREATE_NO_WINDOW: u32 = 0x0800_0000;
 
@@ -36,8 +38,6 @@ pub struct MediaInfo {
     pub duration: Option<f64>,
     pub thumbnail: Option<String>,
     pub formats: Vec<FormatInfo>,
-    /// True when the first attempt failed and the clean-environment retry produced this result.
-    pub ignored_config: bool,
 }
 
 #[derive(Debug, Serialize, PartialEq)]
@@ -66,8 +66,8 @@ pub async fn tools_status() -> ToolsStatus {
 }
 
 #[tauri::command]
-pub async fn probe(url: String) -> Result<MediaInfo, String> {
-    tauri::async_runtime::spawn_blocking(move || probe_url(&url))
+pub async fn probe(url: String, use_cookies: bool) -> Result<MediaInfo, String> {
+    tauri::async_runtime::spawn_blocking(move || probe_url(&url, use_cookies))
         .await
         .map_err(|e| format!("E_SPAWN_FAILED|{e}"))?
 }
@@ -117,30 +117,15 @@ impl ToolInfo {
     }
 }
 
-/// `yt-dlp -J --no-warnings --no-playlist <url>`; metadata comes from JSON only, never from `--list-formats`.
-///
-/// A user config that prints to stdout (e.g. `--print`) merges its lines into the JSON dump, which
-/// parses as garbage while still exiting 0. So a failed attempt is retried once with
-/// `--ignore-config`: downloads keep honouring the user's proxy/cookies, probing degrades instead.
-pub fn probe_url(url: &str) -> Result<MediaInfo, String> {
+/// `yt-dlp -J --no-warnings --no-playlist <url>`; metadata comes from JSON only, never from
+/// `--list-formats`. The user's own yt-dlp config is honoured as-is (cookies, proxy, everything);
+/// we only add `--cookies` when the caller opted in and a matching file exists.
+pub fn probe_url(url: &str, use_cookies: bool) -> Result<MediaInfo, String> {
     let exe = find_tool("yt-dlp").ok_or_else(|| "E_NO_YTDLP".to_string())?;
-    match run_probe(&exe, url, false) {
-        Ok(info) => Ok(info),
-        Err(first) => run_probe(&exe, url, true)
-            .map(|mut info| {
-                info.ignored_config = true;
-                info
-            })
-            // Both failed: the clean-environment error is the real cause, the first one explains the retry.
-            .map_err(|second| format!("{second}\n(retried with --ignore-config: {first})")),
-    }
-}
-
-fn run_probe(exe: &Path, url: &str, ignore_config: bool) -> Result<MediaInfo, String> {
     let mut cmd = Command::new(exe);
     cmd.args(["-J", "--no-warnings", "--no-playlist"]);
-    if ignore_config {
-        cmd.arg("--ignore-config");
+    if let Some(file) = cookies::cookie_file_for(url, use_cookies) {
+        cmd.arg("--cookies").arg(file);
     }
     cmd.arg(url);
     hide_window(&mut cmd);
@@ -149,8 +134,7 @@ fn run_probe(exe: &Path, url: &str, ignore_config: bool) -> Result<MediaInfo, St
         return Err(format!("E_PROBE_FAILED|{}", exit_detail(&out)));
     }
     let stdout = String::from_utf8_lossy(&out.stdout);
-    // The head of stdout is what tells the two failure shapes apart: yt-dlp's own message, or a
-    // JSON prefix polluted by config-driven printing.
+    // The head of stdout is what tells the failure shapes apart, so it travels with the error.
     parse_probe_json(&stdout).map_err(|e| format!("{e}|stdout started with: {}", head(&stdout, 300)))
 }
 
@@ -187,7 +171,6 @@ pub fn parse_probe_json(raw: &str) -> Result<MediaInfo, String> {
         duration: v.get("duration").and_then(Value::as_f64),
         thumbnail: str_field(&v, "thumbnail"),
         formats,
-        ignored_config: false,
     })
 }
 

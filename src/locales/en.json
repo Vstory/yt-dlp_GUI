@@ -64,5 +64,31 @@
     "outputDir": "Save to",
     "browse": "Browse",
     "idle": "Idle"
+  },
+  "cookies": {
+    "use": "Use cookies",
+    "manage": "Cookies",
+    "noMatch": "no cookie file for this site",
+    "needHint": "This site may require a signed-in session. Add cookies and retry.",
+    "title": "Cookies",
+    "dir": "Folder",
+    "openDir": "Open folder",
+    "empty": "No cookie files yet.",
+    "domain": "Domain",
+    "content": "Cookie content",
+    "clipboard": "Read clipboard",
+    "placeholder": "Paste Netscape text, a JSON array, or a header string…",
+    "save": "Save",
+    "edit": "Edit",
+    "delete": "Delete",
+    "close": "Close",
+    "count": "{n} entries",
+    "detected": "Recognised as: {fmt}",
+    "fmtJson": "JSON array",
+    "fmtNetscape": "Netscape text",
+    "fmtHeader": "header string",
+    "saved": "Saved {name} ({n} entries)",
+    "confirmDelete": "Delete {name}? This cannot be undone.",
+    "readFail": "Could not read the clipboard."
   }
 }

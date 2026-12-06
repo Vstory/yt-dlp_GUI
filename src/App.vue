@@ -9,19 +9,25 @@ import FormatPicker from './components/FormatPicker.vue'
 import DownloadBar from './components/DownloadBar.vue'
 import TaskList from './components/TaskList.vue'
 import LogPanel from './components/LogPanel.vue'
+import CookiePanel from './components/CookiePanel.vue'
 import { useTools } from './composables/useTools'
 import { useProbe } from './composables/useProbe'
 import { useDownload } from './composables/useDownload'
+import { hostOf, useCookies } from './composables/useCookies'
 import { resolveChoice } from './lib/formats'
 
 const { t, te, locale } = useI18n()
 const { status, checking, refresh } = useTools()
-const { media, loading, errorCode, probe } = useProbe()
+const { media, loading, errorCode, errorDetail, probe } = useProbe()
 const { tasks, logLines, starting, start, cancel } = useDownload()
+const { files: cookieFiles, refresh: refreshCookies, matchFor } = useCookies()
 
 const url = ref('')
 const selected = ref('best')
 const outDir = ref(localStorage.getItem('outDir') ?? '')
+// Off by default: a cookie file is only worth sending when the site actually asks for it.
+const cookiesEnabled = ref(localStorage.getItem('useCookies') === '1')
+const cookiePanel = ref(false)
 const startError = ref<string | null>(null)
 const hint = ref('')
 let hintTimer: ReturnType<typeof setTimeout> | undefined
@@ -34,20 +40,30 @@ function flashHint(text: string) {
 
 onMounted(async () => {
   refresh()
+  refreshCookies()
   if (!outDir.value) {
     outDir.value = await downloadDir().catch(() => '')
   }
 })
 
 watch(outDir, (value) => localStorage.setItem('outDir', value))
+watch(cookiesEnabled, (value) => localStorage.setItem('useCookies', value ? '1' : '0'))
 
 const toolMissing = computed(() => !!status.value && !status.value.ytdlp.found)
+const matchedCookie = computed(() => matchFor(url.value))
 
 function localized(code: string): string {
-  return te(`error.${code}`) ? t(`error.${code}`) : t('error.unknown')
+  return te(`error.${code}`) ? t(`error.${code}`) : t(`error.unknown`)
 }
 
 const errorText = computed(() => (errorCode.value ? localized(errorCode.value) : ''))
+
+/** yt-dlp says one of these when the site wants a signed-in session. */
+const needsCookie = computed(() =>
+  /sign in to confirm|login required|use --cookies|cookies for the authentication|需要登录|确认你不是机器人/i.test(
+    errorDetail.value,
+  ),
+)
 
 function toggleLocale() {
   const next = locale.value === 'en' ? 'zh-CN' : 'en'
@@ -56,7 +72,7 @@ function toggleLocale() {
 }
 
 async function fetchInfo() {
-  await probe(url.value)
+  await probe(url.value, cookiesEnabled.value)
   if (media.value) selected.value = 'best'
 }
 
@@ -77,6 +93,7 @@ async function startDownload() {
       audioOnly,
       outDir: outDir.value.trim(),
       title: media.value.title,
+      useCookies: cookiesEnabled.value,
     })
   } catch (err) {
     startError.value = localized(String(err).split('|')[0])
@@ -105,7 +122,24 @@ async function startDownload() {
       @paste-miss="flashHint(t('url.pasteMiss'))"
     />
 
+    <div class="cookieRow">
+      <label class="check">
+        <input v-model="cookiesEnabled" type="checkbox" />
+        <span>{{ t('cookies.use') }}</span>
+      </label>
+      <span v-if="cookiesEnabled" class="muted">
+        {{ matchedCookie ? `${matchedCookie.domain}_cookies.txt` : t('cookies.noMatch') }}
+      </span>
+      <button class="ghost small" @click="cookiePanel = true">
+        {{ t('cookies.manage') }}<em v-if="cookieFiles.length">({{ cookieFiles.length }})</em>
+      </button>
+    </div>
+
     <p v-if="errorText" class="error">{{ errorText }} <span class="muted">{{ t('error.detailHint') }}</span></p>
+    <p v-if="needsCookie" class="hint">
+      {{ t('cookies.needHint') }}
+      <button class="linkish" @click="cookiePanel = true">{{ t('cookies.manage') }}</button>
+    </p>
     <p v-if="hint" class="hint">{{ hint }}</p>
 
     <section v-if="media" class="card">
@@ -120,6 +154,8 @@ async function startDownload() {
 
     <TaskList v-if="tasks.length" :tasks="tasks" @cancel="cancel" />
     <LogPanel :lines="logLines" />
+
+    <CookiePanel :open="cookiePanel" :domain-hint="hostOf(url)" @close="cookiePanel = false" />
   </main>
 </template>
 
@@ -135,10 +171,20 @@ h1 { margin: 0; font-size: 18px; font-weight: 600; }
 .card.empty { align-items: center; justify-content: center; min-height: 160px; }
 .muted { color: var(--muted); margin: 0; }
 .error { margin: 0; color: var(--bad); font-size: 13px; }
-.hint { margin: 0; color: var(--muted); font-size: 12px; }
+.hint { margin: 0; color: var(--muted); font-size: 12px; display: flex; align-items: center; gap: 8px; }
+.cookieRow { display: flex; align-items: center; gap: 10px; font-size: 12px; }
+.check { display: inline-flex; align-items: center; gap: 6px; cursor: pointer; }
+.check input { cursor: pointer; accent-color: var(--accent); }
+.cookieRow .muted { font-size: 12px; }
 .ghost {
   background: transparent; color: var(--text); border: 1px solid var(--line);
   border-radius: 6px; padding: 4px 10px; cursor: pointer; font-size: 12px;
 }
 .ghost:hover { border-color: var(--accent); }
+.ghost.small { padding: 2px 8px; }
+.ghost em { font-style: normal; color: var(--muted); margin-left: 2px; }
+.linkish {
+  background: transparent; border: 0; color: var(--accent);
+  cursor: pointer; font: inherit; font-size: 12px; padding: 0; text-decoration: underline;
+}
 </style>

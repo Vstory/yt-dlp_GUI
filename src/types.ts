@@ -30,8 +30,6 @@ export interface MediaInfo {
   duration: number | null
   thumbnail: string | null
   formats: FormatInfo[]
-  /** Set when the backend had to retry with --ignore-config to get parseable JSON. */
-  ignoredConfig: boolean
 }
 
 /** What `-f` gets later (P2); kept here so the picker owns the mapping. */

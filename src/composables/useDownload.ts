@@ -84,6 +84,7 @@ export function useDownload() {
     audioOnly: boolean
     outDir: string
     title: string
+    useCookies: boolean
   }) {
     await subscribe()
     const id = crypto.randomUUID()
@@ -108,6 +109,7 @@ export function useDownload() {
         format: opts.format,
         outDir: opts.outDir,
         audioOnly: opts.audioOnly,
+        useCookies: opts.useCookies,
       })
     } catch (err) {
       const task = find(id)
