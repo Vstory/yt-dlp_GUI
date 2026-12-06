@@ -1,4 +1,4 @@
-//! Cookies live beside yt-dlp — `<yt-dlp dir>/Cookies/<host>_cookies.txt` — and are normalised to
+//! Cookies live beside yt-dlp — `<yt-dlp dir>/cookies/<host>_cookies.txt` — and are normalised to
 //! Netscape format on disk, because that is the only shape `--cookies` accepts. Imports may arrive
 //! as extension JSON, a header string or a Netscape dump; all three collapse to the same 7 columns.
 
@@ -10,7 +10,7 @@ use std::process::Command;
 
 use crate::ytdlp;
 
-const DIR_NAME: &str = "Cookies";
+const DIR_NAME: &str = "cookies";
 const SUFFIX: &str = "_cookies.txt";
 const HEADER: &str = "# Netscape HTTP Cookie File";
 
