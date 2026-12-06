@@ -38,7 +38,10 @@
     "empty": "暂无输出。",
     "copy": "复制",
     "copied": "已复制",
-    "copyFail": "复制失败"
+    "copyFail": "复制失败",
+    "debug": "调试",
+    "debugHint": "把调试细节写入日志文件，立即生效。",
+    "folder": "日志目录"
   },
   "error": {
     "E_NO_YTDLP": "PATH 里没有找到 yt-dlp。",
@@ -50,7 +53,8 @@
     "E_CONFIG_UNREADABLE": "无法读取配置文件。",
     "E_IMPORT_FAILED": "没有读到任何 yt-dlp 配置文件。",
     "unknown": "出现未知错误。",
-    "detailHint": "详情见日志。"
+    "detailHint": "详情见日志。",
+    "noLogs": "这台机器上没有可用的日志目录。"
   },
   "task": {
     "title": "下载任务"

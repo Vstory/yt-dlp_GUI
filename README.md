@@ -87,6 +87,7 @@ All Rust compilation, `cargo check` and `cargo test` happen in CI (`.github/work
 | P2.5 | Cookie manager: `<yt-dlp dir>/Cookies`, Netscape/JSON/header import | done |
 | P2.6 | GUI-owned config (`Data/yt-dlp.conf`), option panel, one-way import | done |
 | P2.7 | Panel expanded to 37 rows; the download page loses its format picker and save box | done |
+| P2.8 | Daily log files (`Logs/gui`, `Logs/yt-dlp`), cookie folder moved into `Data/` | done |
 | P3 | open folder, error-code mapping, cancel polish | next |
 | P4 | full i18n, themes, window state | planned |
 | P5 | first release (NSIS) | planned |
@@ -101,8 +102,15 @@ All Rust compilation, `cargo check` and `cargo test` happen in CI (`.github/work
   the per-user config directory when that folder is not writable), are rewritten whole from the
   option panel, and every download passes `--ignore-config` — so what the panel shows is exactly
   what runs. Your own yt-dlp configs are read only, and only when you press **Import**.
-- Cookies are plain files at `<yt-dlp dir>/Cookies/<host>_cookies.txt`, always normalised to Netscape
-  format on import. The opt-in checkbox alone decides whether `--cookies` is passed.
+- Cookies are plain files at `Data/Cookies/<host>_cookies.txt`, always normalised to Netscape format
+  on import. They answer to the GUI, not to yt-dlp: pointing `PATH` at a different yt-dlp does not
+  take your logins with it, and the panel works before yt-dlp is installed. The opt-in checkbox
+  alone decides whether `--cookies` is passed.
+- Logs live in `Logs/` beside `Data/`: `Logs/gui/` records what the app did, `Logs/yt-dlp/` keeps
+  yt-dlp's own output verbatim. One file per day each, seven days kept, and only what both of them
+  say can tell you why a download did what it did.
+- **Debug** in the log panel raises the level for the running process at once — no restart. Credentials
+  never reach disk: `--proxy` passwords and URL query values are masked before a line is written.
 - Uninstalling leaves `Data/` in place — the NSIS uninstaller only removes an install folder that is
   empty — so reinstalling picks the settings back up. The panel's stored copy lives in the WebView
   profile; when that is gone too, the app reads `yt-dlp.conf` once on first start.

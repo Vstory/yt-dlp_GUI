@@ -6,7 +6,6 @@ use serde::Serialize;
 use serde_json::Value;
 use std::fs;
 use std::path::{Path, PathBuf};
-use std::process::Command;
 
 use crate::ytdlp;
 
@@ -461,22 +460,7 @@ pub fn cookies_inspect(raw: String) -> Result<InspectResult, String> {
 
 #[tauri::command]
 pub fn open_cookies_dir() -> Result<(), String> {
-    let dir = cookie_dir()?;
-    let mut cmd = if cfg!(windows) {
-        let mut c = Command::new("explorer");
-        c.arg(dir.as_os_str());
-        c
-    } else if cfg!(target_os = "macos") {
-        let mut c = Command::new("open");
-        c.arg(dir.as_os_str());
-        c
-    } else {
-        let mut c = Command::new("xdg-open");
-        c.arg(dir.as_os_str());
-        c
-    };
-    ytdlp::hide_window(&mut cmd);
-    cmd.spawn().map(|_| ()).map_err(|e| format!("E_COOKIE_DIR|{e}"))
+    ytdlp::open_folder(&cookie_dir()?)
 }
 
 #[cfg(test)]

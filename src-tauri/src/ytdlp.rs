@@ -287,6 +287,26 @@ fn tail(bytes: &[u8], lines: usize) -> String {
     all[all.len().saturating_sub(lines)..].join("\n")
 }
 
+/// Hands a folder to the platform's file manager. Only the spawn is checked: `explorer` reports a
+/// non-zero status even when it opened the window, so waiting on it would fail on success.
+pub fn open_folder(dir: &Path) -> Result<(), String> {
+    let mut cmd = if cfg!(windows) {
+        let mut c = Command::new("explorer");
+        c.arg(dir.as_os_str());
+        c
+    } else if cfg!(target_os = "macos") {
+        let mut c = Command::new("open");
+        c.arg(dir.as_os_str());
+        c
+    } else {
+        let mut c = Command::new("xdg-open");
+        c.arg(dir.as_os_str());
+        c
+    };
+    hide_window(&mut cmd);
+    cmd.spawn().map(|_| ()).map_err(|e| format!("E_OPEN_DIR|{e}"))
+}
+
 pub(crate) fn hide_window(cmd: &mut Command) {
     #[cfg(windows)]
     {

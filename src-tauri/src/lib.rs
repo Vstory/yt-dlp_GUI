@@ -11,6 +11,24 @@ fn app_version() -> String {
     env!("CARGO_PKG_VERSION").to_string()
 }
 
+/// The Debug switch. Takes effect immediately: the logger reads `log::max_level()` per record.
+#[tauri::command]
+fn set_log_debug(enabled: bool) {
+    logging::set_debug(enabled);
+}
+
+/// `None` when this machine took no log folder; the UI then hides the button instead of failing.
+#[tauri::command]
+fn logs_path(app: tauri::AppHandle) -> Option<String> {
+    config::logs_dir(&app).map(|dir| dir.display().to_string())
+}
+
+#[tauri::command]
+fn open_logs_dir(app: tauri::AppHandle) -> Result<(), String> {
+    let dir = config::logs_dir(&app).ok_or_else(|| "E_NO_LOGS|log folder unavailable".to_string())?;
+    ytdlp::open_folder(&dir)
+}
+
 pub fn run() {
     tauri::Builder::default()
         .plugin(tauri_plugin_clipboard_manager::init())
@@ -60,6 +78,9 @@ pub fn run() {
         })
         .invoke_handler(tauri::generate_handler![
             app_version,
+            set_log_debug,
+            logs_path,
+            open_logs_dir,
             ytdlp::tools_status,
             ytdlp::probe,
             config::config_paths,
