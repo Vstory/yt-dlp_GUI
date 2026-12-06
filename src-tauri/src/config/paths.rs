@@ -5,9 +5,11 @@
 //! writable — an install under `C:\Program Files` is not, without elevation — so the fallback is
 //! the per-user directory, and the UI says which one won.
 //!
-//! `Logs` follows the same rule but falls back to the *local* app data directory rather than
-//! roaming: logs never need to travel with a roaming profile, and a missing log folder is not a
-//! reason to refuse to start, so `logs_dir` is `Option` where `data_dir` is not.
+//! `Logs` follows the same rule, and the same fallback root: `Data/` and `Logs/` always sit under one
+//! directory, because a user looking for their logs has no reason to learn that Windows keeps two
+//! kinds of per-user folders. The fallback is the local app data directory — a log never needs to
+//! travel with a roaming profile. A missing log folder is not a reason to refuse to start, so
+//! `logs_dir` is `Option` where `data_dir` is not.
 
 use std::fs;
 use std::path::{Path, PathBuf};
@@ -68,12 +70,8 @@ pub struct ProbeFailure {
     pub os_error: Option<i32>,
 }
 
-pub fn resolve(
-    exe_dir: Option<&Path>,
-    fallback_root: &Path,
-    logs_fallback_root: &Path,
-) -> Result<Layout, String> {
-    let logs_dir = usable_logs_dir(exe_dir, logs_fallback_root);
+pub fn resolve(exe_dir: Option<&Path>, fallback_root: &Path) -> Result<Layout, String> {
+    let logs_dir = usable_logs_dir(exe_dir, fallback_root);
     let mut failure = None;
     if let Some(dir) = exe_dir {
         let data = dir.join(DATA_DIR);
@@ -170,11 +168,7 @@ mod tests {
         let exe = root.path().join("app");
         fs::create_dir_all(&exe).unwrap();
 
-        let layout = resolve(
-            Some(&exe),
-            &root.path().join("user"),
-            &root.path().join("local"),
-        )
+        let layout = resolve(Some(&exe), &root.path().join("user"))
         .unwrap();
 
         assert!(!layout.fell_back);
@@ -189,9 +183,8 @@ mod tests {
         let root = tmp();
         let exe = blocked(root.path());
         let fallback = root.path().join("user");
-        let local = root.path().join("local");
 
-        let layout = resolve(Some(&exe), &fallback, &local).unwrap();
+        let layout = resolve(Some(&exe), &fallback).unwrap();
 
         let reason = layout.fallback_reason.expect("reason");
         assert_eq!(reason.stage, Stage::CreateDir);
@@ -202,7 +195,7 @@ mod tests {
     #[test]
     fn an_unknown_exe_dir_blames_the_lookup_not_a_folder() {
         let root = tmp();
-        let layout = resolve(None, &root.path().join("user"), &root.path().join("local")).unwrap();
+        let layout = resolve(None, &root.path().join("user")).unwrap();
 
         assert!(layout.fell_back);
         let reason = layout.fallback_reason.expect("reason");
@@ -216,11 +209,7 @@ mod tests {
         let exe = root.path().join("app");
         fs::create_dir_all(&exe).unwrap();
 
-        let layout = resolve(
-            Some(&exe),
-            &root.path().join("user"),
-            &root.path().join("local"),
-        )
+        let layout = resolve(Some(&exe), &root.path().join("user"))
         .unwrap();
 
         assert!(!layout.fell_back);
@@ -232,9 +221,8 @@ mod tests {
         let root = tmp();
         let exe = blocked(root.path());
         let fallback = root.path().join("user");
-        let local = root.path().join("local");
 
-        let layout = resolve(Some(&exe), &fallback, &local).unwrap();
+        let layout = resolve(Some(&exe), &fallback).unwrap();
 
         assert!(layout.fell_back);
         assert_eq!(layout.data_dir, fallback.join("Data"));
@@ -246,9 +234,8 @@ mod tests {
     fn an_unknown_install_folder_falls_back() {
         let root = tmp();
         let fallback = root.path().join("user");
-        let local = root.path().join("local");
 
-        let layout = resolve(None, &fallback, &local).unwrap();
+        let layout = resolve(None, &fallback).unwrap();
 
         assert!(layout.fell_back);
         assert_eq!(layout.data_dir, fallback.join("Data"));
@@ -261,7 +248,7 @@ mod tests {
         let exe = blocked(&root.path().join("app"));
         let fallback = blocked(&root.path().join("user"));
 
-        let err = resolve(Some(&exe), &fallback, &root.path().join("local")).unwrap_err();
+        let err = resolve(Some(&exe), &fallback).unwrap_err();
 
         assert!(err.starts_with("E_CONFIG_UNWRITABLE|"), "{err}");
     }
@@ -272,11 +259,7 @@ mod tests {
         let exe = root.path().join("app");
         fs::create_dir_all(&exe).unwrap();
 
-        resolve(
-            Some(&exe),
-            &root.path().join("user"),
-            &root.path().join("local"),
-        )
+        resolve(Some(&exe), &root.path().join("user"))
         .unwrap();
 
         assert!(!exe.join("Data").join(PROBE_FILE).exists());
@@ -288,11 +271,14 @@ mod tests {
     #[test]
     fn a_dead_log_location_leaves_the_conf_alone() {
         let root = tmp();
-        let local = blocked(&root.path().join("local"));
+        let fallback = root.path().join("user");
+        fs::create_dir_all(&fallback).unwrap();
+        // A file sitting where `Logs/` should go: the folder cannot be created, the conf still can.
+        fs::write(fallback.join(LOGS_DIR), b"").unwrap();
 
-        let layout = resolve(None, &root.path().join("user"), &local).unwrap();
+        let layout = resolve(None, &fallback).unwrap();
 
         assert_eq!(layout.logs_dir, None);
-        assert_eq!(layout.data_dir, root.path().join("user").join("Data"));
+        assert_eq!(layout.data_dir, fallback.join("Data"));
     }
 }

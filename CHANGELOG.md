@@ -9,6 +9,7 @@ This project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0.htm
 ## [0.1.0-alpha.13] - 2026-12-??
 
 ### Changed
+- `Data/` and `Logs/` now always sit in the same directory. The conf fell back to roaming while the logs fell back to local, so with an unwritable install folder the two ended up in different AppData trees for no user-visible reason; both use the local app data directory now, and a conf left in roaming is adopted once
 - the nine single-letter options now lead with yt-dlp's long name and keep the short one as a suffix (`--paths  -P`); both were already in the manifest, only the display preferred the key
 - split the option panel into seven sections — format & quality, download, subtitles, thumbnails & metadata, network, post-processing, advanced — because the old "output" group had grown to 16 rows and mixed file naming with subtitles
 - section headings are now 12px bold with a divider between sections; at 11px muted they read like row labels rather than navigation

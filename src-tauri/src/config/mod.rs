@@ -161,24 +161,33 @@ pub(crate) fn layout(app: &tauri::AppHandle) -> Result<&'static paths::Layout, S
         .ok()
         .and_then(|exe| exe.parent().map(Path::to_path_buf))
         .or_else(|| app.path().executable_dir().ok());
-    let fallback = app
-        .path()
-        .app_config_dir()
-        .map_err(|err| format!("E_CONFIG_UNWRITABLE|{err}"))?;
-    let local = app
+    let per_user = app
         .path()
         .app_local_data_dir()
         .map_err(|err| format!("E_CONFIG_UNWRITABLE|{err}"))?;
-    let resolved = paths::resolve(exe_dir.as_deref(), &fallback, &local)?;
-    // The per-user location may already hold settings from a release that could not find the install
-    // folder. Copying them once keeps a portable install an upgrade rather than a silent reset.
-    if !resolved.fell_back && !resolved.conf.exists() {
-        let previous = paths::conf_path_under(&fallback);
-        if previous.exists() {
-            let _ = fs::copy(&previous, &resolved.conf);
-        }
-    }
+    let resolved = paths::resolve(exe_dir.as_deref(), &per_user)?;
+    // Earlier releases kept the conf under roaming while the logs sat here; that split is gone, so a
+    // conf left behind there is adopted once rather than looking like a settings reset.
+    let legacy = app.path().app_config_dir().ok();
+    adopt_previous(&resolved, &per_user, legacy.as_deref());
     Ok(CACHE.get_or_init(|| resolved))
+}
+
+/// Copies a conf from an earlier run's folder into the one this run resolved, once. `Data/` under
+/// the install folder and `Data/` under per-user are the two sides of a portable install starting up
+/// after the folder became writable, or the reverse.
+fn adopt_previous(resolved: &paths::Layout, per_user: &Path, legacy: Option<&Path>) {
+    if resolved.conf.exists() {
+        return;
+    }
+    let source = [Some(per_user), legacy]
+        .into_iter()
+        .flatten()
+        .map(paths::conf_path_under)
+        .find(|path| path != &resolved.conf && path.exists());
+    if let Some(source) = source {
+        let _ = fs::copy(source, &resolved.conf);
+    }
 }
 
 /// `None` when neither the install folder nor the per-user location took a probe file; the app
