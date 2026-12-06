@@ -107,6 +107,8 @@
       "user": "user",
       "system": "system"
     },
-    "exe": "yt-dlp: {path}"
+    "toUtf8": "Convert to UTF-8",
+  "toUtf8Hint": "Rewrite this file as UTF-8, keeping the original as <name>.gbk.bak",
+  "exe": "yt-dlp: {path}"
   }
 }

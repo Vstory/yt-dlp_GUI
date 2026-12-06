@@ -29,6 +29,7 @@ const {
   loading: configLoading,
   loaded: configLoaded,
   refresh: refreshConfig,
+  convert: convertConfig,
 } = useConfig()
 
 const url = ref('')
@@ -151,6 +152,7 @@ async function startDownload() {
       :loading="configLoading"
       :loaded="configLoaded"
       @recheck="refreshConfig"
+      @convert="convertConfig"
     />
 
     <p v-if="errorText" class="error">{{ errorText }} <span class="muted">{{ t('error.detailHint') }}</span></p>

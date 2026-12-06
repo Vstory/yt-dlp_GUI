@@ -22,6 +22,10 @@ pub struct ConfigFile {
     pub path: String,
     /// Options only: comments, blank lines and the `--` prefix noise are dropped.
     pub entries: Vec<String>,
+    /// Best effort: `ASCII`, `UTF-8`, `GBK`, `UTF-16LE`… See `decode` for how much to trust `GBK`.
+    pub encoding: String,
+    /// False for ASCII/UTF-8 files — there is nothing to convert.
+    pub convertible: bool,
 }
 
 #[derive(Debug, Serialize)]
@@ -38,33 +42,64 @@ const MAX_ENTRIES: usize = 60;
 
 /// yt-dlp decodes a config by BOM, then by the system locale (GBK on zh-CN Windows), then by UTF-8.
 /// Reading strictly as UTF-8 is what used to make a GBK config vanish from this list entirely.
-fn decode(bytes: &[u8]) -> String {
+///
+/// Returns the text, an encoding label and whether the file is already UTF-8. The label is only a
+/// guess for non-UTF-8 bytes: GB18030 decodes a zh-CN Windows file correctly, but a Big5 or
+/// Shift_JIS file also "decodes" under it — as noise, with no error to notice. Nothing reliable
+/// separates those at config-file size, which is why converting is click-driven, not automatic.
+fn decode(bytes: &[u8]) -> (String, &'static str, bool) {
     if let Some((encoding, bom_len)) = encoding_rs::Encoding::for_bom(bytes) {
         let (text, ..) = encoding.decode(&bytes[bom_len..]);
-        return text.into_owned();
+        let utf8 = encoding == encoding_rs::UTF_8;
+        return (text.into_owned(), encoding.name(), utf8);
     }
     match std::str::from_utf8(bytes) {
-        Ok(text) => text.to_owned(),
+        Ok(text) => {
+            let label = if bytes.is_ascii() { "ASCII" } else { "UTF-8" };
+            (text.to_owned(), label, true)
+        }
         // GB18030 is a superset of GBK and never fails, so a mis-guessed locale can only mangle
         // non-ASCII text — option lines are ASCII, which keeps the listing itself trustworthy.
         Err(_) => {
             let (text, ..) = encoding_rs::GB18030.decode(bytes);
-            text.into_owned()
+            (text.into_owned(), "GBK", false)
         }
     }
 }
 
-fn read_entries(path: &Path) -> Option<Vec<String>> {
+fn read_text(path: &Path) -> Option<(String, &'static str, bool)> {
     let bytes = fs::read(path).ok()?;
-    let text = decode(&bytes);
-    Some(
-        text.lines()
-            .map(str::trim)
-            .filter(|line| !line.is_empty() && !line.starts_with('#'))
-            .map(str::to_string)
-            .take(MAX_ENTRIES)
-            .collect(),
-    )
+    Some(decode(&bytes))
+}
+
+fn parse_entries(text: &str) -> Vec<String> {
+    text.lines()
+        .map(str::trim)
+        .filter(|line| !line.is_empty() && !line.starts_with('#'))
+        .map(str::to_string)
+        .take(MAX_ENTRIES)
+        .collect()
+}
+
+/// An unreadable file still belongs in the list: yt-dlp will load it, and hiding it is the very
+/// failure this module exists to prevent.
+fn config_file(label: String, path: String) -> ConfigFile {
+    match read_text(Path::new(&path)) {
+        Some((text, encoding, convertible)) => ConfigFile {
+            entries: parse_entries(&text),
+            encoding: encoding.to_string(),
+            convertible,
+            label,
+            path,
+        },
+        None => ConfigFile {
+            entries: Vec::new(),
+            encoding: "unknown".to_string(),
+            convertible: false,
+            label,
+            path,
+        },
+    }
 }
 
 fn normalize_label(raw: &str) -> &'static str {
@@ -167,20 +202,22 @@ fn candidates() -> Vec<(&'static str, PathBuf)> {
 #[tauri::command]
 pub fn ytdlp_config() -> ConfigStatus {
     let exe = ytdlp::find_tool("yt-dlp");
+    ConfigStatus {
+        files: list_files(exe.as_deref()),
+        exe: exe.map(|path| path.display().to_string()),
+    }
+}
+
+fn list_files(exe: Option<&Path>) -> Vec<ConfigFile> {
     let mut seen: HashSet<PathBuf> = HashSet::new();
     let mut files = Vec::new();
 
-    if let Some(exe) = &exe {
+    if let Some(exe) = exe {
         for (label, path) in reported(exe) {
-            let file = PathBuf::from(&path);
-            if !seen.insert(file.clone()) {
+            if !seen.insert(PathBuf::from(&path)) {
                 continue;
             }
-            files.push(ConfigFile {
-                label,
-                entries: read_entries(&file).unwrap_or_default(),
-                path,
-            });
+            files.push(config_file(label, path));
         }
     }
 
@@ -189,34 +226,60 @@ pub fn ytdlp_config() -> ConfigStatus {
             if !path.is_file() || !seen.insert(path.clone()) {
                 continue;
             }
-            let Some(entries) = read_entries(&path) else {
-                // Still a file yt-dlp will load — list it with no options rather than hide it.
-                files.push(ConfigFile {
-                    label: label.to_string(),
-                    path: path.display().to_string(),
-                    entries: Vec::new(),
-                });
-                continue;
-            };
+            let file = config_file(label.to_string(), path.display().to_string());
             // `--ignore-config` inside a file stops every lower tier from loading.
-            let stops = entries.iter().any(|entry| {
+            let stops = file.entries.iter().any(|entry| {
                 entry == "--ignore-config"
                     || entry == "--no-config"
                     || entry.starts_with("--ignore-config ")
             });
-            files.push(ConfigFile {
-                label: label.to_string(),
-                path: path.display().to_string(),
-                entries,
-            });
+            files.push(file);
             if stops {
                 break;
             }
         }
     }
 
-    ConfigStatus {
-        exe: exe.map(|path| path.display().to_string()),
-        files,
+    files
+}
+
+/// Rewrite one listed config as UTF-8, keeping the original bytes in `<name>.gbk.bak`.
+///
+/// Click-driven on purpose — see `decode`: the source encoding of a short file cannot be verified,
+/// so this must never run unattended. The path is checked against the current listing, which keeps
+/// the command from being steered at an arbitrary file.
+#[tauri::command]
+pub fn ytdlp_config_to_utf8(path: String) -> Result<ConfigStatus, String> {
+    let exe = ytdlp::find_tool("yt-dlp");
+    let mut files = list_files(exe.as_deref());
+
+    let listed = files
+        .iter()
+        .find(|file| file.path == path)
+        .ok_or_else(|| format!("not a listed config file: {path}"))?;
+    if !listed.convertible {
+        return Err(format!("{path} is already UTF-8"));
     }
+    let label = listed.label.clone();
+
+    let target = PathBuf::from(&path);
+    let bytes = fs::read(&target).map_err(|err| format!("{path}: {err}"))?;
+    let (text, ..) = decode(&bytes);
+
+    let backup = PathBuf::from(format!("{path}.gbk.bak"));
+    if backup.exists() {
+        return Err(format!("{} already exists", backup.display()));
+    }
+    fs::copy(&target, &backup).map_err(|err| format!("{}: {err}", backup.display()))?;
+    // `decode` already dropped any BOM, so this writes plain UTF-8.
+    fs::write(&target, text.as_bytes()).map_err(|err| format!("{path}: {err}"))?;
+
+    if let Some(index) = files.iter().position(|file| file.path == path) {
+        files[index] = config_file(label, path.clone());
+    }
+
+    Ok(ConfigStatus {
+        files,
+        exe: exe.map(|path| path.display().to_string()),
+    })
 }

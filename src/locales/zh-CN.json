@@ -107,6 +107,8 @@
       "user": "用户",
       "system": "系统"
     },
-    "exe": "yt-dlp：{path}"
+    "toUtf8": "转为 UTF-8",
+  "toUtf8Hint": "把文件改写为 UTF-8，原文件保留为 <文件名>.gbk.bak",
+  "exe": "yt-dlp：{path}"
   }
 }

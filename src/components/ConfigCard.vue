@@ -4,7 +4,7 @@ import { useI18n } from 'vue-i18n'
 import type { ConfigFile } from '../composables/useConfig'
 
 const props = defineProps<{ exe: string | null; files: ConfigFile[]; loading: boolean; loaded: boolean }>()
-const emit = defineEmits<{ recheck: [] }>()
+const emit = defineEmits<{ recheck: []; convert: [path: string] }>()
 
 const { t } = useI18n()
 const open = ref(false)
@@ -34,6 +34,16 @@ const open = ref(false)
         <div class="meta">
           <span class="tag">{{ t(`config.label.${file.label}`) }}</span>
           <code class="path" :title="file.path">{{ file.path }}</code>
+          <span class="enc" :class="{ odd: file.convertible }">{{ file.encoding }}</span>
+          <button
+            v-if="file.convertible"
+            class="ghost small"
+            :disabled="loading"
+            :title="t('config.toUtf8Hint')"
+            @click="emit('convert', file.path)"
+          >
+            {{ t('config.toUtf8') }}
+          </button>
         </div>
         <pre v-if="file.entries.length" class="entries">{{ file.entries.join('\n') }}</pre>
         <p v-else class="muted">{{ t('config.empty') }}</p>
@@ -64,6 +74,11 @@ const open = ref(false)
   min-width: 0; overflow: hidden; text-overflow: ellipsis; white-space: nowrap;
   font: 12px/1.4 ui-monospace, Consolas, monospace; color: var(--text); user-select: text;
 }
+.enc {
+  flex: none; font-size: 11px; color: var(--muted); border: 1px solid var(--line);
+  border-radius: 4px; padding: 0 5px; line-height: 1.5;
+}
+.enc.odd { color: var(--accent); border-color: var(--accent); }
 .entries {
   margin: 0; max-height: 130px; overflow: auto; background: var(--bg);
   border: 1px solid var(--line); border-radius: 6px; padding: 8px;
