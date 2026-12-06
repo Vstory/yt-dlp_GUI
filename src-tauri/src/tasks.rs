@@ -12,6 +12,7 @@ use tauri::{AppHandle, Emitter, State};
 
 use crate::config;
 use crate::cookies;
+use crate::logging;
 use crate::ytdlp;
 
 const EV_PROGRESS: &str = "dl://progress";
@@ -111,6 +112,60 @@ pub fn download_args(config: Option<&Path>, url: &str, cookie: Option<&Path>) ->
     args
 }
 
+/// What yt-dlp's own output says about the run, collected so the `used` line can be written when
+/// the process ends. Every method takes one line and only updates counters, which keeps it a pure
+/// unit a test can feed a recorded stderr.
+#[derive(Default, Debug, PartialEq)]
+pub struct StreamNotes {
+    /// The format yt-dlp actually chose, from `Downloading 1 format(s): 137+140`.
+    pub format: Option<String>,
+    /// yt-dlp refused the requested format and picked another one.
+    pub fell_back: bool,
+    /// SponsorBlock sections it acted on.
+    pub segments: usize,
+}
+
+impl StreamNotes {
+    pub fn observe(&mut self, line: &str) {
+        const CHOSEN: &str = "Downloading 1 format(s): ";
+        if let Some(at) = line.find(CHOSEN) {
+            self.format = Some(line[at + CHOSEN.len()..].trim().to_string());
+        }
+        // The sentence yt-dlp prints when the requested selector matches nothing.
+        if line.contains("Requested format is not available") {
+            self.fell_back = true;
+        }
+        if line.contains("SponsorBlock") && (line.contains("Deleting") || line.contains("Removing")) {
+            self.segments += 1;
+        }
+    }
+
+    /// The `used` line: what ran, and whether it was what was asked for. `None` when yt-dlp never
+    /// named a format, so an interrupted run does not claim one.
+    pub fn summary(&self) -> Option<String> {
+        let format = self.format.as_ref()?;
+        Some(if self.fell_back {
+            format!("format={format} (fell back from the requested one)")
+        } else {
+            format!("format={format}")
+        })
+    }
+}
+
+/// The `-f` line the panel wrote into the config, read back for the log.
+///
+/// This exists because the panel took `-f` off the command line: the argv line shows
+/// `--config-locations` and nothing else, so without this read the log could not say what format
+/// was actually asked for.
+fn format_option(config: Option<&Path>) -> Option<String> {
+    let bytes = std::fs::read(config?).ok()?;
+    let text = String::from_utf8_lossy(&bytes);
+    text.lines()
+        .map(str::trim)
+        .find(|line| line.starts_with("-f "))
+        .map(str::to_string)
+}
+
 /// Returns immediately; progress arrives through `dl://progress` / `dl://log` / `dl://done`.
 #[tauri::command]
 pub fn start_download(
@@ -124,14 +179,25 @@ pub fn start_download(
 
     let config = config::config_location(&app);
     let cookie = cookies::cookie_file_for(&url, use_cookies);
+    let args = download_args(config.as_deref(), &url, cookie.as_deref());
+
+    log::info!(target: "task", "{task_id} start {}", logging::redact_query(&url));
+    if let Some(expr) = format_option(config.as_deref()) {
+        log::info!(target: "task", "{task_id} format {expr}");
+    }
+    log::info!(target: "task", "{task_id} argv {}", logging::redact_argv(&args));
+
     let mut cmd = Command::new(exe);
-    cmd.args(download_args(config.as_deref(), &url, cookie.as_deref()));
+    cmd.args(&args);
     cmd.stdout(Stdio::piped()).stderr(Stdio::piped());
     ytdlp::hide_window(&mut cmd);
 
     let mut child = match cmd.spawn() {
         Ok(child) => child,
-        Err(err) => return Err(format!("E_SPAWN_FAILED|{err}")),
+        Err(err) => {
+            log::error!(target: "task", "{task_id} spawn failed: {err}");
+            return Err(format!("E_SPAWN_FAILED|{err}"));
+        }
     };
     let (stdout, stderr) = match (child.stdout.take(), child.stderr.take()) {
         (Some(stdout), Some(stderr)) => (stdout, stderr),
@@ -151,13 +217,21 @@ pub fn start_download(
     }
 
     let out_path: Arc<Mutex<Option<String>>> = Arc::new(Mutex::new(None));
+    let notes = Arc::new(Mutex::new(StreamNotes::default()));
+    let started = std::time::Instant::now();
 
-    // stderr is diagnostics only; yt-dlp writes its human-readable chatter there.
+    // stderr is where yt-dlp says what it did; it goes to the log file verbatim as well as to the
+    // panel, and the notes it feeds are what let the `used` line name the format that ran.
     {
         let app = app.clone();
         let task_id = task_id.clone();
+        let notes = notes.clone();
         std::thread::spawn(move || {
             read_lines(BufReader::new(stderr), |line| {
+                logging::ytdlp_line(&task_id, &line);
+                if let Ok(mut note) = notes.lock() {
+                    note.observe(&line);
+                }
                 let _ = app.emit(EV_LOG, LogEvent { task_id: task_id.clone(), line });
             });
         });
@@ -169,6 +243,7 @@ pub fn start_download(
         let tasks = tasks.0.clone();
         let task_id = task_id.clone();
         let out_path = out_path.clone();
+        let notes = notes.clone();
         std::thread::spawn(move || {
             read_lines(BufReader::new(stdout), |line| {
                 if let Some(progress) = parse_progress_line(&line) {
@@ -188,6 +263,21 @@ pub fn start_download(
                 .map(|mut c| c.wait().ok().and_then(|s| s.code()).unwrap_or(-1))
                 .unwrap_or(-1);
             let out = out_path.lock().ok().and_then(|slot| slot.clone());
+            if let Ok(note) = notes.lock() {
+                if let Some(text) = note.summary() {
+                    log::info!(target: "task", "{task_id} used {text}");
+                }
+                if note.segments > 0 {
+                    log::info!(target: "task", "{task_id} sponsor removed={}", note.segments);
+                }
+            }
+            let elapsed = started.elapsed().as_secs_f64();
+            let path = out.as_deref().unwrap_or("");
+            if code == 0 {
+                log::info!(target: "task", "{task_id} done code={code} elapsed={elapsed:.1}s out={path:?}");
+            } else {
+                log::warn!(target: "task", "{task_id} done code={code} elapsed={elapsed:.1}s out={path:?}");
+            }
             let _ = app.emit(EV_DONE, DoneEvent { task_id, code, out_path: out });
         });
     }
@@ -197,6 +287,7 @@ pub fn start_download(
 
 #[tauri::command]
 pub fn cancel(tasks: State<'_, Tasks>, task_id: String) -> Result<(), String> {
+    log::info!(target: "task", "{task_id} cancel");
     let mut map = tasks.0.lock().map_err(|_| "E_CANCELLED|task table".to_string())?;
     match map.get_mut(&task_id) {
         // yt-dlp keeps the `.part` file, so a later run resumes instead of restarting.

@@ -1,4 +1,5 @@
-//! File logging: `Logs/gui/gui-YYYY-MM-DD.log`, one file per day, seven days kept.
+//! File logging: `Logs/gui/gui-YYYY-MM-DD.log` and `Logs/yt-dlp/yt-dlp-YYYY-MM-DD.log`, one file
+//! per day, seven days kept.
 //!
 //! Level filtering deliberately reads the global `max_level` on every record instead of caching a
 //! copy: that atomic is what the Debug switch flips at runtime, and a cached copy would keep
@@ -8,15 +9,15 @@ use log::{Level, LevelFilter, Log, Metadata, Record};
 use std::fs::{self, File, OpenOptions};
 use std::io::Write;
 use std::path::{Path, PathBuf};
-use std::sync::Mutex;
+use std::sync::{Mutex, OnceLock};
 use time::format_description::FormatItem;
 use time::macros::format_description;
 use time::{Date, Duration, OffsetDateTime};
 
 pub const GUI_DIR: &str = "gui";
-#[allow(dead_code)]
 pub const YTDLP_DIR: &str = "yt-dlp";
 const GUI_STEM: &str = "gui";
+const YTDLP_STEM: &str = "yt-dlp";
 const KEEP_DAYS: i64 = 7;
 
 const DAY: &[FormatItem<'static>] = format_description!("[year]-[month]-[day]");
@@ -59,33 +60,7 @@ impl Log for FileLogger {
             record.target(),
             record.args()
         );
-
-        let Ok(mut guard) = self.sink.lock() else {
-            return;
-        };
-        let rotate = match guard.as_ref() {
-            Some(sink) => sink.day != day,
-            None => true,
-        };
-        if rotate {
-            let path = self.dir.join(format!("{GUI_STEM}-{day}.log"));
-            let opened = OpenOptions::new()
-                .create(true)
-                .append(true)
-                .open(&path)
-                .or_else(|_| {
-                    // The folder can disappear under a running app (a user clearing it out).
-                    fs::create_dir_all(&self.dir).and_then(|_| {
-                        OpenOptions::new().create(true).append(true).open(&path)
-                    })
-                });
-            if let Ok(file) = opened {
-                *guard = Some(Sink { day, file });
-            }
-        }
-        if let Some(sink) = guard.as_mut() {
-            let _ = sink.file.write_all(line.as_bytes());
-        }
+        append(&self.dir, GUI_STEM, &day, &line, &self.sink);
     }
 
     fn flush(&self) {}
@@ -101,6 +76,70 @@ fn label(level: Level) -> &'static str {
     }
 }
 
+static ROOT: OnceLock<PathBuf> = OnceLock::new();
+static YTDLP_SINK: Mutex<Option<Sink>> = Mutex::new(None);
+
+/// One line of yt-dlp's own output. Written verbatim — the only things added are a timestamp, a
+/// level marker and the task id, so the file can be pasted into an upstream issue unchanged.
+pub fn ytdlp_line(task: &str, raw: &str) {
+    let Some(root) = ROOT.get() else {
+        return;
+    };
+    let now = now();
+    let (Ok(day), Ok(stamp)) = (now.format(DAY), now.format(STAMP)) else {
+        return;
+    };
+    let line = format!("{stamp} {:<5} {task:<8} {raw}\n", level_of(raw));
+    append(&root.join(YTDLP_DIR), YTDLP_STEM, &day, &line, &YTDLP_SINK);
+}
+
+/// yt-dlp speaks its own levels: `ERROR:` / `WARNING:` prefixes, `[debug]` markers when
+/// `--verbose` is on. The text itself is never rewritten to match.
+fn level_of(raw: &str) -> &'static str {
+    let trimmed = raw.trim_start();
+    if trimmed.starts_with("ERROR:") {
+        "ERROR"
+    } else if trimmed.starts_with("WARNING:")
+        || trimmed.contains("Warning: ")
+        || trimmed.contains("[warning]")
+    {
+        "WARN"
+    } else if trimmed.contains("[debug]") {
+        "DEBUG"
+    } else {
+        "INFO"
+    }
+}
+
+/// Appends one line, opening the day's file on first write and on every date change. A failure
+/// drops the line rather than the caller: nothing about logging may break a download.
+fn append(dir: &Path, stem: &str, day: &str, line: &str, sink: &Mutex<Option<Sink>>) {
+    let Ok(mut guard) = sink.lock() else {
+        return;
+    };
+    let rotate = match guard.as_ref() {
+        Some(current) => current.day != day,
+        None => true,
+    };
+    if rotate {
+        // The folder can disappear under a running app (a user clearing it out).
+        if fs::create_dir_all(dir).is_err() {
+            return;
+        }
+        let path = dir.join(format!("{stem}-{day}.log"));
+        let Ok(file) = OpenOptions::new().create(true).append(true).open(&path) else {
+            return;
+        };
+        *guard = Some(Sink {
+            day: day.to_string(),
+            file,
+        });
+    }
+    if let Some(current) = guard.as_mut() {
+        let _ = current.file.write_all(line.as_bytes());
+    }
+}
+
 /// Returns false when there is nowhere to write; the app then runs without file logging rather
 /// than failing to start over a log folder.
 pub fn init(root: Option<PathBuf>) -> bool {
@@ -111,7 +150,12 @@ pub fn init(root: Option<PathBuf>) -> bool {
     if fs::create_dir_all(&dir).is_err() {
         return false;
     }
-    purge(&dir, GUI_STEM, now().date());
+    let today = now().date();
+    purge(&dir, GUI_STEM, today);
+    let ytdlp = root.join(YTDLP_DIR);
+    if fs::create_dir_all(&ytdlp).is_ok() {
+        purge(&ytdlp, YTDLP_STEM, today);
+    }
     let logger = Box::new(FileLogger {
         dir,
         sink: Mutex::new(None),
@@ -120,6 +164,7 @@ pub fn init(root: Option<PathBuf>) -> bool {
         return false;
     }
     log::set_max_level(LevelFilter::Info);
+    let _ = ROOT.set(root);
     true
 }
 
@@ -163,8 +208,8 @@ pub fn date_of(file_name: &str, stem: &str) -> Option<Date> {
 
 const KEPT_QUERY: [&str; 5] = ["v", "list", "index", "t", "si"];
 
-/// `http://user:pass@host:port` keeps the host and port, drops the credentials. Those end up in
-/// stderr verbatim, so they would otherwise reach the log.
+/// `http://user:pass@host:port` keeps the host and port, drops the credentials. yt-dlp echoes the
+/// proxy verbatim into stderr, so those would otherwise reach the log.
 pub fn redact_userinfo(value: &str) -> String {
     let Some(scheme_end) = value.find("://") else {
         return value.to_string();
@@ -182,8 +227,8 @@ pub fn redact_userinfo(value: &str) -> String {
     format!("{}***:***@{}", &value[..after], &authority[at + 1..])
 }
 
-/// Signature and token parameters carry credentials for some sites; only the keys that identify
-/// the video are kept readable.
+/// Signature and token parameters carry credentials on some sites; only the keys that identify
+/// the video stay readable.
 pub fn redact_query(url: &str) -> String {
     let Some(question) = url.find('?') else {
         return url.to_string();
@@ -203,7 +248,7 @@ pub fn redact_query(url: &str) -> String {
     format!("{head}{}{fragment}", pairs.join("&"))
 }
 
-/// The command line, as one log line. `--proxy` gets userinfo treatment because yt-dlp echoes it;
+/// The command line as one log line. `--proxy` gets userinfo treatment because yt-dlp echoes it;
 /// a URL gets its query redacted for the same reason.
 pub fn redact_argv(args: &[String]) -> String {
     let mut out: Vec<String> = Vec::with_capacity(args.len());
@@ -237,8 +282,14 @@ mod tests {
 
     #[test]
     fn a_log_name_parses_back_to_its_date() {
-        assert_eq!(date_of("gui-2026-12-06.log", "gui"), Some(date!(2026-12-06)));
-        assert_eq!(date_of("yt-dlp-2025-01-31.log", "yt-dlp"), Some(date!(2025-01-31)));
+        assert_eq!(
+            date_of("gui-2026-12-06.log", "gui"),
+            Some(date!(2026-12-06))
+        );
+        assert_eq!(
+            date_of("yt-dlp-2025-01-31.log", "yt-dlp"),
+            Some(date!(2025-01-31))
+        );
     }
 
     #[test]
@@ -267,7 +318,7 @@ mod tests {
 
         assert!(root.path().join("gui-2026-12-06.log").exists());
         assert!(root.path().join("gui-2026-11-30.log").exists());
-        // Kept boundary is today - 7; anything before it is gone.
+        // The boundary is today - 7; anything before it is gone.
         assert!(!root.path().join("gui-2026-11-29.log").exists());
         assert!(!root.path().join("gui-2026-11-28.log").exists());
         assert!(root.path().join("notes.txt").exists());
@@ -284,6 +335,15 @@ mod tests {
     }
 
     #[test]
+    fn level_markers_follow_ytdlp_but_the_text_does_not_change() {
+        assert_eq!(level_of("ERROR: unable to download"), "ERROR");
+        assert_eq!(level_of("WARNING: falling back"), "WARN");
+        assert_eq!(level_of("[youtube] abc: Warning: throttled"), "WARN");
+        assert_eq!(level_of("[debug] Command-line config: []"), "DEBUG");
+        assert_eq!(level_of("[download] 100% of 42.11MiB"), "INFO");
+    }
+
+    #[test]
     fn proxy_credentials_are_dropped_but_the_host_survives() {
         assert_eq!(
             redact_userinfo("http://alice:s3cret@127.0.0.1:7890"),
@@ -293,7 +353,10 @@ mod tests {
             redact_userinfo("socks5://alice:s3cret@proxy.local:1080/"),
             "socks5://***:***@proxy.local:1080/"
         );
-        assert_eq!(redact_userinfo("http://127.0.0.1:7890"), "http://127.0.0.1:7890");
+        assert_eq!(
+            redact_userinfo("http://127.0.0.1:7890"),
+            "http://127.0.0.1:7890"
+        );
         assert_eq!(redact_userinfo("127.0.0.1:7890"), "127.0.0.1:7890");
     }
 
@@ -307,7 +370,10 @@ mod tests {
             redact_query("https://example.com/s?q=a+b#frag"),
             "https://example.com/s?q=***#frag"
         );
-        assert_eq!(redact_query("https://example.com/no-query"), "https://example.com/no-query");
+        assert_eq!(
+            redact_query("https://example.com/no-query"),
+            "https://example.com/no-query"
+        );
     }
 
     #[test]
@@ -326,12 +392,18 @@ mod tests {
 
         let line = redact_argv(&args);
 
-        assert!(line.contains("--proxy http://***:***@127.0.0.1:7890"), "{line}");
+        assert!(
+            line.contains("--proxy http://***:***@127.0.0.1:7890"),
+            "{line}"
+        );
         assert!(line.contains("token=***"), "{line}");
         assert!(line.contains("v=abc123"), "{line}");
         assert!(!line.contains("s3cret"), "{line}");
         assert!(!line.contains("deadbeef"), "{line}");
-        assert!(line.contains("_cookies.txt"), "a local path stays readable: {line}");
+        assert!(
+            line.contains("_cookies.txt"),
+            "a local path stays readable: {line}"
+        );
     }
 
     #[test]
