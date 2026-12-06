@@ -119,6 +119,12 @@ All Rust compilation, `cargo check` and `cargo test` happen in CI (`.github/work
   empty — so reinstalling picks the settings back up. The panel's stored copy lives in the WebView
   profile; when that is gone too, the app reads `yt-dlp.conf` once on first start.
 
+## Credits
+
+Built on the work of others — Tauri, Vue, and the packages listed in
+[THIRD-PARTY-NOTICES.md](THIRD-PARTY-NOTICES.md). yt-dlp does the downloading and ffmpeg does the
+muxing; neither is bundled, the GUI only invokes what is on your `PATH`.
+
 ## License
 
-MIT. yt-dlp itself is Unlicense; this project only invokes it.
+MIT — see [LICENSE](LICENSE). yt-dlp itself is Unlicense; this project only invokes it.

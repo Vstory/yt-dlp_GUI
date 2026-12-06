@@ -115,6 +115,11 @@ pnpm check:locales
 - 卸载会留下 `Data/`——NSIS 卸载器只删空的安装目录——所以重装能接回原来的设置。面板存的副本在
   WebView 配置里；连它也没了的时候，应用会在首次启动时读一遍 `yt-dlp.conf`。
 
+## 致谢
+
+站在别人的工作之上——Tauri、Vue，以及 [THIRD-PARTY-NOTICES.zh-CN.md](THIRD-PARTY-NOTICES.zh-CN.md)
+里列出的那些包。下载是 yt-dlp 干的，合并是 ffmpeg 干的；两者都不打包，GUI 只调用你 `PATH` 上的。
+
 ## 许可
 
-MIT。yt-dlp 本体是 Unlicense；本项目只是调用它。
+MIT——见 [LICENSE](LICENSE)。yt-dlp 本体是 Unlicense；本项目只是调用它。
