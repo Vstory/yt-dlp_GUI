@@ -39,8 +39,9 @@ All Rust compilation, `cargo check` and `cargo test` happen in CI (`.github/work
 |---|---|---|
 | P0 | Skeleton, build, CI | done |
 | P1 | `tools_status` + `probe`, format picker | done |
-| P2 | `start_download`, progress events, task list | next |
-| P3 | cancel, open folder, error mapping | planned |
+| P2 | `start_download`, progress events, task list, log panel | done |
+| P2.5 | Cookie manager: `<yt-dlp dir>/Cookies`, Netscape/JSON/header import | done |
+| P3 | open folder, error-code mapping, cancel polish | next |
 | P4 | full i18n, themes, window state | planned |
 | P5 | first release (NSIS) | planned |
 
@@ -50,6 +51,9 @@ All Rust compilation, `cargo check` and `cargo test` happen in CI (`.github/work
 - `src/locales/en.json` is the single source of truth for UI strings; other locales must carry the same key set (`pnpm check:locales` enforces it).
 - Download progress is parsed only from yt-dlp's `%(progress)j` JSON lines and video info only from `-J`; human-readable output is never parsed.
 - The Rust side returns stable error codes, never sentences — all copy lives in the locale files.
+- Cookies are plain files at `<yt-dlp dir>/Cookies/<host>_cookies.txt`, always normalised to Netscape
+  format on import. The opt-in checkbox alone decides whether `--cookies` is passed, and the user's
+  own yt-dlp config is never bypassed or overridden.
 
 ## License
 

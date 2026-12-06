@@ -9,6 +9,7 @@ use std::process::{Child, Command, Stdio};
 use std::sync::{Arc, Mutex};
 use tauri::{AppHandle, Emitter, State};
 
+use crate::cookies;
 use crate::ytdlp;
 
 const EV_PROGRESS: &str = "dl://progress";
@@ -65,6 +66,7 @@ pub fn start_download(
     format: String,
     out_dir: String,
     audio_only: bool,
+    use_cookies: bool,
 ) -> Result<(), String> {
     let exe = ytdlp::find_tool("yt-dlp").ok_or_else(|| "E_NO_YTDLP".to_string())?;
     let mut cmd = Command::new(exe);
@@ -82,6 +84,9 @@ pub fn start_download(
     ]);
     if audio_only {
         cmd.args(["-x", "--audio-format", "mp3"]);
+    }
+    if let Some(file) = cookies::cookie_file_for(&url, use_cookies) {
+        cmd.arg("--cookies").arg(file);
     }
     cmd.arg(url.as_str());
     cmd.stdout(Stdio::piped()).stderr(Stdio::piped());

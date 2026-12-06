@@ -1,5 +1,7 @@
 export interface ToolInfo {
   found: boolean
+  /** `deno` / `node` for the JS runtime slot, otherwise the tool's own name. */
+  name: string | null
   version: string | null
   path: string | null
 }

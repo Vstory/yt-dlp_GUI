@@ -1,3 +1,4 @@
+pub mod cookies;
 pub mod tasks;
 pub mod ytdlp;
 
@@ -8,11 +9,18 @@ fn app_version() -> String {
 
 pub fn run() {
     tauri::Builder::default()
+        .plugin(tauri_plugin_clipboard_manager::init())
         .manage(tasks::Tasks::default())
         .invoke_handler(tauri::generate_handler![
             app_version,
             ytdlp::tools_status,
             ytdlp::probe,
+            cookies::cookies_dir,
+            cookies::cookies_list,
+            cookies::cookies_read,
+            cookies::cookies_import,
+            cookies::cookies_delete,
+            cookies::open_cookies_dir,
             tasks::start_download,
             tasks::cancel
         ])

@@ -6,6 +6,8 @@ use std::env;
 use std::path::Path;
 use std::process::Command;
 
+use crate::cookies;
+
 #[cfg(windows)]
 const CREATE_NO_WINDOW: u32 = 0x0800_0000;
 
@@ -13,6 +15,9 @@ const CREATE_NO_WINDOW: u32 = 0x0800_0000;
 #[serde(rename_all = "camelCase")]
 pub struct ToolInfo {
     pub found: bool,
+    /// Which executable answered: `deno`/`node` for the JS runtime slot, else the tool's own name.
+    /// The UI needs it because "2.9.8" alone does not say which runtime is in use.
+    pub name: Option<String>,
     pub version: Option<String>,
     pub path: Option<String>,
 }
@@ -61,15 +66,15 @@ pub async fn tools_status() -> ToolsStatus {
 }
 
 #[tauri::command]
-pub async fn probe(url: String) -> Result<MediaInfo, String> {
-    tauri::async_runtime::spawn_blocking(move || probe_url(&url))
+pub async fn probe(url: String, use_cookies: bool) -> Result<MediaInfo, String> {
+    tauri::async_runtime::spawn_blocking(move || probe_url(&url, use_cookies))
         .await
         .map_err(|e| format!("E_SPAWN_FAILED|{e}"))?
 }
 
 pub fn collect_tools() -> ToolsStatus {
     let ytdlp = match find_tool("yt-dlp") {
-        Some(exe) => ToolInfo::found_at(&exe, version_of(&exe, &["--version"]).as_deref()),
+        Some(exe) => ToolInfo::found_at("yt-dlp", &exe, version_of(&exe, &["--version"]).as_deref()),
         None => ToolInfo::missing(),
     };
     let ffmpeg = match find_tool("ffmpeg") {
@@ -77,19 +82,20 @@ pub fn collect_tools() -> ToolsStatus {
             let version = version_of(&exe, &["-version"])
                 .as_deref()
                 .and_then(|v| clean_version(v, "ffmpeg version "));
-            ToolInfo::found_at(&exe, version.as_deref())
+            ToolInfo::found_at("ffmpeg", &exe, version.as_deref())
         }
         None => ToolInfo::missing(),
     };
-    // Deno first: yt-dlp's JS runtime for YouTube signatures prefers it over Node.
-    let js_runtime = find_tool("deno")
-        .map(|exe| ("deno", exe, "deno "))
-        .or_else(|| find_tool("node").map(|exe| ("node", exe, "")))
-        .map(|(_, exe, prefix)| {
+    // Deno first: yt-dlp's JS runtime for YouTube signatures prefers it over Node. `name` carries
+    // which one won, because the version alone (2.9.8 vs v22.11.0) is not a reliable tell for users.
+    let js_runtime = [("deno", "deno "), ("node", "")]
+        .into_iter()
+        .find_map(|(name, prefix)| {
+            let exe = find_tool(name)?;
             let version = version_of(&exe, &["--version"])
                 .as_deref()
                 .and_then(|v| clean_version(v, prefix));
-            ToolInfo::found_at(&exe, version.as_deref())
+            Some(ToolInfo::found_at(name, &exe, version.as_deref()))
         })
         .unwrap_or_else(ToolInfo::missing);
 
@@ -98,30 +104,56 @@ pub fn collect_tools() -> ToolsStatus {
 
 impl ToolInfo {
     fn missing() -> Self {
-        Self { found: false, version: None, path: None }
+        Self { found: false, name: None, version: None, path: None }
     }
 
-    fn found_at(exe: &Path, version: Option<&str>) -> Self {
+    fn found_at(name: &str, exe: &Path, version: Option<&str>) -> Self {
         Self {
             found: true,
+            name: Some(name.to_string()),
             version: version.map(str::to_string),
             path: Some(exe.display().to_string()),
         }
     }
 }
 
-/// `yt-dlp -J --no-warnings --no-playlist <url>`; metadata comes from JSON only, never from `--list-formats`.
-pub fn probe_url(url: &str) -> Result<MediaInfo, String> {
+/// `yt-dlp -J --no-warnings --no-playlist <url>`; metadata comes from JSON only, never from
+/// `--list-formats`. The user's own yt-dlp config is honoured as-is (cookies, proxy, everything);
+/// we only add `--cookies` when the caller opted in and a matching file exists.
+pub fn probe_url(url: &str, use_cookies: bool) -> Result<MediaInfo, String> {
     let exe = find_tool("yt-dlp").ok_or_else(|| "E_NO_YTDLP".to_string())?;
     let mut cmd = Command::new(exe);
-    cmd.args(["-J", "--no-warnings", "--no-playlist", url]);
+    cmd.args(["-J", "--no-warnings", "--no-playlist"]);
+    if let Some(file) = cookies::cookie_file_for(url, use_cookies) {
+        cmd.arg("--cookies").arg(file);
+    }
+    cmd.arg(url);
     hide_window(&mut cmd);
     let out = cmd.output().map_err(|e| format!("E_SPAWN_FAILED|{e}"))?;
     if !out.status.success() {
-        // yt-dlp writes human-readable diagnostics to stderr; they are shown verbatim in the log panel.
-        return Err(format!("E_PROBE_FAILED|{}", tail(&out.stderr, 20)));
+        return Err(format!("E_PROBE_FAILED|{}", exit_detail(&out)));
     }
-    parse_probe_json(&String::from_utf8_lossy(&out.stdout))
+    let stdout = String::from_utf8_lossy(&out.stdout);
+    // The head of stdout is what tells the failure shapes apart, so it travels with the error.
+    parse_probe_json(&stdout).map_err(|e| format!("{e}|stdout started with: {}", head(&stdout, 300)))
+}
+
+/// yt-dlp explains itself on stderr; when it stays silent the stdout tail is all that is left.
+fn exit_detail(out: &std::process::Output) -> String {
+    let stderr = tail(&out.stderr, 20);
+    if !stderr.trim().is_empty() {
+        return stderr;
+    }
+    let stdout = tail(&out.stdout, 20);
+    if stdout.trim().is_empty() {
+        return "yt-dlp exited non-zero without output".to_string();
+    }
+    stdout
+}
+
+/// First `chars` characters on one line, so a 300-char window fits in a log row.
+fn head(text: &str, chars: usize) -> String {
+    text.chars().take(chars).collect::<String>().replace('\n', " ")
 }
 
 /// Pure JSON → structs so the shape can be unit-tested against a recorded `-J` dump, without network.
@@ -261,5 +293,11 @@ mod tests {
     #[test]
     fn tail_keeps_only_the_last_lines() {
         assert_eq!(tail(b"a\nb\nc\n", 2), "b\nc");
+    }
+
+    #[test]
+    fn head_flattens_newlines_and_stops_at_the_char_budget() {
+        assert_eq!(head("a\nbcdef", 4), "a bc");
+        assert_eq!(head("短文", 10), "短文");
     }
 }

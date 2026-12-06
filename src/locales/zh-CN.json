@@ -16,7 +16,9 @@
   "url": {
     "label": "视频地址",
     "placeholder": "https://…",
-    "probe": "获取信息"
+    "probe": "获取信息",
+    "paste": "粘贴",
+    "pasteMiss": "剪贴板里没有找到链接。"
   },
   "media": {
     "duration": "时长",
@@ -49,7 +51,8 @@
     "E_PROBE_FAILED": "读取视频信息失败。",
     "E_SPAWN_FAILED": "无法启动 yt-dlp。",
     "E_CANCELLED": "下载已取消。",
-    "unknown": "出现未知错误。"
+    "unknown": "出现未知错误。",
+    "detailHint": "详情见日志。"
   },
   "task": {
     "title": "下载任务"
@@ -61,5 +64,31 @@
     "outputDir": "保存到",
     "browse": "浏览",
     "idle": "空闲"
+  },
+  "cookies": {
+    "use": "使用 Cookie",
+    "manage": "Cookie 管理",
+    "noMatch": "此站点未配置 Cookie",
+    "needHint": "该站点可能要求登录，配置 Cookie 后重试。",
+    "title": "Cookie 管理",
+    "dir": "目录",
+    "openDir": "打开文件夹",
+    "empty": "还没有配置文件。",
+    "domain": "域名",
+    "content": "Cookie 内容",
+    "clipboard": "读取剪贴板",
+    "placeholder": "粘贴 Netscape 文本、JSON 数组或请求头字符串…",
+    "save": "保存",
+    "edit": "编辑",
+    "delete": "删除",
+    "close": "关闭",
+    "count": "{n} 条",
+    "detected": "识别为：{fmt}",
+    "fmtJson": "JSON 数组",
+    "fmtNetscape": "Netscape 文本",
+    "fmtHeader": "请求头字符串",
+    "saved": "已保存 {name}（{n} 条）",
+    "confirmDelete": "删除 {name}？此操作不可撤销。",
+    "readFail": "读取剪贴板失败。"
   }
 }
