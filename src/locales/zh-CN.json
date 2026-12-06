@@ -33,14 +33,6 @@
     "audioTag": "音频",
     "videoTag": "视频"
   },
-  "download": {
-    "start": "下载",
-    "cancel": "取消",
-    "openFolder": "打开文件夹",
-    "outputDir": "保存到",
-    "browse": "浏览",
-    "idle": "空闲"
-  },
   "status": {
     "downloading": "下载中",
     "processing": "处理中",
@@ -58,5 +50,16 @@
     "E_SPAWN_FAILED": "无法启动 yt-dlp。",
     "E_CANCELLED": "下载已取消。",
     "unknown": "出现未知错误。"
+  },
+  "task": {
+    "title": "下载任务"
+  },
+  "download": {
+    "start": "下载",
+    "cancel": "取消",
+    "openFolder": "打开文件夹",
+    "outputDir": "保存到",
+    "browse": "浏览",
+    "idle": "空闲"
   }
 }

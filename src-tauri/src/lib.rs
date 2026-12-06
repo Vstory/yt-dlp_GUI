@@ -1,3 +1,4 @@
+pub mod tasks;
 pub mod ytdlp;
 
 #[tauri::command]
@@ -7,10 +8,13 @@ fn app_version() -> String {
 
 pub fn run() {
     tauri::Builder::default()
+        .manage(tasks::Tasks::default())
         .invoke_handler(tauri::generate_handler![
             app_version,
             ytdlp::tools_status,
-            ytdlp::probe
+            ytdlp::probe,
+            tasks::start_download,
+            tasks::cancel
         ])
         .run(tauri::generate_context!())
         .expect("error while running tauri application");
