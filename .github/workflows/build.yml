@@ -20,7 +20,7 @@ jobs:
         with:
           node-version: 22
           cache: pnpm
-      - run: pnpm install --frozen-lockfile
+      - run: pnpm install --frozen-lockfile --prefer-offline
       - run: pnpm build
       - run: pnpm check:locales
 
@@ -40,7 +40,9 @@ jobs:
       - uses: swatinem/rust-cache@d1527c8f67ef9af357290475d4af4b0fab8f12e0 # v2.9.3
         with:
           workspaces: src-tauri
-      - run: pnpm install --frozen-lockfile
+          # A failed build is exactly when that target/ is worth keeping for the next attempt.
+          cache-on-failure: true
+      - run: pnpm install --frozen-lockfile --prefer-offline
       # generate_context!() embeds frontendDist at compile time, so build it first.
       - run: pnpm build
       # No maintainer machine has the Rust toolchain, so CI owns src-tauri/Cargo.lock:
