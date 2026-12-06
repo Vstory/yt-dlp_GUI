@@ -12,7 +12,11 @@ Windows desktop shell around yt-dlp. Dependencies (`yt-dlp`, `ffmpeg`, JS runtim
 - Spawn `yt-dlp` with `CREATE_NO_WINDOW` on Windows; one child process per task, tracked by `taskId`.
 - The task queue lives in the frontend. Rust keeps only the child handle (`Tasks` map) plus the two reader threads; stdout EOF is what settles a task and emits `dl://done`.
 - **The GUI owns its yt-dlp settings.** They live in `Data/yt-dlp.conf` beside the executable (falling back to the per-user config dir when that folder is not writable), are rewritten whole from the option panel, and every download passes `--ignore-config`. The user's own configs are read-only — never write, transcode or leave a `.bak` next to them.
-- The managed option list is `src/shared/ytdlpOptions.json`: `include_str!`-ed by Rust, imported by the frontend. Adding a row means editing the JSON, `src/lib/options.ts` and both locale files.
+- The managed option list is `src/shared/ytdlpOptions.json`: `include_str!`-ed by Rust, imported by the frontend. Three hand-kept lists have to agree — the JSON, `rows` in `src/lib/options.ts`, and the panel order in `panel` — and a dev build warns on either kind of drift.
+- Adding a row means: a `managed` entry in the JSON, a `rows` entry (group, label, control), a place in `panel`, and a `config.opt.*` key in both locale files.
+- Seven keys belong to the derive layer and have no row with a control (`derivedKeys` in `options.ts`: `-f`, `-x`, `--retry-sleep`, `--sleep-interval`, `--max-sleep-interval`, `--sponsorblock-remove`, `--sponsorblock-mark`). `src/lib/derive.ts` writes them from its own state and clears them when that state says off; nothing else may set them.
+- The panel has a ceiling — the five categories in `DESIGN-gui-options.md` §五 stay out: flags the GUI passes itself (`--newline`, `--encoding`, `--progress-template`, …), credentials, anything that execs a command, one-shot diagnostics, output formatting. A new row starts with an edit to that design doc.
+- The download command line carries only what the GUI needs for its own plumbing: `--ignore-config`, `--config-locations`, `--newline`, `--no-colors`, `--encoding utf-8`, `--progress-template`, and `--cookies` when enabled. `-P`, `-f` and `-x` must never appear there — they belong to the panel, reach yt-dlp through the config file, and repeating them silently overrides the panel. `src-tauri/tests/download_args.rs` pins this.
 - Keep the bundle small: no UI framework, no bundling of binaries. Installer budget is 8 MB.
 
 ## Workflow

@@ -1,6 +1,6 @@
 # yt-dlp GUI
 
-A thin Windows desktop shell for [yt-dlp](https://github.com/yt-dlp/yt-dlp). Paste a link, pick a format, watch it download.
+A thin Windows desktop shell for [yt-dlp](https://github.com/yt-dlp/yt-dlp). Paste a link, press download, watch it run.
 
 **Nothing is bundled.** The shell calls the `yt-dlp` already installed on your machine.
 
@@ -22,6 +22,50 @@ Windows 10/11 x64. WebView2 Runtime is required (preinstalled on Win11; the inst
 
 Download the `.exe` from [Releases](../../releases). The build is not code-signed, so SmartScreen warns on first run.
 
+## Options
+
+There is no format picker on the download page and no save-to box — both live in **Options**, one
+place, and every row writes its own yt-dlp flag into `Data/yt-dlp.conf` under the same name.
+Nothing is invented, so a line you read in that file pastes into a `yt-dlp` command line unchanged.
+
+| Group | What it holds |
+|---|---|
+| **Format** | what to download, audio format and quality, container, sorting, multistreams |
+| **Output** | folder, filename template, thumbnail / metadata / subtitle handling, archive |
+| **Network** | proxy, connections, rate limit, retries, delays, timeouts |
+| **Extras** | SponsorBlock, chapters |
+
+Each group hides its long tail behind **Advanced**.
+
+### What each row writes
+
+| Row | Flag |
+|---|---|
+| Download | `-f` — composed from **Content** + **Max height** + **Custom expression** |
+| Only audio | `-x` |
+| Audio format, Audio quality | `--audio-format`, `--audio-quality` |
+| Merge container, Remux | `--merge-output-format`, `--remux-video` |
+| Sort | `-S` |
+| Multistreams | `--video-multistreams`, `--audio-multistreams` |
+| Folder | `-P` |
+| Filename | `-o` |
+| Thumbnail | `--write-thumbnail`, `--embed-thumbnail`, `--convert-thumbnails` |
+| Metadata | `--embed-metadata`, `--no-mtime`, `--write-info-json` |
+| Subtitles | `--write-subs`, `--sub-langs`, `--embed-subs` |
+| Keep original, No overwrite, Archive | `-k`, `--no-overwrites`, `--download-archive` |
+| Proxy | `--proxy` |
+| Connections | `-N` |
+| Rate limit | `-r` |
+| Retries | `-R`, `--fragment-retries`, `--file-access-retries` |
+| Retry delay | `--retry-sleep` |
+| Delay between requests | `--sleep-interval`, `--max-sleep-interval` |
+| Throttled rate, Socket timeout | `--throttled-rate`, `--socket-timeout` |
+| SponsorBlock | `--sponsorblock-remove`, `--sponsorblock-mark` |
+| Chapters | `--embed-chapters` |
+
+`-f` is the only flag built from more than one control: **Content** and **Max height** compose an
+expression, and a non-empty **Custom expression** takes over while those two grey out.
+
 ## Development
 
 ```sh
@@ -42,6 +86,7 @@ All Rust compilation, `cargo check` and `cargo test` happen in CI (`.github/work
 | P2 | `start_download`, progress events, task list, log panel | done |
 | P2.5 | Cookie manager: `<yt-dlp dir>/Cookies`, Netscape/JSON/header import | done |
 | P2.6 | GUI-owned config (`Data/yt-dlp.conf`), option panel, one-way import | done |
+| P2.7 | Panel expanded to 37 rows; the download page loses its format picker and save box | done |
 | P3 | open folder, error-code mapping, cancel polish | next |
 | P4 | full i18n, themes, window state | planned |
 | P5 | first release (NSIS) | planned |
