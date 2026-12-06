@@ -108,7 +108,7 @@
       "system": "系统"
     },
     "toUtf8": "转为 UTF-8",
-  "toUtf8Hint": "把文件改写为 UTF-8，原文件保留为 <文件名>.gbk.bak",
+  "toUtf8Hint": "改写为 UTF-8 并在首行加入 # coding: utf-8 —— 缺这行时 yt-dlp 会按系统 GBK 读，中文会报错；原文件保留为 <文件名>.gbk.bak",
   "exe": "yt-dlp：{path}"
   }
 }
