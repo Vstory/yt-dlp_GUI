@@ -1,9 +1,9 @@
 <script setup lang="ts">
-import { computed } from 'vue'
+import { computed, ref } from 'vue'
 import { useI18n } from 'vue-i18n'
 import OptionRow from './OptionRow.vue'
-import { groups, rows, rowsOf } from '../lib/options'
-import type { ManagedKey, OptionValue, YtdlpOptions } from '../lib/options'
+import { groups, isAdvanced, rows, rowsOf } from '../lib/options'
+import type { Group, ManagedKey, OptionValue, YtdlpOptions } from '../lib/options'
 import type { ConfigLayout, WriteState } from '../composables/useConfig'
 
 const props = defineProps<{
@@ -33,6 +33,39 @@ const stateText = computed(() => {
       return ''
   }
 })
+
+const grouped = computed(() =>
+  groups.map((group) => {
+    const keys = rowsOf(group)
+    return {
+      group,
+      common: keys.filter((key) => !isAdvanced(key)),
+      advanced: keys.filter((key) => isAdvanced(key)),
+    }
+  }),
+)
+
+/** Which disclosures the user opened; a UI habit, so it lives beside the panel rather than in the conf. */
+const OPEN_KEY = 'configAdvancedGroups'
+const open = ref<Set<Group>>(loadOpen())
+
+function loadOpen(): Set<Group> {
+  try {
+    const parsed: unknown = JSON.parse(localStorage.getItem(OPEN_KEY) ?? '[]')
+    if (!Array.isArray(parsed)) return new Set()
+    return new Set(parsed.filter((name): name is Group => groups.includes(name as Group)))
+  } catch {
+    return new Set()
+  }
+}
+
+function toggle(group: Group) {
+  const next = new Set(open.value)
+  if (next.has(group)) next.delete(group)
+  else next.add(group)
+  open.value = next
+  localStorage.setItem(OPEN_KEY, JSON.stringify([...next]))
+}
 </script>
 
 <template>
@@ -51,16 +84,32 @@ const stateText = computed(() => {
     <p v-if="layout?.fellBack" class="warn">{{ t('config.fellBack', { dir: layout.dataDir }) }}</p>
     <p v-if="errorCode" class="warn">{{ t(`error.${errorCode}`) }}</p>
 
-    <div v-for="group in groups" :key="group" class="group">
-      <h3>{{ t(`config.group.${group}`) }}</h3>
+    <div v-for="entry in grouped" :key="entry.group" class="group">
+      <h3>{{ t(`config.group.${entry.group}`) }}</h3>
       <OptionRow
-        v-for="key in rowsOf(group)"
+        v-for="key in entry.common"
         :key="key"
         :option-key="key"
         :spec="rows[key]"
         :value="options[key]"
         @update="(value) => emit('update', key, value)"
       />
+      <template v-if="entry.advanced.length">
+        <button class="disclosure" @click="toggle(entry.group)">
+          <span class="caret" :class="{ open: open.has(entry.group) }">▸</span>
+          {{ t('config.advanced', { n: entry.advanced.length }) }}
+        </button>
+        <template v-if="open.has(entry.group)">
+          <OptionRow
+            v-for="key in entry.advanced"
+            :key="key"
+            :option-key="key"
+            :spec="rows[key]"
+            :value="options[key]"
+            @update="(value) => emit('update', key, value)"
+          />
+        </template>
+      </template>
     </div>
   </section>
 </template>
@@ -94,4 +143,12 @@ h3 {
   border-radius: 6px; padding: 2px 8px; font-size: 12px; cursor: pointer;
 }
 .ghost:hover { border-color: var(--accent); }
+.disclosure {
+  display: flex; align-items: center; gap: 6px; align-self: flex-start;
+  background: transparent; border: 0; padding: 2px 0; cursor: pointer;
+  color: var(--muted); font: inherit; font-size: 11px;
+}
+.disclosure:hover { color: var(--text); }
+.caret { display: inline-block; transition: transform .12s ease; }
+.caret.open { transform: rotate(90deg); }
 </style>

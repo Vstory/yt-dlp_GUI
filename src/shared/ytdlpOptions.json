@@ -4,17 +4,36 @@
     { "key": "-x", "aliases": ["--extract-audio"], "kind": "flag" },
     { "key": "--audio-format", "kind": "value" },
     { "key": "--audio-quality", "kind": "value" },
+    { "key": "--merge-output-format", "kind": "value" },
+    { "key": "--remux-video", "kind": "value" },
+    { "key": "-S", "aliases": ["--format-sort"], "kind": "value" },
+    { "key": "--video-multistreams", "off": "--no-video-multistreams", "kind": "flag" },
+    { "key": "--audio-multistreams", "off": "--no-audio-multistreams", "kind": "flag" },
+
     { "key": "-P", "aliases": ["--paths"], "kind": "value" },
     { "key": "-o", "aliases": ["--output"], "kind": "value" },
-    { "key": "--proxy", "kind": "value" },
-    { "key": "-N", "aliases": ["--concurrent-fragments"], "kind": "value" },
-    { "key": "-r", "aliases": ["--limit-rate"], "kind": "value" },
+    { "key": "--write-thumbnail", "off": "--no-write-thumbnail", "kind": "flag" },
+    { "key": "--embed-thumbnail", "kind": "flag" },
+    { "key": "--embed-metadata", "kind": "flag" },
+    { "key": "--no-mtime", "kind": "flag" },
+    { "key": "--convert-thumbnails", "kind": "value" },
+    { "key": "--write-info-json", "off": "--no-write-info-json", "kind": "flag" },
     { "key": "--write-subs", "off": "--no-write-subs", "kind": "flag" },
     { "key": "--sub-langs", "kind": "value" },
     { "key": "--embed-subs", "kind": "flag" },
-    { "key": "--embed-thumbnail", "kind": "flag" },
-    { "key": "--embed-metadata", "kind": "flag" },
-    { "key": "--write-thumbnail", "off": "--no-write-thumbnail", "kind": "flag" },
-    { "key": "--no-mtime", "kind": "flag" }
+    { "key": "-k", "aliases": ["--keep-video"], "off": "--no-keep-video", "kind": "flag" },
+    { "key": "--no-overwrites", "kind": "flag" },
+    { "key": "--download-archive", "kind": "value" },
+
+    { "key": "--proxy", "kind": "value" },
+    { "key": "-N", "aliases": ["--concurrent-fragments"], "kind": "value" },
+    { "key": "-r", "aliases": ["--limit-rate"], "kind": "value" },
+    { "key": "-R", "aliases": ["--retries"], "kind": "value" },
+    { "key": "--fragment-retries", "kind": "value" },
+    { "key": "--file-access-retries", "kind": "value" },
+    { "key": "--throttled-rate", "kind": "value" },
+    { "key": "--socket-timeout", "kind": "value" },
+
+    { "key": "--embed-chapters", "kind": "flag" }
   ]
 }
