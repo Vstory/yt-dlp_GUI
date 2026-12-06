@@ -4,11 +4,13 @@
 use serde::Serialize;
 use serde_json::Value;
 use std::collections::HashMap;
+use std::fs;
 use std::io::{BufRead, BufReader};
 use std::process::{Child, Command, Stdio};
 use std::sync::{Arc, Mutex};
 use tauri::{AppHandle, Emitter, State};
 
+use crate::config;
 use crate::cookies;
 use crate::ytdlp;
 
@@ -36,6 +38,13 @@ fn read_lines<R: BufRead>(mut reader: R, mut emit: impl FnMut(String)) {
                 emit(line.trim_end_matches(['\n', '\r']).to_string());
             }
         }
+    }
+}
+
+/// The overlay carries proxy credentials and cookie paths, so it never outlives the download.
+fn discard_overlay(path: Option<&std::path::Path>) {
+    if let Some(path) = path {
+        let _ = fs::remove_file(path);
     }
 }
 
@@ -89,7 +98,17 @@ pub fn start_download(
     use_cookies: bool,
 ) -> Result<(), String> {
     let exe = ytdlp::find_tool("yt-dlp").ok_or_else(|| "E_NO_YTDLP".to_string())?;
+
+    // One copy of the configs per download, pointed at explicitly. Without `--ignore-config` yt-dlp
+    // would load the originals as well, and every option would apply twice — harmless for single
+    // values, doubled for the appending ones (`--print`, `--exec`).
+    let overlay = config::write_overlay(&task_id)?;
+
     let mut cmd = Command::new(exe);
+    if let Some(path) = &overlay {
+        cmd.arg("--ignore-config");
+        cmd.arg("--config-locations").arg(path);
+    }
     cmd.args([
         "--newline",
         "--no-colors",
@@ -116,10 +135,31 @@ pub fn start_download(
     cmd.stdout(Stdio::piped()).stderr(Stdio::piped());
     ytdlp::hide_window(&mut cmd);
 
-    let mut child = cmd.spawn().map_err(|e| format!("E_SPAWN_FAILED|{e}"))?;
-    let stdout = child.stdout.take().ok_or_else(|| "E_SPAWN_FAILED|no stdout".to_string())?;
-    let stderr = child.stderr.take().ok_or_else(|| "E_SPAWN_FAILED|no stderr".to_string())?;
-    tasks.0.lock().map_err(|_| "E_SPAWN_FAILED|task table".to_string())?.insert(task_id.clone(), child);
+    let mut child = match cmd.spawn() {
+        Ok(child) => child,
+        Err(err) => {
+            discard_overlay(overlay.as_deref());
+            return Err(format!("E_SPAWN_FAILED|{err}"));
+        }
+    };
+    let (stdout, stderr) = match (child.stdout.take(), child.stderr.take()) {
+        (Some(stdout), Some(stderr)) => (stdout, stderr),
+        _ => {
+            let _ = child.kill();
+            discard_overlay(overlay.as_deref());
+            return Err("E_SPAWN_FAILED|pipes".to_string());
+        }
+    };
+    match tasks.0.lock() {
+        Ok(mut map) => {
+            let _ = map.insert(task_id.clone(), child);
+        }
+        Err(_) => {
+            let _ = child.kill();
+            discard_overlay(overlay.as_deref());
+            return Err("E_SPAWN_FAILED|task table".to_string());
+        }
+    }
 
     let out_path: Arc<Mutex<Option<String>>> = Arc::new(Mutex::new(None));
 
@@ -159,6 +199,8 @@ pub fn start_download(
                 .map(|mut c| c.wait().ok().and_then(|s| s.code()).unwrap_or(-1))
                 .unwrap_or(-1);
             let out = out_path.lock().ok().and_then(|slot| slot.clone());
+            // Removed before the event, so a listener acting on `done` never races the file.
+            discard_overlay(overlay.as_deref());
             let _ = app.emit(EV_DONE, DoneEvent { task_id, code, out_path: out });
         });
     }

@@ -11,6 +11,7 @@ use std::collections::HashSet;
 use std::fs;
 use std::path::{Path, PathBuf};
 use std::process::Command;
+use std::sync::{Mutex, OnceLock};
 
 use encoding_rs::Encoding;
 
@@ -126,15 +127,20 @@ fn is_coding_line(line: &str) -> bool {
 ///
 /// No BOM on top of it: yt-dlp's docs require nothing before the declaration "even spaces or BOM",
 /// and a BOM would outrank the very line we just wrote.
-fn with_coding_utf8(text: &str) -> String {
-    let eol = if text.contains("\r\n") { "\r\n" } else { "\n" };
-    // A BOM would survive as text here and land on the declaration line.
+/// The first line is replaced when it is already a declaration for some other codec, but only there:
+/// a `# coding:` line further down is a plain comment to yt-dlp, so the caller must strip it itself
+/// before joining several files.
+fn strip_coding_line(text: &str) -> &str {
     let text = text.trim_start_matches('\u{feff}');
-    let body = match text.split_once('\n') {
+    match text.split_once('\n') {
         Some((first, rest)) if is_coding_line(first) => rest,
         _ => text,
-    };
-    format!("# coding: utf-8{eol}{body}")
+    }
+}
+
+fn with_coding_utf8(text: &str) -> String {
+    let eol = if text.contains("\r\n") { "\r\n" } else { "\n" };
+    format!("# coding: utf-8{eol}{}", strip_coding_line(text))
 }
 
 fn parse_entries(text: &str) -> Vec<String> {
@@ -308,10 +314,77 @@ fn candidates() -> Vec<(&'static str, PathBuf)> {
 #[tauri::command]
 pub fn ytdlp_config() -> ConfigStatus {
     let exe = ytdlp::find_tool("yt-dlp");
+    let files = list_files(exe.as_deref());
+    if let Ok(mut cache) = path_cache().lock() {
+        *cache = Some(files.iter().map(|file| file.path.clone()).collect());
+    }
     ConfigStatus {
-        files: list_files(exe.as_deref()),
+        files,
         exe: exe.map(|path| path.display().to_string()),
     }
+}
+
+/// Paths of the configs yt-dlp loads, in load order. Cached because the probe spawns yt-dlp, and
+/// `None` until it has run, so "no config files" is not mistaken for "never looked".
+fn path_cache() -> &'static Mutex<Option<Vec<String>>> {
+    static CACHE: OnceLock<Mutex<Option<Vec<String>>>> = OnceLock::new();
+    CACHE.get_or_init(|| Mutex::new(None))
+}
+
+fn cached_paths() -> Vec<String> {
+    if let Ok(cache) = path_cache().lock() {
+        if let Some(paths) = cache.as_ref() {
+            return paths.clone();
+        }
+    }
+    let paths: Vec<String> = list_files(ytdlp::find_tool("yt-dlp").as_deref())
+        .into_iter()
+        .map(|file| file.path)
+        .collect();
+    if let Ok(mut cache) = path_cache().lock() {
+        *cache = Some(paths.clone());
+    }
+    paths
+}
+
+/// Joins the configs into one text in load order, so a later file still overrides an earlier one the
+/// way yt-dlp expects. Each source's own declaration is dropped first — they are all UTF-8 by now,
+/// and only the line we put at the top may count as a declaration.
+///
+/// Copying text instead of rebuilding the command line is deliberate: quoting, `--alias` expansion
+/// and variable references stay inside yt-dlp, where a re-implementation would drift. `None` means
+/// nothing readable is left, and the caller must then not pass `--ignore-config` at all.
+fn build_overlay(paths: &[String]) -> Option<String> {
+    let mut text = String::new();
+    for path in paths {
+        let Ok(bytes) = fs::read(path) else { continue };
+        let (body, ..) = inspect(&bytes);
+        let body = strip_coding_line(&body);
+        if body.trim().is_empty() {
+            continue;
+        }
+        text.push_str(body);
+        if !text.ends_with('\n') {
+            text.push('\n');
+        }
+    }
+    if text.trim().is_empty() {
+        return None;
+    }
+    Some(with_coding_utf8(&text))
+}
+
+/// Writes the copy yt-dlp is pointed at with `--config-locations`, for one download.
+///
+/// Regenerated per download rather than cached, because with `--ignore-config` in play this file is
+/// the only config that counts: an edit made while the window was open would otherwise be lost.
+pub fn write_overlay(task_id: &str) -> Result<Option<PathBuf>, String> {
+    let Some(text) = build_overlay(&cached_paths()) else {
+        return Ok(None);
+    };
+    let path = std::env::temp_dir().join(format!("ytdlp-gui-{task_id}.conf"));
+    fs::write(&path, text.as_bytes()).map_err(|err| format!("{}: {err}", path.display()))?;
+    Ok(Some(path))
 }
 
 fn list_files(exe: Option<&Path>) -> Vec<ConfigFile> {
@@ -469,5 +542,35 @@ mod tests {
         assert_eq!(with_coding_utf8("\u{feff}-x\n"), "# coding: utf-8\n-x\n");
         // The `-*-` form is replaced, not stacked under a new first line.
         assert_eq!(with_coding_utf8("# -*- coding: gbk -*-\n-x\n"), "# coding: utf-8\n-x\n");
+    }
+
+    #[test]
+    fn overlay_joins_configs_in_load_order() {
+        let dir = std::env::temp_dir().join(format!("ytdlp-gui-overlay-{}", std::process::id()));
+        fs::create_dir_all(&dir).unwrap();
+        let first = dir.join("a.conf");
+        let second = dir.join("b.conf");
+        fs::write(&first, gbk("# 中文\n--proxy 127.0.0.1:1080\n")).unwrap();
+        fs::write(&second, b"# coding: gbk\n-f bv*+ba\n").unwrap();
+
+        let paths = vec![first.display().to_string(), second.display().to_string()];
+        let text = build_overlay(&paths).unwrap();
+
+        assert!(text.starts_with("# coding: utf-8\n"));
+        assert!(text.contains("# 中文"));
+        assert!(text.contains("--proxy 127.0.0.1:1080"));
+        assert!(text.contains("-f bv*+ba"));
+        // Every source's own declaration is dropped: only our first line may count as one.
+        assert!(!text.contains("# coding: gbk"), "{text}");
+        // Load order survives — the later file's options land after the earlier one's.
+        assert!(text.find("--proxy").unwrap() < text.find("-f bv*+ba").unwrap());
+
+        fs::remove_dir_all(&dir).ok();
+    }
+
+    #[test]
+    fn overlay_is_none_without_readable_configs() {
+        assert!(build_overlay(&[]).is_none());
+        assert!(build_overlay(&["/nonexistent/yt-dlp.conf".to_string()]).is_none());
     }
 }
