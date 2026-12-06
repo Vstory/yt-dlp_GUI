@@ -29,5 +29,15 @@ jobs:
           tagName: ${{ github.ref_name }}
           releaseName: "yt-dlp GUI ${{ github.ref_name }}"
           releaseDraft: false
-          prerelease: false
+          # A semver pre-release tag (v0.1.0-alpha.1) must not go out as a stable release.
+          prerelease: ${{ contains(github.ref_name, '-') }}
+          releaseBody: |
+            Windows NSIS installer. Unsigned: SmartScreen will warn, choose "More info" then
+            "Run anyway".
+
+            Requires `yt-dlp`, `ffmpeg` and a JS runtime (`deno` or `node`) on PATH - nothing
+            is bundled.
+
+            This build covers: URL probe, format picker, download with live progress, task
+            list and log panel.
           args: --bundles nsis
