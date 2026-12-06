@@ -48,7 +48,7 @@ pub fn preview() -> Result<Preview, String> {
 
     for (label, path) in discover(exe.as_deref()) {
         let Ok(bytes) = fs::read(&path) else { continue };
-        let (text, encoding, _) = inspect(&bytes);
+        let (text, encoding) = inspect(&bytes);
         let mut taken = 0;
         collect(&text, &path, &mut options, &mut ignored, &mut taken);
         sources.push(Source {

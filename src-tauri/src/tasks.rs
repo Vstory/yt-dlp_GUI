@@ -4,7 +4,6 @@
 use serde::Serialize;
 use serde_json::Value;
 use std::collections::HashMap;
-use std::fs;
 use std::io::{BufRead, BufReader};
 use std::process::{Child, Command, Stdio};
 use std::sync::{Arc, Mutex};
@@ -38,13 +37,6 @@ fn read_lines<R: BufRead>(mut reader: R, mut emit: impl FnMut(String)) {
                 emit(line.trim_end_matches(['\n', '\r']).to_string());
             }
         }
-    }
-}
-
-/// The overlay carries proxy credentials and cookie paths, so it never outlives the download.
-fn discard_overlay(path: Option<&std::path::Path>) {
-    if let Some(path) = path {
-        let _ = fs::remove_file(path);
     }
 }
 
@@ -99,14 +91,13 @@ pub fn start_download(
 ) -> Result<(), String> {
     let exe = ytdlp::find_tool("yt-dlp").ok_or_else(|| "E_NO_YTDLP".to_string())?;
 
-    // One copy of the configs per download, pointed at explicitly. Without `--ignore-config` yt-dlp
-    // would load the originals as well, and every option would apply twice — harmless for single
-    // values, doubled for the appending ones (`--print`, `--exec`).
-    let overlay = config::write_overlay(&task_id)?;
-
+    // Always ignored: a config the user maintains for their own `yt-dlp` runs must not leak into a
+    // download the GUI configured. What the GUI writes is then the only source of preferences, and
+    // the option panel is a complete picture of them.
     let mut cmd = Command::new(exe);
-    if let Some(path) = &overlay {
-        cmd.arg("--ignore-config");
+    cmd.arg("--ignore-config");
+    // Pointing at an empty file would be the same as not pointing at one, with an extra read.
+    if let Some(path) = config::config_location(&app) {
         cmd.arg("--config-locations").arg(path);
     }
     cmd.args([
@@ -120,8 +111,6 @@ pub fn start_download(
         "download:PROGRESS %(progress)j",
         "-P",
         out_dir.as_str(),
-        "-o",
-        "%(title)s [%(id)s].%(ext)s",
         "-f",
         format.as_str(),
     ]);
@@ -137,16 +126,12 @@ pub fn start_download(
 
     let mut child = match cmd.spawn() {
         Ok(child) => child,
-        Err(err) => {
-            discard_overlay(overlay.as_deref());
-            return Err(format!("E_SPAWN_FAILED|{err}"));
-        }
+        Err(err) => return Err(format!("E_SPAWN_FAILED|{err}")),
     };
     let (stdout, stderr) = match (child.stdout.take(), child.stderr.take()) {
         (Some(stdout), Some(stderr)) => (stdout, stderr),
         _ => {
             let _ = child.kill();
-            discard_overlay(overlay.as_deref());
             return Err("E_SPAWN_FAILED|pipes".to_string());
         }
     };
@@ -156,7 +141,6 @@ pub fn start_download(
         }
         Err(_) => {
             let _ = child.kill();
-            discard_overlay(overlay.as_deref());
             return Err("E_SPAWN_FAILED|task table".to_string());
         }
     }
@@ -199,8 +183,6 @@ pub fn start_download(
                 .map(|mut c| c.wait().ok().and_then(|s| s.code()).unwrap_or(-1))
                 .unwrap_or(-1);
             let out = out_path.lock().ok().and_then(|slot| slot.clone());
-            // Removed before the event, so a listener acting on `done` never races the file.
-            discard_overlay(overlay.as_deref());
             let _ = app.emit(EV_DONE, DoneEvent { task_id, code, out_path: out });
         });
     }

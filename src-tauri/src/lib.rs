@@ -16,8 +16,6 @@ pub fn run() {
             app_version,
             ytdlp::tools_status,
             ytdlp::probe,
-            config::ytdlp_config,
-            config::ytdlp_config_to_utf8,
             config::config_paths,
             config::config_write,
             config::config_import,
