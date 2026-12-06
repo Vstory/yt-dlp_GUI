@@ -67,6 +67,8 @@ function onSelect(event: Event) {
         :aria-label="t(`config.opt.${spec.label}`)"
         @input="onText"
       />
+
+      <p class="note">{{ t(`config.hint.${spec.label}`) }}</p>
     </div>
 
     <span class="badge" :class="{ on: isSet(value) }">
@@ -77,6 +79,9 @@ function onSelect(event: Event) {
 
 <style scoped>
 .row { display: grid; grid-template-columns: 148px 1fr auto; align-items: center; gap: 10px; }
+.control { display: flex; flex-direction: column; gap: 4px; }
+/* One sentence per row: the flag name alone does not say what it does for most of these. */
+.note { margin: 0; font-size: 11px; line-height: 1.4; color: var(--muted); }
 .key {
   font: 12px/1.4 ui-monospace, Consolas, monospace; color: var(--muted);
   overflow: hidden; text-overflow: ellipsis; white-space: nowrap; user-select: text;

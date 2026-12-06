@@ -14,6 +14,10 @@ This project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0.htm
 - added a theme switch with three states — `Theme: Auto` (follows the operating system), `Theme: Light`, `Theme: Dark` — saved across restarts and applied to the title bar too
 - added task history that survives a restart, capped at 50 rows; a download that was still running when the window closed comes back as `interrupted`
 
+### Changed
+- added a one-sentence explanation under each option row; the flag name alone does not say what most of them do
+- darkened the secondary text colour on the panel from 3.8:1 to 5.8:1, so the flag names clear the AA contrast threshold
+
 ## [0.1.0-alpha.10] - 2026-12-06
 
 ### Added

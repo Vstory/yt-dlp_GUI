@@ -181,6 +181,8 @@ function toggleCategory(name: string, on: boolean) {
           {{ name }}
         </label>
       </div>
+
+      <p class="note">{{ t(`config.hint.${field}`) }}</p>
     </div>
 
     <span class="badge" :class="{ on: active }">
@@ -198,6 +200,8 @@ function toggleCategory(name: string, on: boolean) {
   overflow: hidden; text-overflow: ellipsis; white-space: nowrap;
 }
 .control { display: flex; align-items: center; gap: 6px; min-width: 0; flex-wrap: wrap; }
+/* `flex-basis: 100%` on the wrapped row: the note belongs under the control, not beside it. */
+.note { flex-basis: 100%; margin: 0; font-size: 11px; line-height: 1.4; color: var(--muted); }
 .control > input,
 .control > select {
   flex: 1; min-width: 0; background: var(--bg); color: var(--text);
