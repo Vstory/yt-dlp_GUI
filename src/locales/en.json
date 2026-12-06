@@ -1,0 +1,57 @@
+{
+  "app": {
+    "title": "yt-dlp GUI",
+    "subtitle": "A thin desktop shell for yt-dlp"
+  },
+  "tools": {
+    "label": "Runtime",
+    "ytdlp": "yt-dlp",
+    "ffmpeg": "ffmpeg",
+    "jsRuntime": "JS runtime",
+    "checking": "checking…",
+    "missing": "not found",
+    "recheck": "Re-check",
+    "missingHint": "Install it and add it to PATH, then re-check."
+  },
+  "url": {
+    "label": "Video URL",
+    "placeholder": "https://…",
+    "probe": "Fetch info"
+  },
+  "media": {
+    "duration": "Duration",
+    "uploader": "Uploader",
+    "empty": "Paste a link and fetch its info to pick a format."
+  },
+  "format": {
+    "label": "Format",
+    "best": "Best (video + audio)",
+    "audioOnly": "Audio only (mp3)",
+    "specific": "Specific format"
+  },
+  "download": {
+    "start": "Download",
+    "cancel": "Cancel",
+    "openFolder": "Open folder",
+    "outputDir": "Save to",
+    "browse": "Browse",
+    "idle": "Idle"
+  },
+  "status": {
+    "downloading": "Downloading",
+    "processing": "Processing",
+    "done": "Done",
+    "failed": "Failed",
+    "cancelled": "Cancelled"
+  },
+  "log": {
+    "title": "Log",
+    "empty": "No output yet."
+  },
+  "error": {
+    "E_NO_YTDLP": "yt-dlp was not found in PATH.",
+    "E_PROBE_FAILED": "Could not read video info.",
+    "E_SPAWN_FAILED": "Could not start yt-dlp.",
+    "E_CANCELLED": "Download cancelled."
+  }
+}

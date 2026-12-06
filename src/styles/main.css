@@ -1,0 +1,23 @@
+:root {
+  --bg: #16181c;
+  --panel: #1e2126;
+  --line: #2c3138;
+  --text: #e6e8eb;
+  --muted: #9099a3;
+  --accent: #3b82f6;
+  --ok: #34d399;
+  --bad: #f87171;
+  color-scheme: dark;
+}
+
+* { box-sizing: border-box; }
+
+body {
+  margin: 0;
+  font: 14px/1.5 "Segoe UI", "Microsoft YaHei UI", system-ui, sans-serif;
+  background: var(--bg);
+  color: var(--text);
+  user-select: none;
+}
+
+#app { height: 100vh; display: flex; flex-direction: column; }
