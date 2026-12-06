@@ -1,6 +1,6 @@
 # yt-dlp GUI
 
-[English](README.md) · **简体中文** · [变更日志](CHANGELOG.md)
+[English](README.md) · **简体中文** · [变更日志](CHANGELOG.zh-CN.md)
 
 一个轻量的 Windows 桌面外壳，套在 [yt-dlp](https://github.com/yt-dlp/yt-dlp) 外面。粘贴链接、按下下载、看着它跑。
 
