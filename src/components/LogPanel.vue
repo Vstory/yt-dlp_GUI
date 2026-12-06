@@ -10,16 +10,22 @@ const open = ref(false)
 const box = ref<HTMLElement | null>(null)
 const visible = computed(() => props.lines.slice(-200))
 const copied = ref(false)
+const failed = ref(false)
 
 /** Copies the whole buffer, not just the 200 lines on screen. */
 async function copy() {
   try {
     await writeText(props.lines.join('\n'))
     copied.value = true
-    setTimeout(() => (copied.value = false), 1500)
   } catch {
-    // Clipboard unavailable: the text is still on screen, so fail silently.
+    // A missing `clipboard-manager:allow-write-text` used to fail silently here, which made the
+    // button look dead. Say so instead.
+    failed.value = true
   }
+  setTimeout(() => {
+    copied.value = false
+    failed.value = false
+  }, 1500)
 }
 
 watch(
@@ -41,7 +47,7 @@ watch(
         <em v-if="lines.length">({{ lines.length }})</em>
       </button>
       <button v-if="lines.length" class="copy" @click="copy">
-        {{ copied ? t('log.copied') : t('log.copy') }}
+        {{ failed ? t('log.copyFail') : copied ? t('log.copied') : t('log.copy') }}
       </button>
     </div>
     <pre v-if="open" ref="box" class="box">{{ lines.length ? visible.join('\n') : t('log.empty') }}</pre>

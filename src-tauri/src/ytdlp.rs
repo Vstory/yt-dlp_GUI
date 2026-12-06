@@ -123,7 +123,9 @@ impl ToolInfo {
 pub fn probe_url(url: &str, use_cookies: bool) -> Result<MediaInfo, String> {
     let exe = find_tool("yt-dlp").ok_or_else(|| "E_NO_YTDLP".to_string())?;
     let mut cmd = Command::new(exe);
-    cmd.args(["-J", "--no-warnings", "--no-playlist"]);
+    // `--encoding` pins the JSON as UTF-8; a zh-CN Windows would otherwise emit cp936 and every
+    // non-ASCII title would arrive as replacement characters.
+    cmd.args(["-J", "--no-warnings", "--no-playlist", "--encoding", "utf-8"]);
     if let Some(file) = cookies::cookie_file_for(url, use_cookies) {
         cmd.arg("--cookies").arg(file);
     }

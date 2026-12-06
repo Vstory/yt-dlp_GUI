@@ -19,6 +19,26 @@ const EV_DONE: &str = "dl://done";
 /// `download:PROGRESS %(progress)j` — the only progress surface we parse; see DESIGN §4.4.
 const PROGRESS_PREFIX: &str = "PROGRESS ";
 
+/// Reads a child stream line by line without ever giving up on it.
+///
+/// `BufRead::lines()` yields `Err` on the first non-UTF-8 byte, and any loop that stops there drops
+/// the reader — closing the pipe. yt-dlp's next write to stdout then fails, and Windows reports a
+/// broken pipe as `EINVAL`, so the user sees `ERROR: [Errno 22] Invalid argument` mid-download. A
+/// mis-decoded line must cost that one line, never the rest of the stream.
+fn read_lines<R: BufRead>(mut reader: R, mut emit: impl FnMut(String)) {
+    let mut buf = Vec::new();
+    loop {
+        buf.clear();
+        match reader.read_until(b'\n', &mut buf) {
+            Ok(0) | Err(_) => return,
+            Ok(_) => {
+                let line = String::from_utf8_lossy(&buf);
+                emit(line.trim_end_matches(['\n', '\r']).to_string());
+            }
+        }
+    }
+}
+
 #[derive(Default)]
 pub struct Tasks(Arc<Mutex<HashMap<String, Child>>>);
 
@@ -73,6 +93,10 @@ pub fn start_download(
     cmd.args([
         "--newline",
         "--no-colors",
+        // Pins the child's output encoding: without it a zh-CN Windows writes cp936, and the
+        // progress JSON carries the (possibly non-ASCII) filename.
+        "--encoding",
+        "utf-8",
         "--progress-template",
         "download:PROGRESS %(progress)j",
         "-P",
@@ -104,9 +128,9 @@ pub fn start_download(
         let app = app.clone();
         let task_id = task_id.clone();
         std::thread::spawn(move || {
-            for line in BufReader::new(stderr).lines().map_while(Result::ok) {
+            read_lines(BufReader::new(stderr), |line| {
                 let _ = app.emit(EV_LOG, LogEvent { task_id: task_id.clone(), line });
-            }
+            });
         });
     }
 
@@ -117,7 +141,7 @@ pub fn start_download(
         let task_id = task_id.clone();
         let out_path = out_path.clone();
         std::thread::spawn(move || {
-            for line in BufReader::new(stdout).lines().map_while(Result::ok) {
+            read_lines(BufReader::new(stdout), |line| {
                 if let Some(progress) = parse_progress_line(&line) {
                     let _ = app.emit(EV_PROGRESS, ProgressEvent { task_id: task_id.clone(), progress });
                 } else {
@@ -128,7 +152,7 @@ pub fn start_download(
                     }
                     let _ = app.emit(EV_LOG, LogEvent { task_id: task_id.clone(), line });
                 }
-            }
+            });
 
             let child = tasks.lock().ok().and_then(|mut map| map.remove(&task_id));
             let code = child
@@ -185,4 +209,34 @@ pub fn parse_final_path(line: &str) -> Option<String> {
         }
     }
     None
+}
+
+#[cfg(test)]
+mod tests {
+    use super::*;
+    use std::io::Cursor;
+
+    /// The regression this fixes: a cp936 byte ended the stream, the reader was dropped, and yt-dlp
+    /// died on the closed pipe with `[Errno 22] Invalid argument`.
+    #[test]
+    fn a_mis_decoded_line_does_not_end_the_stream() {
+        let mut raw = b"\xD6\xD0\xCE\xC4\n".to_vec(); // 中文 in GBK, not valid UTF-8
+        raw.extend_from_slice(b"PROGRESS {\"percent\": 12.5}\n");
+        raw.extend_from_slice(b"[download] Destination: C:\\\xE4\xB8\xAD.mp4\n");
+
+        let mut lines = Vec::new();
+        read_lines(Cursor::new(raw), |line| lines.push(line));
+
+        assert_eq!(lines.len(), 3);
+        assert_eq!(lines[1], "PROGRESS {\"percent\": 12.5}");
+        assert_eq!(lines[2], "[download] Destination: C:\\中.mp4");
+        assert_eq!(parse_progress_line(&lines[1]).and_then(|p| p.percent), Some(12.5));
+    }
+
+    #[test]
+    fn crlf_is_trimmed_but_content_is_kept() {
+        let mut lines = Vec::new();
+        read_lines(Cursor::new(b"a\r\nb"), |line| lines.push(line));
+        assert_eq!(lines, vec!["a".to_string(), "b".to_string()]);
+    }
 }

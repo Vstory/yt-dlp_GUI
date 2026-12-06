@@ -46,7 +46,8 @@
     "title": "Log",
     "empty": "No output yet.",
     "copy": "Copy",
-    "copied": "Copied"
+    "copied": "Copied",
+    "copyFail": "Copy failed"
   },
   "error": {
     "E_NO_YTDLP": "yt-dlp was not found in PATH.",

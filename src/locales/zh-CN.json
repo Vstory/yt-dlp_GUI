@@ -46,7 +46,8 @@
     "title": "日志",
     "empty": "暂无输出。",
     "copy": "复制",
-    "copied": "已复制"
+    "copied": "已复制",
+    "copyFail": "复制失败"
   },
   "error": {
     "E_NO_YTDLP": "PATH 里没有找到 yt-dlp。",
