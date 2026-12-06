@@ -78,31 +78,55 @@ function onSelect(event: Event) {
 </template>
 
 <style scoped>
-.row { display: grid; grid-template-columns: 148px 1fr auto; align-items: center; gap: 10px; }
-.control { display: flex; flex-direction: column; gap: 4px; }
-/* One sentence per row: the flag name alone does not say what it does for most of these. */
-.note { margin: 0; font-size: 11px; line-height: 1.4; color: var(--muted); }
-.key {
-  font: 12px/1.4 ui-monospace, Consolas, monospace; color: var(--muted);
-  overflow: hidden; text-overflow: ellipsis; white-space: nowrap; user-select: text;
+/* Three columns: flag, control, state. `start` rather than `center`, because a row is up to three
+   lines tall now (control + note) and centring pushed the flag away from its own value. */
+.row {
+  display: grid;
+  grid-template-columns: 168px minmax(0, 1fr) 44px;
+  align-items: start;
+  gap: 2px 12px;
+  padding: 4px 0;
 }
-.control { display: flex; align-items: center; gap: 6px; min-width: 0; }
+/* One rule only. Two `.control` blocks used to exist here and the second one set
+   `align-items: center`, which shrank every control to its content width and centred it — the wide
+   empty gutter in the middle column was that. */
+.control {
+  display: flex;
+  flex-direction: column;
+  align-items: stretch;
+  gap: 2px;
+  min-width: 0;
+}
 .control > input,
 .control > select {
-  flex: 1; min-width: 0; background: var(--bg); color: var(--text);
+  background: var(--bg); color: var(--text);
   border: 1px solid var(--line); border-radius: 6px; padding: 5px 8px;
   font: inherit; font-size: 12px; user-select: text;
 }
+/* Inputs carry paths and templates and want the room; a select only ever shows a short word. */
+.control > input { width: 100%; max-width: 520px; }
+.control > select { width: 100%; max-width: 240px; cursor: pointer; }
 .control > input:focus,
 .control > select:focus { outline: none; border-color: var(--accent); }
-.control > select { cursor: pointer; }
+/* One sentence per row: the flag name alone does not say what most of them do. */
+.note {
+  margin: 0; font-size: 11px; line-height: 1.35; color: var(--muted);
+  max-width: 560px; user-select: text;
+}
+.key {
+  font: 12px/1.4 ui-monospace, Consolas, monospace; color: var(--muted);
+  padding-top: 6px;
+  overflow: hidden; text-overflow: ellipsis; white-space: nowrap; user-select: text;
+}
 .switch {
   display: inline-flex; align-items: center; gap: 7px; cursor: pointer;
+  align-self: flex-start; padding: 3px 0;
   font-size: 12px; color: var(--text);
 }
-.switch input { cursor: pointer; accent-color: var(--accent); }
+.switch input { cursor: pointer; accent-color: var(--accent); margin: 0; }
 .badge {
-  flex: none; font-size: 10px; letter-spacing: .02em; color: var(--muted);
+  justify-self: end; align-self: start; margin-top: 6px;
+  font-size: 10px; letter-spacing: .02em; color: var(--muted);
   border: 1px solid var(--line); border-radius: 4px; padding: 0 5px; line-height: 1.6;
   text-transform: uppercase;
 }

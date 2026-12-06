@@ -18,9 +18,10 @@ import { useDownload } from './composables/useDownload'
 import { hostOf, useCookies } from './composables/useCookies'
 import { useConfig } from './composables/useConfig'
 import { useTheme } from './composables/useTheme'
+import type { ThemeChoice } from './composables/useTheme'
 
 const { t, te, locale } = useI18n()
-const { choice: themeChoice, cycle: cycleTheme } = useTheme()
+const { choice: themeChoice, set: setTheme } = useTheme()
 const { status, checking, refresh } = useTools()
 const { media, loading, errorCode, errorDetail, probe } = useProbe()
 const { tasks, logLines, starting, start, cancel } = useDownload()
@@ -158,7 +159,17 @@ async function startDownload() {
         <p class="sub">{{ t('app.subtitle') }}</p>
       </div>
       <div class="head-actions">
-        <button class="ghost" @click="cycleTheme">{{ t(`theme.${themeChoice}`) }}</button>
+        <select
+          class="theme"
+          :value="themeChoice"
+          :title="t('theme.label')"
+          :aria-label="t('theme.label')"
+          @change="setTheme(($event.target as HTMLSelectElement).value as ThemeChoice)"
+        >
+          <option value="system">{{ t('theme.system') }}</option>
+          <option value="light">{{ t('theme.light') }}</option>
+          <option value="dark">{{ t('theme.dark') }}</option>
+        </select>
         <button class="ghost" @click="toggleLocale">{{ locale === 'en' ? '中文' : 'EN' }}</button>
       </div>
     </header>
@@ -231,7 +242,13 @@ async function startDownload() {
 <style scoped>
 .shell { display: flex; flex-direction: column; gap: 14px; padding: 20px; height: 100%; overflow: auto; }
 header { display: flex; align-items: flex-start; justify-content: space-between; }
-.head-actions { display: flex; gap: 8px; }
+.head-actions { display: flex; gap: 8px; align-items: center; }
+/* A select, not a button that cycles: the current value has to be readable, not remembered. */
+.theme {
+  background: transparent; color: var(--text); border: 1px solid var(--line);
+  border-radius: 6px; padding: 4px 8px; font: inherit; font-size: 12px; cursor: pointer;
+}
+.theme:hover { border-color: var(--accent); }
 h1 { margin: 0; font-size: 18px; font-weight: 600; }
 .sub { margin: 4px 0 0; color: var(--muted); font-size: 13px; }
 .card {

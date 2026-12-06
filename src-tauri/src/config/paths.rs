@@ -17,6 +17,12 @@ const CONF_FILE: &str = "yt-dlp.conf";
 const LOGS_DIR: &str = "Logs";
 const PROBE_FILE: &str = ".write-probe";
 
+/// Where the conf sits under a given root. The per-user root is probed through this when deciding
+/// whether an earlier release left the user's settings somewhere else.
+pub fn conf_path_under(root: &Path) -> PathBuf {
+    root.join(DATA_DIR).join(CONF_FILE)
+}
+
 #[derive(Debug, Clone, PartialEq, Eq)]
 pub struct Layout {
     pub data_dir: PathBuf,

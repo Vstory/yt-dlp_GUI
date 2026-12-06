@@ -155,7 +155,12 @@ pub(crate) fn layout(app: &tauri::AppHandle) -> Result<&'static paths::Layout, S
     if let Some(cached) = CACHE.get() {
         return Ok(cached);
     }
-    let exe_dir = app.path().executable_dir().ok();
+    // `PathResolver::executable_dir()` came back `Err` on a real install — the exact case this whole
+    // resolution exists for — so the std call gets first say and Tauri is only the fallback.
+    let exe_dir = std::env::current_exe()
+        .ok()
+        .and_then(|exe| exe.parent().map(Path::to_path_buf))
+        .or_else(|| app.path().executable_dir().ok());
     let fallback = app
         .path()
         .app_config_dir()
@@ -165,6 +170,14 @@ pub(crate) fn layout(app: &tauri::AppHandle) -> Result<&'static paths::Layout, S
         .app_local_data_dir()
         .map_err(|err| format!("E_CONFIG_UNWRITABLE|{err}"))?;
     let resolved = paths::resolve(exe_dir.as_deref(), &fallback, &local)?;
+    // The per-user location may already hold settings from a release that could not find the install
+    // folder. Copying them once keeps a portable install an upgrade rather than a silent reset.
+    if !resolved.fell_back && !resolved.conf.exists() {
+        let previous = paths::conf_path_under(&fallback);
+        if previous.exists() {
+            let _ = fs::copy(&previous, &resolved.conf);
+        }
+    }
     Ok(CACHE.get_or_init(|| resolved))
 }
 

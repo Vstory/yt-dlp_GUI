@@ -192,16 +192,22 @@ function toggleCategory(name: string, on: boolean) {
 </template>
 
 <style scoped>
-.row { display: grid; grid-template-columns: 148px 1fr auto; align-items: center; gap: 10px; }
+.row {
+  display: grid;
+  grid-template-columns: 168px minmax(0, 1fr) 44px;
+  align-items: start;
+  gap: 2px 12px;
+  padding: 4px 0;
+}
 /* Dashed: these are the panel's own controls, not a yt-dlp option you could type at a shell. */
 .key {
   font: 12px/1.4 ui-monospace, Consolas, monospace; color: var(--muted);
-  border-bottom: 1px dotted var(--line); padding-bottom: 1px;
+  border-bottom: 1px dotted var(--line); padding: 6px 0 1px;
   overflow: hidden; text-overflow: ellipsis; white-space: nowrap;
 }
 .control { display: flex; align-items: center; gap: 6px; min-width: 0; flex-wrap: wrap; }
 /* `flex-basis: 100%` on the wrapped row: the note belongs under the control, not beside it. */
-.note { flex-basis: 100%; margin: 0; font-size: 11px; line-height: 1.4; color: var(--muted); }
+.note { flex-basis: 100%; margin: 0; font-size: 11px; line-height: 1.35; color: var(--muted); max-width: 560px; }
 .control > input,
 .control > select {
   flex: 1; min-width: 0; background: var(--bg); color: var(--text);
@@ -234,7 +240,8 @@ function toggleCategory(name: string, on: boolean) {
 .tag input { cursor: pointer; accent-color: var(--accent); margin: 0; }
 .tag input:disabled { cursor: not-allowed; }
 .badge {
-  flex: none; font-size: 10px; letter-spacing: .02em; color: var(--muted);
+  justify-self: end; align-self: start; margin-top: 6px;
+  font-size: 10px; letter-spacing: .02em; color: var(--muted);
   border: 1px solid var(--line); border-radius: 4px; padding: 0 5px; line-height: 1.6;
   text-transform: uppercase;
 }

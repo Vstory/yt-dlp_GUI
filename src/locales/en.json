@@ -278,8 +278,9 @@
     }
   },
   "theme": {
-    "system": "Theme: Auto",
-    "light": "Theme: Light",
-    "dark": "Theme: Dark"
+    "label": "Theme",
+    "system": "Auto",
+    "light": "Light",
+    "dark": "Dark"
   }
 }

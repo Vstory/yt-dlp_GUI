@@ -44,10 +44,9 @@ window.matchMedia(QUERY).addEventListener('change', () => {
 export function useTheme() {
   apply()
 
-  function cycle() {
-    choice.value =
-      choice.value === 'system' ? 'light' : choice.value === 'light' ? 'dark' : 'system'
+  function set(next: ThemeChoice) {
+    choice.value = next
   }
 
-  return { choice, cycle }
+  return { choice, set }
 }

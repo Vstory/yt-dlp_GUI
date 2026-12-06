@@ -6,6 +6,16 @@ This project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0.htm
 
 **English** · [简体中文](CHANGELOG.zh-CN.md)
 
+## [0.1.0-alpha.12] - 2026-12-??
+
+### Changed
+- replaced the cycling theme button with a select, so the current choice reads as a value instead of a label that changes under the click
+- tightened every option row: a second `.control` rule in `OptionRow.vue` was centring each control and shrinking it to its content width, which is what left the middle column mostly empty
+
+### Fixed
+- fixed the install folder never being used: `PathResolver::executable_dir()` returns `Err` on a real install, so the probe was skipped and settings always went to the per-user folder. The executable's location now comes from `std::env::current_exe()` first
+- added a one-time copy of settings left in the per-user folder to the portable folder once it turns out writable, so the move is not a silent reset
+
 ## [0.1.0-alpha.11] - 2026-12-06
 
 ### Added
