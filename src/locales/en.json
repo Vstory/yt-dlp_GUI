@@ -217,5 +217,10 @@
       "apply": "Apply",
       "cancel": "Cancel"
     }
+  },
+  "theme": {
+    "system": "Theme: Auto",
+    "light": "Theme: Light",
+    "dark": "Theme: Dark"
   }
 }

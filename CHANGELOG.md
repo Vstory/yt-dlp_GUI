@@ -11,6 +11,7 @@ This project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0.htm
 ### Added
 - added the failing step and the tested folder to the "install folder is not writable" notice: `create-dir`, `write-probe` or `unknown-exe-dir`, with the OS error code when there is one
 - added a downloads-folder button next to the log folder button
+- added a theme switch with three states — `Theme: Auto` (follows the operating system), `Theme: Light`, `Theme: Dark` — saved across restarts and applied to the title bar too
 - added task history that survives a restart, capped at 50 rows; a download that was still running when the window closed comes back as `interrupted`
 
 ## [0.1.0-alpha.10] - 2026-12-06

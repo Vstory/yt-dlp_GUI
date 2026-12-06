@@ -14,24 +14,23 @@
   color-scheme: light;
 }
 
-/* Follows the OS setting; there is no in-app switch, so the palette has to hold up on its own.
-   Same M3 ramps as the light block, taken one tone lower for surfaces and one higher for
-   primaries, which is what keeps contrast ratios inside the same band as light mode. */
-@media (prefers-color-scheme: dark) {
-  :root {
-    --bg: #141218;
-    --bg-glow: #241c33;
-    --panel: #211f26;
-    --line: #49454f;
-    --text: #e6e0e9;
-    --muted: #a9a2ad;
-    --accent: #d0bcff;
-    --on-accent: #381e72;
-    --ok: #7ddb9a;
-    --bad: #ffb4ab;
-    --warn: #ffcf8a;
-    color-scheme: dark;
-  }
+/* `data-theme` is set by `useTheme.ts` (including the `system` case, resolved there against
+   `prefers-color-scheme`), so this is the only dark palette in the tree — no second copy behind a
+   media query to drift from it. Same M3 ramps as the light block, taken one tone lower for surfaces
+   and one higher for primaries, which is what keeps contrast ratios inside the same band. */
+:root[data-theme='dark'] {
+  --bg: #141218;
+  --bg-glow: #241c33;
+  --panel: #211f26;
+  --line: #49454f;
+  --text: #e6e0e9;
+  --muted: #a9a2ad;
+  --accent: #d0bcff;
+  --on-accent: #381e72;
+  --ok: #7ddb9a;
+  --bad: #ffb4ab;
+  --warn: #ffcf8a;
+  color-scheme: dark;
 }
 
 * { box-sizing: border-box; }

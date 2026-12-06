@@ -17,8 +17,10 @@ import { useProbe } from './composables/useProbe'
 import { useDownload } from './composables/useDownload'
 import { hostOf, useCookies } from './composables/useCookies'
 import { useConfig } from './composables/useConfig'
+import { useTheme } from './composables/useTheme'
 
 const { t, te, locale } = useI18n()
+const { choice: themeChoice, cycle: cycleTheme } = useTheme()
 const { status, checking, refresh } = useTools()
 const { media, loading, errorCode, errorDetail, probe } = useProbe()
 const { tasks, logLines, starting, start, cancel } = useDownload()
@@ -155,7 +157,10 @@ async function startDownload() {
         <h1>{{ t('app.title') }}</h1>
         <p class="sub">{{ t('app.subtitle') }}</p>
       </div>
-      <button class="ghost" @click="toggleLocale">{{ locale === 'en' ? '中文' : 'EN' }}</button>
+      <div class="head-actions">
+        <button class="ghost" @click="cycleTheme">{{ t(`theme.${themeChoice}`) }}</button>
+        <button class="ghost" @click="toggleLocale">{{ locale === 'en' ? '中文' : 'EN' }}</button>
+      </div>
     </header>
 
     <ToolStatusBar :status="status" :checking="checking" @recheck="refresh" />
@@ -226,6 +231,7 @@ async function startDownload() {
 <style scoped>
 .shell { display: flex; flex-direction: column; gap: 14px; padding: 20px; height: 100%; overflow: auto; }
 header { display: flex; align-items: flex-start; justify-content: space-between; }
+.head-actions { display: flex; gap: 8px; }
 h1 { margin: 0; font-size: 18px; font-weight: 600; }
 .sub { margin: 4px 0 0; color: var(--muted); font-size: 13px; }
 .card {
