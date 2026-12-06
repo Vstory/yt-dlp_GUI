@@ -6,7 +6,7 @@ This project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0.htm
 
 **English** · [简体中文](CHANGELOG.zh-CN.md)
 
-## [0.1.0-alpha.10] - 2026-12-??
+## [0.1.0-alpha.10] - 2026-12-06
 
 ### Added
 - added daily log files: `Logs/gui/` records app-side events, `Logs/yt-dlp/` keeps the tool's own output verbatim, one file per day each with seven days kept and older ones pruned at startup
