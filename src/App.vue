@@ -11,6 +11,7 @@ import TaskList from './components/TaskList.vue'
 import LogPanel from './components/LogPanel.vue'
 import CookiePanel from './components/CookiePanel.vue'
 import ConfigCard from './components/ConfigCard.vue'
+import ImportDialog from './components/ImportDialog.vue'
 import { useTools } from './composables/useTools'
 import { useProbe } from './composables/useProbe'
 import { useDownload } from './composables/useDownload'
@@ -38,6 +39,7 @@ const outDir = ref(localStorage.getItem('outDir') ?? '')
 // Off by default: a cookie file is only worth sending when the site actually asks for it.
 const cookiesEnabled = ref(localStorage.getItem('useCookies') === '1')
 const cookiePanel = ref(false)
+const importOpen = ref(false)
 const startError = ref<string | null>(null)
 const hint = ref('')
 let hintTimer: ReturnType<typeof setTimeout> | undefined
@@ -152,6 +154,7 @@ async function startDownload() {
       :state="configState"
       :error-code="configError"
       @update="setOption"
+      @import="importOpen = true"
     />
 
     <p v-if="errorText" class="error">{{ errorText }} <span class="muted">{{ t('error.detailHint') }}</span></p>
@@ -175,6 +178,7 @@ async function startDownload() {
     <LogPanel :lines="logLines" />
 
     <CookiePanel :open="cookiePanel" :domain-hint="hostOf(url)" @close="cookiePanel = false" />
+    <ImportDialog :open="importOpen" @close="importOpen = false" />
   </main>
 </template>
 

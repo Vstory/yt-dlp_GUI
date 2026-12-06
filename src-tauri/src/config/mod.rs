@@ -6,6 +6,7 @@
 //! user's own configs are read only when importing, and never written.
 
 pub mod encoding;
+pub mod import;
 pub mod paths;
 pub mod serialize;
 
@@ -139,8 +140,7 @@ fn normalize_label(raw: &str) -> &'static str {
 /// cheaper, yet yt-dlp suppresses verbose on that path (`opts.verbose = False` on SystemExit), so it
 /// names no files at all. `--simulate` guarantees nothing is written should the URL ever answer,
 /// and the two arguments after it only bound how long a broken proxy in the user's config can stall us.
-fn reported(exe: &Path) -> Vec<(String, String)> {
-    const PROBE: &str = "http://127.0.0.1:1/";
+fn reported(exe: &Path) -> Vec<(String, String)> {    const PROBE: &str = "http://127.0.0.1:1/";
 
     let mut cmd = Command::new(exe);
     cmd.args([
@@ -435,6 +435,13 @@ pub fn config_write(
         conf_path: current.conf.display().to_string(),
         bytes: text.len(),
     })
+}
+
+/// Reads every config yt-dlp would load and reports what it holds. Importing is a one-way snapshot
+/// into the GUI's settings, so nothing is written — not even the encoding fix the old flow applied.
+#[tauri::command]
+pub fn config_import() -> Result<import::Preview, String> {
+    import::preview()
 }
 
 #[cfg(test)]

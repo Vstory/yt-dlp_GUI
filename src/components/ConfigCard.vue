@@ -12,7 +12,10 @@ const props = defineProps<{
   state: WriteState
   errorCode: string | null
 }>()
-const emit = defineEmits<{ update: [key: ManagedKey, value: OptionValue | null] }>()
+const emit = defineEmits<{
+  update: [key: ManagedKey, value: OptionValue | null]
+  import: []
+}>()
 
 const { t } = useI18n()
 
@@ -35,8 +38,11 @@ const stateText = computed(() => {
 <template>
   <section class="card">
     <header class="head">
-      <h2>{{ t('config.title') }}</h2>
-      <span v-if="stateText" class="state" :class="state">{{ stateText }}</span>
+      <div class="title">
+        <h2>{{ t('config.title') }}</h2>
+        <span v-if="stateText" class="state" :class="state">{{ stateText }}</span>
+      </div>
+      <button class="ghost small" @click="emit('import')">{{ t('config.import.open') }}</button>
     </header>
 
     <p v-if="layout" class="conf" :title="layout.confPath">
@@ -64,7 +70,8 @@ const stateText = computed(() => {
   background: var(--panel); border: 1px solid var(--line); border-radius: 10px;
   padding: 14px 16px; display: flex; flex-direction: column; gap: 10px;
 }
-.head { display: flex; align-items: baseline; justify-content: space-between; gap: 10px; }
+.head { display: flex; align-items: center; justify-content: space-between; gap: 10px; }
+.title { display: flex; align-items: baseline; gap: 8px; min-width: 0; }
 h2 { margin: 0; font-size: 13px; font-weight: 600; }
 h3 {
   margin: 0; font-size: 11px; font-weight: 600; text-transform: uppercase;
@@ -82,4 +89,9 @@ h3 {
   overflow: hidden; text-overflow: ellipsis; white-space: nowrap; user-select: text;
 }
 .warn { margin: 0; font-size: 12px; color: var(--accent); }
+.ghost {
+  background: transparent; color: var(--text); border: 1px solid var(--line);
+  border-radius: 6px; padding: 2px 8px; font-size: 12px; cursor: pointer;
+}
+.ghost:hover { border-color: var(--accent); }
 </style>

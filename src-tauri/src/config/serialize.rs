@@ -31,11 +31,34 @@ struct OptionSpec {
     off: Option<String>,
 }
 
-#[derive(Deserialize, PartialEq, Clone, Copy)]
+#[derive(Deserialize, PartialEq, Eq, Clone, Copy, Debug)]
 #[serde(rename_all = "lowercase")]
-enum Kind {
+pub enum Kind {
     Flag,
     Value,
+}
+
+/// A token found in someone's config, mapped back to the key the GUI writes.
+#[derive(Debug)]
+pub struct Resolved {
+    pub key: &'static str,
+    pub kind: Kind,
+    /// The token was the `--no-…` spelling, so the value it stands for is `false`.
+    pub off: bool,
+}
+
+pub fn resolve(token: &str) -> Option<Resolved> {
+    for spec in specs() {
+        let off = if spec.key == token || spec.aliases.iter().any(|alias| alias.as_str() == token) {
+            false
+        } else if spec.off.as_deref() == Some(token) {
+            true
+        } else {
+            continue;
+        };
+        return Some(Resolved { key: spec.key.as_str(), kind: spec.kind, off });
+    }
+    None
 }
 
 fn specs() -> &'static [OptionSpec] {

@@ -139,6 +139,34 @@
       "default": "自动",
       "upTo1080": "≤1080p",
       "upTo720": "≤720p"
+    },
+    "label": {
+      "portable": "便携",
+      "home": "当前目录",
+      "user": "用户",
+      "system": "系统"
+    },
+    "import": {
+      "open": "导入…",
+      "title": "从 yt-dlp 配置导入",
+      "loading": "正在读取配置文件…",
+      "summary": "读取 {files} 个文件 · {options} 项可导入",
+      "sources": "读取的文件",
+      "changes": "将写入的值",
+      "new": "新增",
+      "override": "原为 {old}",
+      "same": "无变化",
+      "empty": "这些配置文件没有设置本面板管理的任何选项。",
+      "on": "开",
+      "off": "关",
+      "taken": "取 {n} 项",
+      "ignoredTitle": "{n} 项 GUI 无法表达",
+      "ignoredHint": "它们仍留在你自己的配置里，但 GUI 不会把它们带过来。",
+      "cookiesNote": "Cookie 面板会覆盖它",
+      "copy": "复制清单",
+      "copied": "已复制",
+      "apply": "应用",
+      "cancel": "取消"
     }
   }
 }

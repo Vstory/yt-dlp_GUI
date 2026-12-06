@@ -67,7 +67,52 @@ function schedule() {
   timer = setTimeout(() => void flush(), DEBOUNCE_MS)
 }
 
-watch(options, schedule, { deep: true })
+// Sync so that `applyImport` can set the map, let the debounce arm, and cancel it in the same tick.
+watch(options, schedule, { deep: true, flush: 'sync' })
+
+export interface ImportSource {
+  label: string
+  path: string
+  encoding: string
+  taken: number
+}
+
+export interface IgnoredEntry {
+  file: string
+  line: number
+  text: string
+  note: string | null
+}
+
+export interface ImportPreview {
+  options: YtdlpOptions
+  ignored: IgnoredEntry[]
+  sources: ImportSource[]
+}
+
+const importError = ref<string | null>(null)
+
+async function previewImport(): Promise<ImportPreview | null> {
+  importError.value = null
+  try {
+    return await invoke<ImportPreview>('config_import')
+  } catch (err) {
+    importError.value = String(err).split('|')[0]
+    pushLog(`import: ${String(err)}`)
+    return null
+  }
+}
+
+/**
+ * A snapshot, not a merge: whatever the imported config does not mention goes back to "not set".
+ * Merging would leave GUI values behind that the imported file never asked for, which is exactly
+ * the invisible setting this design removes.
+ */
+function applyImport(imported: YtdlpOptions) {
+  options.value = { ...imported }
+  clearTimeout(timer)
+  void flush()
+}
 
 async function refreshPaths() {
   try {
@@ -95,5 +140,16 @@ function setOption(key: ManagedKey, value: OptionValue | null) {
 }
 
 export function useConfig() {
-  return { options, layout, state, errorCode, refreshPaths, setOption, flush }
+  return {
+    options,
+    layout,
+    state,
+    errorCode,
+    importError,
+    refreshPaths,
+    setOption,
+    previewImport,
+    applyImport,
+    flush,
+  }
 }

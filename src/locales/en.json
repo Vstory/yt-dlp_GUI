@@ -139,6 +139,34 @@
       "default": "Auto",
       "upTo1080": "≤1080p",
       "upTo720": "≤720p"
+    },
+    "label": {
+      "portable": "portable",
+      "home": "cwd",
+      "user": "user",
+      "system": "system"
+    },
+    "import": {
+      "open": "Import…",
+      "title": "Import from yt-dlp config",
+      "loading": "Reading config files…",
+      "summary": "{files} file(s) read · {options} option(s) to import",
+      "sources": "Files read",
+      "changes": "Values",
+      "new": "new",
+      "override": "was {old}",
+      "same": "unchanged",
+      "empty": "The config files set none of the options this panel controls.",
+      "on": "on",
+      "off": "off",
+      "taken": "{n} taken",
+      "ignoredTitle": "{n} option(s) the GUI cannot express",
+      "ignoredHint": "They stay in your own config, but the GUI will not carry them over.",
+      "cookiesNote": "the Cookies panel sends its own",
+      "copy": "Copy list",
+      "copied": "Copied",
+      "apply": "Apply",
+      "cancel": "Cancel"
     }
   }
 }
