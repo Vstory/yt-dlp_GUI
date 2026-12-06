@@ -3,7 +3,7 @@ import { ref } from 'vue'
 import { useI18n } from 'vue-i18n'
 import type { ConfigFile } from '../composables/useConfig'
 
-const props = defineProps<{ files: ConfigFile[]; loading: boolean; loaded: boolean }>()
+const props = defineProps<{ exe: string | null; files: ConfigFile[]; loading: boolean; loaded: boolean }>()
 const emit = defineEmits<{ recheck: [] }>()
 
 const { t } = useI18n()
@@ -22,6 +22,8 @@ const open = ref(false)
         {{ loading ? t('config.checking') : t('config.recheck') }}
       </button>
     </div>
+
+    <p v-if="exe" class="exe" :title="exe">{{ t('config.exe', { path: exe }) }}</p>
 
     <p v-if="!files.length" class="muted">
       {{ loaded ? t('config.none') : t('config.checking') }}
@@ -75,4 +77,9 @@ const open = ref(false)
 .ghost:hover { border-color: var(--accent); }
 .ghost:disabled { opacity: .5; cursor: default; }
 .muted { margin: 0; color: var(--muted); font-size: 12px; }
+.exe {
+  margin: 0; color: var(--muted); font-size: 12px; min-width: 0;
+  overflow: hidden; text-overflow: ellipsis; white-space: nowrap;
+  font-family: ui-monospace, Consolas, monospace; user-select: text;
+}
 </style>

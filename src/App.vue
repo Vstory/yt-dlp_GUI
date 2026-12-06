@@ -23,7 +23,13 @@ const { status, checking, refresh } = useTools()
 const { media, loading, errorCode, errorDetail, probe } = useProbe()
 const { tasks, logLines, starting, start, cancel } = useDownload()
 const { files: cookieFiles, refresh: refreshCookies, matchFor } = useCookies()
-const { files: configFiles, loading: configLoading, loaded: configLoaded, refresh: refreshConfig } = useConfig()
+const {
+  exe: configExe,
+  files: configFiles,
+  loading: configLoading,
+  loaded: configLoaded,
+  refresh: refreshConfig,
+} = useConfig()
 
 const url = ref('')
 const selected = ref('best')
@@ -140,6 +146,7 @@ async function startDownload() {
     </div>
 
     <ConfigCard
+      :exe="configExe"
       :files="configFiles"
       :loading="configLoading"
       :loaded="configLoaded"

@@ -105,6 +105,7 @@
       "home": "当前目录",
       "user": "用户",
       "system": "系统"
-    }
+    },
+    "exe": "yt-dlp：{path}"
   }
 }

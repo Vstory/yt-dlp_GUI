@@ -9,6 +9,7 @@ export interface ConfigFile {
 }
 
 const files = ref<ConfigFile[]>([])
+const exe = ref<string | null>(null)
 const loading = ref(false)
 const loaded = ref(false)
 
@@ -20,10 +21,12 @@ export function useConfig() {
   async function refresh() {
     loading.value = true
     try {
-      const status = await invoke<{ files: ConfigFile[] }>('ytdlp_config')
+      const status = await invoke<{ exe: string | null; files: ConfigFile[] }>('ytdlp_config')
+      exe.value = status.exe
       files.value = status.files
     } catch (err) {
       files.value = []
+      exe.value = null
       pushLog(`config: ${String(err)}`)
     } finally {
       loading.value = false
@@ -31,5 +34,5 @@ export function useConfig() {
     }
   }
 
-  return { files, loading, loaded, refresh }
+  return { exe, files, loading, loaded, refresh }
 }

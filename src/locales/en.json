@@ -105,6 +105,7 @@
       "home": "cwd",
       "user": "user",
       "system": "system"
-    }
+    },
+    "exe": "yt-dlp: {path}"
   }
 }

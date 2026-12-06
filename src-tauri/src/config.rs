@@ -1,13 +1,16 @@
 //! Which yt-dlp config files apply to a run. We never pass `--ignore-config`, so whatever these
 //! files say is what yt-dlp actually does — the UI lists them so that behaviour is never a surprise.
 //!
-//! Order mirrors yt-dlp's own lookup: portable (next to the binary) → home (cwd) → user → system,
-//! with later files overriding earlier ones for the same option.
+//! The authoritative answer comes from the binary itself (`--verbose` names every file it loaded).
+//! Re-implementing its lookup order is only the fallback: the real order depends on build flavour,
+//! portable layout and platform, and guessing it wrong is exactly how a config next to the exe goes
+//! unnoticed.
 
 use serde::Serialize;
 use std::collections::HashSet;
 use std::fs;
 use std::path::{Path, PathBuf};
+use std::process::Command;
 
 use crate::ytdlp;
 
@@ -24,12 +27,72 @@ pub struct ConfigFile {
 #[derive(Debug, Serialize)]
 #[serde(rename_all = "camelCase")]
 pub struct ConfigStatus {
+    /// The `yt-dlp` we actually invoke. Shown in the UI so a config sitting next to it can be
+    /// checked by eye — a shim or PATH copy is a different directory from the real binary.
+    pub exe: Option<String>,
     pub files: Vec<ConfigFile>,
 }
 
 /// Enough to see what a file does without turning the card into a wall of text.
 const MAX_ENTRIES: usize = 60;
 
+fn read_entries(path: &Path) -> Option<Vec<String>> {
+    let text = fs::read_to_string(path).ok()?;
+    Some(
+        text.lines()
+            .map(str::trim)
+            .filter(|line| !line.is_empty() && !line.starts_with('#'))
+            .map(str::to_string)
+            .take(MAX_ENTRIES)
+            .collect(),
+    )
+}
+
+fn normalize_label(raw: &str) -> &'static str {
+    match raw.trim().to_ascii_lowercase().as_str() {
+        "portable" => "portable",
+        "home" => "home",
+        "system" => "system",
+        _ => "user",
+    }
+}
+
+/// yt-dlp names the files it loads when asked to be verbose:
+/// `[debug] Portable config "C:\…\yt-dlp.conf": ['-f', 'bv*']`.
+/// Anything we cannot parse simply yields nothing, and the caller falls back to the lookup order.
+fn reported(exe: &Path) -> Vec<(String, String)> {
+    let mut cmd = Command::new(exe);
+    // --version alone would print the version and skip nothing else, but -v still lists the config
+    // files it read on the way there.
+    cmd.args(["--verbose", "--version"]);
+    ytdlp::hide_window(&mut cmd);
+    let Ok(out) = cmd.output() else {
+        return Vec::new();
+    };
+
+    let mut text = String::from_utf8_lossy(&out.stderr).into_owned();
+    text.push('\n');
+    text.push_str(&String::from_utf8_lossy(&out.stdout));
+
+    let marker = " config \"";
+    let mut files = Vec::new();
+    for line in text.lines() {
+        let Some(body) = line.trim().strip_prefix("[debug] ") else {
+            continue;
+        };
+        let Some(at) = body.find(marker) else { continue };
+        let rest = &body[at + marker.len()..];
+        let Some(end) = rest.find('"') else { continue };
+        let path = rest[..end].trim();
+        if path.is_empty() {
+            continue;
+        }
+        files.push((normalize_label(&body[..at]).to_string(), path.to_string()));
+    }
+    files
+}
+
+/// yt-dlp's documented lookup order, used only when the binary reports nothing.
 fn candidates() -> Vec<(&'static str, PathBuf)> {
     let mut out: Vec<(&'static str, PathBuf)> = Vec::new();
 
@@ -67,41 +130,51 @@ fn candidates() -> Vec<(&'static str, PathBuf)> {
     out
 }
 
-fn read_entries(path: &Path) -> Option<Vec<String>> {
-    let text = fs::read_to_string(path).ok()?;
-    Some(
-        text.lines()
-            .map(str::trim)
-            .filter(|line| !line.is_empty() && !line.starts_with('#'))
-            .map(str::to_string)
-            .take(MAX_ENTRIES)
-            .collect(),
-    )
-}
-
 #[tauri::command]
 pub fn ytdlp_config() -> ConfigStatus {
+    let exe = ytdlp::find_tool("yt-dlp");
     let mut seen: HashSet<PathBuf> = HashSet::new();
     let mut files = Vec::new();
 
-    for (label, path) in candidates() {
-        if !path.is_file() || !seen.insert(path.clone()) {
-            continue;
-        }
-        let Some(entries) = read_entries(&path) else { continue };
-        // `--ignore-config` inside a file stops every lower tier from loading.
-        let stops = entries.iter().any(|entry| {
-            entry == "--ignore-config" || entry == "--no-config" || entry.starts_with("--ignore-config ")
-        });
-        files.push(ConfigFile {
-            label: label.to_string(),
-            path: path.display().to_string(),
-            entries,
-        });
-        if stops {
-            break;
+    if let Some(exe) = &exe {
+        for (label, path) in reported(exe) {
+            let file = PathBuf::from(&path);
+            if !seen.insert(file.clone()) {
+                continue;
+            }
+            files.push(ConfigFile {
+                label,
+                entries: read_entries(&file).unwrap_or_default(),
+                path,
+            });
         }
     }
 
-    ConfigStatus { files }
+    if files.is_empty() {
+        for (label, path) in candidates() {
+            if !path.is_file() || !seen.insert(path.clone()) {
+                continue;
+            }
+            let Some(entries) = read_entries(&path) else { continue };
+            // `--ignore-config` inside a file stops every lower tier from loading.
+            let stops = entries.iter().any(|entry| {
+                entry == "--ignore-config"
+                    || entry == "--no-config"
+                    || entry.starts_with("--ignore-config ")
+            });
+            files.push(ConfigFile {
+                label: label.to_string(),
+                path: path.display().to_string(),
+                entries,
+            });
+            if stops {
+                break;
+            }
+        }
+    }
+
+    ConfigStatus {
+        exe: exe.map(|path| path.display().to_string()),
+        files,
+    }
 }
