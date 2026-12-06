@@ -26,11 +26,13 @@ const { tasks, logLines, starting, start, cancel } = useDownload()
 const { files: cookieFiles, refresh: refreshCookies, matchFor } = useCookies()
 const {
   options: ytdlpOptions,
+  derived: configDerived,
   layout: configLayout,
   state: configState,
   errorCode: configError,
   refreshPaths: refreshConfig,
   setOption,
+  setDerived,
 } = useConfig()
 
 const url = ref('')
@@ -151,9 +153,11 @@ async function startDownload() {
     <ConfigCard
       :layout="configLayout"
       :options="ytdlpOptions"
+      :derived="configDerived"
       :state="configState"
       :error-code="configError"
       @update="setOption"
+      @update-derived="setDerived"
       @import="importOpen = true"
     />
 

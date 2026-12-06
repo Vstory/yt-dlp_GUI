@@ -2,18 +2,22 @@
 import { computed, ref } from 'vue'
 import { useI18n } from 'vue-i18n'
 import OptionRow from './OptionRow.vue'
-import { groups, isAdvanced, rows, rowsOf } from '../lib/options'
-import type { Group, ManagedKey, OptionValue, YtdlpOptions } from '../lib/options'
+import DerivedRow from './DerivedRow.vue'
+import { groups, panel, rows } from '../lib/options'
+import type { Group, ManagedKey, OptionValue, PanelRow, YtdlpOptions } from '../lib/options'
+import type { Derived } from '../lib/derive'
 import type { ConfigLayout, WriteState } from '../composables/useConfig'
 
 const props = defineProps<{
   layout: ConfigLayout | null
   options: YtdlpOptions
+  derived: Derived
   state: WriteState
   errorCode: string | null
 }>()
 const emit = defineEmits<{
   update: [key: ManagedKey, value: OptionValue | null]
+  updateDerived: [patch: Partial<Derived>]
   import: []
 }>()
 
@@ -34,16 +38,23 @@ const stateText = computed(() => {
   }
 })
 
+type ManagedRow = Extract<PanelRow, { kind: 'managed' }>
+
+/** Only a managed row can sit behind the disclosure; derived rows are always worth seeing. */
+const isFolded = (row: PanelRow): row is ManagedRow =>
+  row.kind === 'managed' && rows[row.key].advanced === true
+
 const grouped = computed(() =>
-  groups.map((group) => {
-    const keys = rowsOf(group)
-    return {
-      group,
-      common: keys.filter((key) => !isAdvanced(key)),
-      advanced: keys.filter((key) => isAdvanced(key)),
-    }
-  }),
+  groups.map((group) => ({
+    group,
+    common: panel[group].filter((row): boolean => !isFolded(row)),
+    advanced: panel[group].filter((row): row is ManagedRow => isFolded(row)),
+  })),
 )
+
+function idOf(row: PanelRow): string {
+  return row.kind === 'managed' ? row.key : `derived:${row.field}`
+}
 
 /** Which disclosures the user opened; a UI habit, so it lives beside the panel rather than in the conf. */
 const OPEN_KEY = 'configAdvancedGroups'
@@ -86,14 +97,21 @@ function toggle(group: Group) {
 
     <div v-for="entry in grouped" :key="entry.group" class="group">
       <h3>{{ t(`config.group.${entry.group}`) }}</h3>
-      <OptionRow
-        v-for="key in entry.common"
-        :key="key"
-        :option-key="key"
-        :spec="rows[key]"
-        :value="options[key]"
-        @update="(value) => emit('update', key, value)"
-      />
+      <template v-for="row in entry.common" :key="idOf(row)">
+        <DerivedRow
+          v-if="row.kind === 'derived'"
+          :field="row.field"
+          :state="derived"
+          @update="(patch) => emit('updateDerived', patch)"
+        />
+        <OptionRow
+          v-else
+          :option-key="row.key"
+          :spec="rows[row.key]"
+          :value="options[row.key]"
+          @update="(value) => emit('update', row.key, value)"
+        />
+      </template>
       <template v-if="entry.advanced.length">
         <button class="disclosure" @click="toggle(entry.group)">
           <span class="caret" :class="{ open: open.has(entry.group) }">▸</span>
@@ -101,12 +119,12 @@ function toggle(group: Group) {
         </button>
         <template v-if="open.has(entry.group)">
           <OptionRow
-            v-for="key in entry.advanced"
-            :key="key"
-            :option-key="key"
-            :spec="rows[key]"
-            :value="options[key]"
-            @update="(value) => emit('update', key, value)"
+            v-for="row in entry.advanced"
+            :key="row.key"
+            :option-key="row.key"
+            :spec="rows[row.key]"
+            :value="options[row.key]"
+            @update="(value) => emit('update', row.key, value)"
           />
         </template>
       </template>

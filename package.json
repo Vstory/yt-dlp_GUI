@@ -8,6 +8,7 @@
     "build": "vue-tsc --noEmit && vite build",
     "preview": "vite preview",
     "check:locales": "node scripts/check-locales.mjs",
+    "test": "vitest run",
     "tauri": "tauri"
   },
   "dependencies": {
@@ -21,6 +22,7 @@
     "@vitejs/plugin-vue": "^6.1.1",
     "typescript": "~6.0.3",
     "vite": "^6.0.3",
+    "vitest": "^1.6.1",
     "vue-tsc": "^3.4.0"
   },
   "packageManager": "pnpm@9.15.0"

@@ -1,6 +1,9 @@
 import { ref, watch } from 'vue'
 import { invoke } from '@tauri-apps/api/core'
 import { pushLog } from './useLog'
+import { apply, defaults, fromOptions } from '../lib/derive'
+import { derivedKeys } from '../lib/options'
+import type { Derived } from '../lib/derive'
 import type { ManagedKey, OptionValue, YtdlpOptions } from '../lib/options'
 
 export interface ConfigLayout {
@@ -18,6 +21,8 @@ interface WriteResult {
 export type WriteState = 'idle' | 'pending' | 'saving' | 'saved' | 'failed'
 
 const STORAGE_KEY = 'ytdlpOptions'
+/** The panel's own controls, which have no yt-dlp name to store them under. */
+const DERIVED_KEY = 'ytdlpDerived'
 /** Long enough to swallow a burst of keystrokes, short enough that the file keeps up with the UI. */
 const DEBOUNCE_MS = 350
 
@@ -36,12 +41,50 @@ function load(): YtdlpOptions {
   }
 }
 
+/**
+ * A stored state wins; otherwise the derived controls are rebuilt from whatever the options already
+ * say, so a profile that predates them (or a conf adopted from disk) still lands on the right rows.
+ */
+function loadDerived(options: YtdlpOptions): Derived {
+  try {
+    const raw = localStorage.getItem(DERIVED_KEY)
+    if (raw) {
+      const parsed: unknown = JSON.parse(raw)
+      if (parsed && typeof parsed === 'object') return { ...defaults, ...(parsed as Partial<Derived>) }
+    }
+  } catch {
+    // fall through to the reverse mapping
+  }
+  return { ...defaults, ...fromOptions(options) }
+}
+
 const options = ref<YtdlpOptions>(load())
+const derived = ref<Derived>(loadDerived(options.value))
 const layout = ref<ConfigLayout | null>(null)
 const state = ref<WriteState>('idle')
 const errorCode = ref<string | null>(null)
 
+/**
+ * The derived keys are owned by `derived`, not by `options`: clear them first so switching a
+ * control off actually removes the line instead of leaving the last value behind.
+ */
+function merge() {
+  const next = { ...options.value }
+  for (const key of derivedKeys) delete next[key]
+  Object.assign(next, apply(derived.value))
+  options.value = next
+}
+
 watch(options, () => localStorage.setItem(STORAGE_KEY, JSON.stringify(options.value)), { deep: true })
+
+watch(
+  derived,
+  () => {
+    localStorage.setItem(DERIVED_KEY, JSON.stringify(derived.value))
+    merge()
+  },
+  { deep: true },
+)
 
 let timer: ReturnType<typeof setTimeout> | undefined
 
@@ -106,10 +149,15 @@ async function previewImport(): Promise<ImportPreview | null> {
 /**
  * A snapshot, not a merge: whatever the imported config does not mention goes back to "not set".
  * Merging would leave GUI values behind that the imported file never asked for, which is exactly
- * the invisible setting this design removes.
+ * the invisible setting this design removes. The derived controls follow the same rule — they are
+ * rebuilt from the imported file, so a config with no `-f` puts the pickers back on "auto".
  */
 function applyImport(imported: YtdlpOptions) {
-  options.value = { ...imported }
+  derived.value = { ...defaults, ...fromOptions(imported) }
+  const next = { ...imported }
+  for (const key of derivedKeys) delete next[key]
+  Object.assign(next, apply(derived.value))
+  options.value = next
   clearTimeout(timer)
   void flush()
 }
@@ -127,7 +175,8 @@ async function adoptConf() {
     pushLog(`config: ${String(err)}`)
     return
   }
-  options.value = stored && typeof stored === 'object' ? stored : {}
+  derived.value = { ...defaults, ...fromOptions(stored) }
+  options.value = stored
 }
 
 async function refreshPaths() {
@@ -145,6 +194,7 @@ async function refreshPaths() {
     await adoptConf()
     clearTimeout(timer)
   }
+  merge()
   // Writes the header even when nothing is set: the file is the one place the user can see where
   // the GUI's settings actually live.
   await flush()
@@ -161,15 +211,21 @@ function setOption(key: ManagedKey, value: OptionValue | null) {
   options.value = next
 }
 
+function setDerived(patch: Partial<Derived>) {
+  derived.value = { ...derived.value, ...patch }
+}
+
 export function useConfig() {
   return {
     options,
+    derived,
     layout,
     state,
     errorCode,
     importError,
     refreshPaths,
     setOption,
+    setDerived,
     previewImport,
     applyImport,
     flush,

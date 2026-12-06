@@ -25,6 +25,7 @@ jobs:
           node-version: 22
           cache: pnpm
       - run: pnpm install --frozen-lockfile --prefer-offline
+      - run: pnpm test
       - run: pnpm build
       - run: pnpm check:locales
 

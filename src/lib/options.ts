@@ -18,13 +18,13 @@ export type ManagedKey =
   | '-o'
   | '--write-thumbnail'
   | '--embed-thumbnail'
-  | '--convert-thumbnails'
   | '--embed-metadata'
   | '--no-mtime'
+  | '--convert-thumbnails'
+  | '--write-info-json'
   | '--write-subs'
   | '--sub-langs'
   | '--embed-subs'
-  | '--write-info-json'
   | '-k'
   | '--no-overwrites'
   | '--download-archive'
@@ -33,9 +33,14 @@ export type ManagedKey =
   | '-r'
   | '-R'
   | '--fragment-retries'
+  | '--retry-sleep'
+  | '--sleep-interval'
+  | '--max-sleep-interval'
   | '--file-access-retries'
   | '--throttled-rate'
   | '--socket-timeout'
+  | '--sponsorblock-remove'
+  | '--sponsorblock-mark'
   | '--embed-chapters'
 
 export type OptionValue = string | boolean
@@ -50,20 +55,48 @@ export type Control =
   | { type: 'select'; choices: string[] }
   | { type: 'text'; placeholder?: string }
   | { type: 'number'; placeholder?: string }
-  | { type: 'format' }
 
 export interface RowSpec {
   group: Group
   /** Suffix of the `config.opt.*` translation key. */
   label: string
-  control: Control
+  /** Absent on keys only the derive layer writes — they have no row of their own. */
+  control?: Control
   /** Sits behind the group's "Advanced" disclosure; long tail that few downloads need. */
   advanced?: boolean
 }
 
+/** A panel control with no yt-dlp key of its own; `derive.ts` is what turns it into one. */
+export type DerivedField =
+  | 'content'
+  | 'maxHeight'
+  | 'formatExpr'
+  | 'retry'
+  | 'sleep'
+  | 'sponsor'
+  | 'categories'
+
+export type PanelRow =
+  | { kind: 'managed'; key: ManagedKey }
+  | { kind: 'derived'; field: DerivedField }
+
+/**
+ * Keys the derive layer owns outright: it writes them from its own state and clears them when that
+ * state says "off". Nothing else may set these, which is why none of them has a plain row.
+ */
+export const derivedKeys: ManagedKey[] = [
+  '-f',
+  '-x',
+  '--retry-sleep',
+  '--sleep-interval',
+  '--max-sleep-interval',
+  '--sponsorblock-remove',
+  '--sponsorblock-mark',
+]
+
 export const rows: Record<ManagedKey, RowSpec> = {
-  '-f': { group: 'format', label: 'format', control: { type: 'format' } },
-  '-x': { group: 'format', label: 'audioOnly', control: { type: 'switch' } },
+  '-f': { group: 'format', label: 'formatExpr' },
+  '-x': { group: 'format', label: 'audioOnly' },
   '--audio-format': {
     group: 'format',
     label: 'audioFormat',
@@ -182,6 +215,9 @@ export const rows: Record<ManagedKey, RowSpec> = {
     label: 'fragmentRetries',
     control: { type: 'text', placeholder: '10' },
   },
+  '--retry-sleep': { group: 'network', label: 'retrySleep' },
+  '--sleep-interval': { group: 'network', label: 'sleepInterval' },
+  '--max-sleep-interval': { group: 'network', label: 'maxSleepInterval' },
   '--file-access-retries': {
     group: 'network',
     label: 'fileAccessRetries',
@@ -201,6 +237,8 @@ export const rows: Record<ManagedKey, RowSpec> = {
     advanced: true,
   },
 
+  '--sponsorblock-remove': { group: 'extras', label: 'sponsorRemove' },
+  '--sponsorblock-mark': { group: 'extras', label: 'sponsorMark' },
   '--embed-chapters': {
     group: 'extras',
     label: 'embedChapters',
@@ -208,35 +246,97 @@ export const rows: Record<ManagedKey, RowSpec> = {
   },
 }
 
+const m = (key: ManagedKey): PanelRow => ({ kind: 'managed', key })
+const d = (field: DerivedField): PanelRow => ({ kind: 'derived', field })
+
+/**
+ * The panel's own order, which is not the same as the manifest's: the derived rows have no key to
+ * sort by, and they sit where the user expects them rather than at the end.
+ */
+export const panel: Record<Group, PanelRow[]> = {
+  format: [
+    d('content'),
+    d('maxHeight'),
+    m('--audio-format'),
+    m('--audio-quality'),
+    d('formatExpr'),
+    m('--merge-output-format'),
+    m('--remux-video'),
+    m('-S'),
+    m('--video-multistreams'),
+    m('--audio-multistreams'),
+  ],
+  output: [
+    m('-P'),
+    m('-o'),
+    m('--write-thumbnail'),
+    m('--embed-thumbnail'),
+    m('--embed-metadata'),
+    m('--no-mtime'),
+    m('--convert-thumbnails'),
+    m('--write-info-json'),
+    m('--write-subs'),
+    m('--sub-langs'),
+    m('--embed-subs'),
+    m('-k'),
+    m('--no-overwrites'),
+    m('--download-archive'),
+  ],
+  network: [
+    m('--proxy'),
+    m('-N'),
+    m('-r'),
+    m('-R'),
+    m('--fragment-retries'),
+    d('retry'),
+    d('sleep'),
+    m('--file-access-retries'),
+    m('--throttled-rate'),
+    m('--socket-timeout'),
+  ],
+  extras: [d('sponsor'), d('categories'), m('--embed-chapters')],
+}
+
+/** Every key the conf may contain, in the order it is written. Also the import whitelist. */
 export const managedKeys = Object.keys(rows) as ManagedKey[]
 
-/** A `-f` preset, or `null` for "leave it to yt-dlp". Anything else is a custom expression. */
-export const formatPresets: { value: string | null; label: string }[] = [
-  { value: null, label: 'default' },
-  { value: 'bv*[height<=1080]+ba/b', label: 'upTo1080' },
-  { value: 'bv*[height<=720]+ba/b', label: 'upTo720' },
-]
-
-export function rowsOf(group: Group): ManagedKey[] {
-  return managedKeys.filter((key) => rows[key].group === group)
+export function isSet(value: OptionValue | undefined): boolean {
+  return value !== undefined && value !== '' && value !== false
 }
 
 export function isAdvanced(key: ManagedKey): boolean {
   return rows[key].advanced === true
 }
 
-export function isSet(value: OptionValue | undefined): boolean {
-  return value !== undefined && value !== '' && value !== false
-}
-
-// The manifest and this table are two hand-kept lists; a drift between them would show up as a row
-// the backend ignores, so say so loudly in dev rather than silently writing nothing.
+// Three hand-kept lists now: the manifest, this table, and the panel order. A drift between them
+// would show up as a row that writes nothing or a key nobody can reach, so say so in dev.
 if (import.meta.env.DEV) {
-  const declared = new Set((manifest as { managed: { key: string }[] }).managed.map((m) => m.key))
+  const declared = new Set((manifest as { managed: { key: string }[] }).managed.map((x) => x.key))
   for (const key of managedKeys) {
     if (!declared.has(key)) console.warn(`options.ts: ${key} is not in ytdlpOptions.json`)
   }
   for (const key of declared) {
-    if (!(key in rows)) console.warn(`options.ts: ${key} has no control`)
+    if (!(key in rows)) console.warn(`options.ts: ${key} has no row`)
   }
+  const shown = new Set(panelKeys())
+  for (const key of managedKeys) {
+    if (!derivedKeys.includes(key) && !shown.has(key)) console.warn(`options.ts: ${key} is not on the panel`)
+  }
+  for (const key of shown) {
+    if (derivedKeys.includes(key)) console.warn(`options.ts: ${key} is derived and must not have a row`)
+  }
+  const order = managedKeys.filter((key) => !derivedKeys.includes(key))
+  if (order.join() !== [...shown].join()) {
+    console.warn('options.ts: the panel reorders keys, so the panel and the conf will disagree')
+  }
+}
+
+function panelKeys(): ManagedKey[] {
+  const keys: ManagedKey[] = []
+  for (const group of groups) {
+    for (const row of panel[group]) {
+      if (row.kind === 'managed') keys.push(row.key)
+    }
+  }
+  return keys
 }

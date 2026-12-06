@@ -30,10 +30,15 @@
     { "key": "-r", "aliases": ["--limit-rate"], "kind": "value" },
     { "key": "-R", "aliases": ["--retries"], "kind": "value" },
     { "key": "--fragment-retries", "kind": "value" },
+    { "key": "--retry-sleep", "kind": "value" },
+    { "key": "--sleep-interval", "kind": "value" },
+    { "key": "--max-sleep-interval", "kind": "value" },
     { "key": "--file-access-retries", "kind": "value" },
     { "key": "--throttled-rate", "kind": "value" },
     { "key": "--socket-timeout", "kind": "value" },
 
+    { "key": "--sponsorblock-remove", "kind": "value" },
+    { "key": "--sponsorblock-mark", "kind": "value" },
     { "key": "--embed-chapters", "kind": "flag" }
   ]
 }
