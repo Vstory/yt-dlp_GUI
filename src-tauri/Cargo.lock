@@ -4625,7 +4625,7 @@ dependencies = [
 
 [[package]]
 name = "yt-dlp-gui"
-version = "0.1.0-alpha.13"
+version = "0.1.0-alpha.14"
 dependencies = [
  "encoding_rs",
  "log",
