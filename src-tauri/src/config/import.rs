@@ -65,6 +65,21 @@ pub fn preview() -> Result<Preview, String> {
     Ok(Preview { options, ignored, sources })
 }
 
+/// Reads one config file into the managed option map, reusing the import parser.
+///
+/// Used for the GUI's own conf at startup, when the panel has nothing stored: a reinstall keeps the
+/// file (the uninstaller leaves a non-empty install folder alone) but can lose the WebView profile
+/// that held the copy.
+pub fn load(path: &Path) -> Result<Map<String, Value>, String> {
+    let bytes = fs::read(path).map_err(|err| format!("E_CONFIG_UNREADABLE|{err}"))?;
+    let (text, _) = inspect(&bytes);
+    let mut options = Map::new();
+    let mut ignored = Vec::new();
+    let mut taken = 0;
+    collect(&text, path, &mut options, &mut ignored, &mut taken);
+    Ok(options)
+}
+
 /// The files yt-dlp reports it loaded, or the documented lookup order when the probe tells us
 /// nothing. The probe is the only source that knows about a `--config-locations` inside a config.
 fn discover(exe: Option<&Path>) -> Vec<(String, PathBuf)> {
@@ -250,5 +265,19 @@ mod tests {
         let (options, ignored) = parse("-f\n");
         assert!(options.is_empty());
         assert!(ignored.is_empty());
+    }
+
+    #[test]
+    fn the_guis_own_conf_loads_into_the_option_map() {
+        let dir = std::env::temp_dir().join(format!("ytdlp-gui-load-{}", std::process::id()));
+        fs::create_dir_all(&dir).unwrap();
+        let path = dir.join("yt-dlp.conf");
+        fs::write(&path, b"# coding: utf-8\n-f bv*[height<=720]+ba/b\n--no-mtime\n").unwrap();
+
+        let options = load(&path).unwrap();
+        assert_eq!(options["-f"], Value::String("bv*[height<=720]+ba/b".into()));
+        assert_eq!(options["--no-mtime"], Value::Bool(true));
+
+        let _ = fs::remove_dir_all(&dir);
     }
 }

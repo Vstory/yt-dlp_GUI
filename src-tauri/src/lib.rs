@@ -19,6 +19,7 @@ pub fn run() {
             config::config_paths,
             config::config_write,
             config::config_import,
+            config::config_load,
             cookies::cookies_inspect,
             cookies::cookies_dir,
             cookies::cookies_list,

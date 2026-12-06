@@ -56,6 +56,7 @@
     "E_CANCELLED": "下载已取消。",
     "E_CONFIG_BAD_VALUE": "该值无法写入配置文件（含换行或双引号）。",
     "E_CONFIG_UNWRITABLE": "无法写入配置文件。",
+    "E_CONFIG_UNREADABLE": "无法读取配置文件。",
     "E_IMPORT_FAILED": "没有读到任何 yt-dlp 配置文件。",
     "unknown": "出现未知错误。",
     "detailHint": "详情见日志。"

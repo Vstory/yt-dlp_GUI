@@ -114,6 +114,22 @@ function applyImport(imported: YtdlpOptions) {
   void flush()
 }
 
+/**
+ * Reads the conf back when this profile has never stored options. A reinstall leaves `Data/` in
+ * place — the uninstaller only removes an empty install folder — while the WebView profile that
+ * held the panel's copy may be gone, so the file is the only thing left to start from.
+ */
+async function adoptConf() {
+  let stored: YtdlpOptions = {}
+  try {
+    stored = await invoke<YtdlpOptions>('config_load')
+  } catch (err) {
+    pushLog(`config: ${String(err)}`)
+    return
+  }
+  options.value = stored && typeof stored === 'object' ? stored : {}
+}
+
 async function refreshPaths() {
   try {
     layout.value = await invoke<ConfigLayout>('config_paths')
@@ -122,6 +138,12 @@ async function refreshPaths() {
     errorCode.value = String(err).split('|')[0]
     pushLog(`config: ${String(err)}`)
     return
+  }
+  // Only when nothing was ever stored. Once the panel has written options of its own they stay the
+  // source of truth and the file is never read back.
+  if (localStorage.getItem(STORAGE_KEY) === null) {
+    await adoptConf()
+    clearTimeout(timer)
   }
   // Writes the header even when nothing is set: the file is the one place the user can see where
   // the GUI's settings actually live.

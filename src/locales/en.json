@@ -56,6 +56,7 @@
     "E_CANCELLED": "Download cancelled.",
     "E_CONFIG_BAD_VALUE": "That value cannot be written to the config file (line break or double quote).",
     "E_CONFIG_UNWRITABLE": "The config file could not be written.",
+    "E_CONFIG_UNREADABLE": "The config file could not be read.",
     "E_IMPORT_FAILED": "No yt-dlp config file could be read.",
     "unknown": "Something went wrong.",
     "detailHint": "See the log for details."

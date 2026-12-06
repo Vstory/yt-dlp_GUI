@@ -58,6 +58,9 @@ All Rust compilation, `cargo check` and `cargo test` happen in CI (`.github/work
   what runs. Your own yt-dlp configs are read only, and only when you press **Import**.
 - Cookies are plain files at `<yt-dlp dir>/Cookies/<host>_cookies.txt`, always normalised to Netscape
   format on import. The opt-in checkbox alone decides whether `--cookies` is passed.
+- Uninstalling leaves `Data/` in place — the NSIS uninstaller only removes an install folder that is
+  empty — so reinstalling picks the settings back up. The panel's stored copy lives in the WebView
+  profile; when that is gone too, the app reads `yt-dlp.conf` once on first start.
 
 ## License
 

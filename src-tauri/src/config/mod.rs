@@ -228,6 +228,18 @@ pub fn config_import() -> Result<import::Preview, String> {
     import::preview()
 }
 
+/// The GUI's own config as an option map, for the one case where the panel has nothing stored: a
+/// reinstall keeps `Data/yt-dlp.conf` but the WebView profile holding the panel's copy may be gone.
+/// An absent file is simply "no options", not an error worth showing.
+#[tauri::command]
+pub fn config_load(app: tauri::AppHandle) -> Result<serde_json::Value, String> {
+    let current = layout(&app)?;
+    if !current.conf.is_file() {
+        return Ok(serde_json::Value::Object(serde_json::Map::new()));
+    }
+    Ok(serde_json::Value::Object(import::load(&current.conf)?))
+}
+
 #[cfg(test)]
 mod tests {
     use super::*;
