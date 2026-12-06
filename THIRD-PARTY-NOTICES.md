@@ -58,6 +58,9 @@ distributes.
 The palette follows Google's [Material 3](https://m3.material.io/) tonal surfaces; `src/styles/main.css`
 names the seed colour in a comment. Material 3 is a specification, not code lifted from anywhere.
 
+The seed colour and the surface ramp are borrowed from [Rayburst](https://github.com/AnInsomniacy/rayburst)
+(MIT). No source code was copied from it; the colours were matched by eye against a running copy.
+
 ## Thanks
 
 To the maintainers of all of the above. A desktop shell that calls `yt-dlp` well is mostly a job of

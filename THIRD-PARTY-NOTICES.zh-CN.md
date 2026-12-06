@@ -57,6 +57,9 @@ GUI 只在你的 `PATH` 上检测它们、以子进程方式运行，从不下�
 配色取自 Google [Material 3](https://m3.material.io/) 的色调表面；`src/styles/main.css` 在注释里
 写明了种子色。Material 3 是一份规范，不是从某处搬来的代码。
 
+种子色与表面色阶取自 [Rayburst](https://github.com/AnInsomniacy/rayburst)（MIT）。没有从它复制源码，
+色值是照着运行中的界面用眼睛对出来的。
+
 ## 致谢
 
 感谢上面所有这些项目的维护者。一个把 `yt-dlp` 用好的桌面外壳，大半功夫是搞清 `yt-dlp` 本来

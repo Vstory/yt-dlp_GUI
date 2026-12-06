@@ -121,10 +121,21 @@ All Rust compilation, `cargo check` and `cargo test` happen in CI (`.github/work
 
 ## Credits
 
-Built on the work of others — Tauri, Vue, and the packages listed in
-[THIRD-PARTY-NOTICES.md](THIRD-PARTY-NOTICES.md). yt-dlp does the downloading and ffmpeg does the
-muxing; neither is bundled, the GUI only invokes what is on your `PATH`.
+- [Tauri](https://tauri.app/) — the desktop framework
+- [Vue 3](https://vuejs.org/) — the UI layer
+- [yt-dlp](https://github.com/yt-dlp/yt-dlp) — does the downloading
+- [ffmpeg](https://ffmpeg.org/) — muxes the streams
+- [Rayburst](https://github.com/AnInsomniacy/rayburst) — the Material 3 palette this UI borrows
+
+`yt-dlp` and `ffmpeg` are not bundled or linked; the GUI runs whatever is on your `PATH`. The Rust
+and npm packages are listed in [THIRD-PARTY-NOTICES.md](THIRD-PARTY-NOTICES.md).
 
 ## License
 
-MIT — see [LICENSE](LICENSE). yt-dlp itself is Unlicense; this project only invokes it.
+AGPL-3.0-only — see [LICENSE](LICENSE).
+
+    Copyright (C) 2026 Vstory
+
+A modified version that is distributed, or run as a network service, must publish its source under
+the same licence. Each release carries the binaries built from its tag together with that tag's
+source archive, which is its Corresponding Source.

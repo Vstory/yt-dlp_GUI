@@ -117,9 +117,20 @@ pnpm check:locales
 
 ## 致谢
 
-站在别人的工作之上——Tauri、Vue，以及 [THIRD-PARTY-NOTICES.zh-CN.md](THIRD-PARTY-NOTICES.zh-CN.md)
-里列出的那些包。下载是 yt-dlp 干的，合并是 ffmpeg 干的；两者都不打包，GUI 只调用你 `PATH` 上的。
+- [Tauri](https://tauri.app/)——桌面框架
+- [Vue 3](https://vuejs.org/)——界面层
+- [yt-dlp](https://github.com/yt-dlp/yt-dlp)——负责下载
+- [ffmpeg](https://ffmpeg.org/)——负责合并流
+- [Rayburst](https://github.com/AnInsomniacy/rayburst)——本界面的 Material 3 配色取自该项目
+
+`yt-dlp` 与 `ffmpeg` 都不打包、不链接，GUI 运行的是你 `PATH` 上那一份。Rust 与 npm 包列在
+[THIRD-PARTY-NOTICES.zh-CN.md](THIRD-PARTY-NOTICES.zh-CN.md)。
 
 ## 许可
 
-MIT——见 [LICENSE](LICENSE)。yt-dlp 本体是 Unlicense；本项目只是调用它。
+AGPL-3.0-only——见 [LICENSE](LICENSE)。
+
+    Copyright (C) 2026 Vstory
+
+修改后的版本一旦对外分发、或以网络服务的形式提供，就必须以同一许可证公开源码。每个 release
+里既有由该 tag 构建的二进制，也有该 tag 的源码归档，后者就是它的「对应源码」。
