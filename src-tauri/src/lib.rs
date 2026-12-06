@@ -4,8 +4,6 @@ pub mod logging;
 pub mod tasks;
 pub mod ytdlp;
 
-use tauri::Manager;
-
 #[tauri::command]
 fn app_version() -> String {
     env!("CARGO_PKG_VERSION").to_string()
