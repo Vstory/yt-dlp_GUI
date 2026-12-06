@@ -1,5 +1,7 @@
 # yt-dlp GUI
 
+**English** · [简体中文](README.zh-CN.md) · [Changelog](CHANGELOG.md)
+
 A thin Windows desktop shell for [yt-dlp](https://github.com/yt-dlp/yt-dlp). Paste a link, press download, watch it run.
 
 **Nothing is bundled.** The shell calls the `yt-dlp` already installed on your machine.
@@ -84,7 +86,7 @@ All Rust compilation, `cargo check` and `cargo test` happen in CI (`.github/work
 | P0 | Skeleton, build, CI | done |
 | P1 | `tools_status` + `probe`, format picker | done |
 | P2 | `start_download`, progress events, task list, log panel | done |
-| P2.5 | Cookie manager: `<yt-dlp dir>/Cookies`, Netscape/JSON/header import | done |
+| P2.5 | Cookie manager: Netscape/JSON/header import (folder later moved into `Data/`, see P2.8) | done |
 | P2.6 | GUI-owned config (`Data/yt-dlp.conf`), option panel, one-way import | done |
 | P2.7 | Panel expanded to 37 rows; the download page loses its format picker and save box | done |
 | P2.8 | Daily log files (`Logs/gui`, `Logs/yt-dlp`), cookie folder moved into `Data/` | done |
