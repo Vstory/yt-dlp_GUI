@@ -23,3 +23,11 @@ tempfile = "3"
 shlex = "1"
 log = { version = "0.4", features = ["std"] }
 time = { version = "0.3", features = ["formatting", "macros", "local-offset", "parsing"] }
+
+[target.'cfg(windows)'.dependencies]
+# Job Object for the download process tree; see proctree.rs. Version tracks what tauri already pulls.
+windows-sys = { version = "0.61", features = [
+  "Win32_Foundation",
+  "Win32_Security",
+  "Win32_System_JobObjects",
+] }

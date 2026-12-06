@@ -1,6 +1,7 @@
 pub mod config;
 pub mod cookies;
 pub mod logging;
+pub mod proctree;
 pub mod tasks;
 pub mod ytdlp;
 

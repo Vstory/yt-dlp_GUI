@@ -13,6 +13,7 @@ use tauri::{AppHandle, Emitter, State};
 use crate::config;
 use crate::cookies;
 use crate::logging;
+use crate::proctree::ProcessTree;
 use crate::ytdlp;
 
 const EV_PROGRESS: &str = "dl://progress";
@@ -42,8 +43,15 @@ fn read_lines<R: BufRead>(mut reader: R, mut emit: impl FnMut(String)) {
     }
 }
 
+/// A spawned download together with the job that owns its process tree.
+struct TaskChild {
+    child: Child,
+    /// Held only for its `Drop`: closing the job terminates anything yt-dlp left running.
+    _tree: Option<ProcessTree>,
+}
+
 #[derive(Default)]
-pub struct Tasks(Arc<Mutex<HashMap<String, Child>>>);
+pub struct Tasks(Arc<Mutex<HashMap<String, TaskChild>>>);
 
 #[derive(Debug, Serialize, Clone, PartialEq)]
 #[serde(rename_all = "camelCase")]
@@ -206,9 +214,10 @@ pub fn start_download(
             return Err("E_SPAWN_FAILED|pipes".to_string());
         }
     };
+    let tree = ProcessTree::attach(&child);
     match tasks.0.lock() {
         Ok(mut map) => {
-            let _ = map.insert(task_id.clone(), child);
+            let _ = map.insert(task_id.clone(), TaskChild { child, _tree: tree });
         }
         Err(_) => {
             let _ = child.kill();
@@ -259,8 +268,9 @@ pub fn start_download(
             });
 
             let child = tasks.lock().ok().and_then(|mut map| map.remove(&task_id));
+            // Dropping the entry closes the job, so a merge step left behind cannot outlive the task.
             let code = child
-                .map(|mut c| c.wait().ok().and_then(|s| s.code()).unwrap_or(-1))
+                .map(|mut entry| entry.child.wait().ok().and_then(|s| s.code()).unwrap_or(-1))
                 .unwrap_or(-1);
             let out = out_path.lock().ok().and_then(|slot| slot.clone());
             if let Ok(note) = notes.lock() {
@@ -291,7 +301,7 @@ pub fn cancel(tasks: State<'_, Tasks>, task_id: String) -> Result<(), String> {
     let mut map = tasks.0.lock().map_err(|_| "E_CANCELLED|task table".to_string())?;
     match map.get_mut(&task_id) {
         // yt-dlp keeps the `.part` file, so a later run resumes instead of restarting.
-        Some(child) => child.kill().map_err(|e| format!("E_CANCELLED|{e}")),
+        Some(entry) => entry.child.kill().map_err(|e| format!("E_CANCELLED|{e}")),
         None => Err("E_CANCELLED|no such task".to_string()),
     }
 }
