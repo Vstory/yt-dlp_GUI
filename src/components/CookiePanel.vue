@@ -206,14 +206,14 @@ async function drop(target: string) {
 
 <style scoped>
 .overlay {
-  position: fixed; inset: 0; background: rgba(0, 0, 0, .55);
+  position: fixed; inset: 0; background: rgba(29, 27, 30, .38);
   display: flex; align-items: center; justify-content: center; padding: 24px; z-index: 20;
 }
 .panel {
   width: min(720px, 100%); max-height: 100%; overflow: auto;
   background: var(--panel); border: 1px solid var(--line); border-radius: 12px;
   padding: 18px; display: flex; flex-direction: column; gap: 14px;
-  box-shadow: 0 24px 60px rgba(0, 0, 0, .55);
+  box-shadow: 0 18px 48px rgba(29, 27, 30, .16);
 }
 header { display: flex; align-items: center; justify-content: space-between; }
 h2 { margin: 0; font-size: 15px; font-weight: 600; }

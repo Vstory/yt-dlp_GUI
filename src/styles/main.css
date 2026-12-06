@@ -1,17 +1,17 @@
 :root {
-  /* Material 3 dark tonal surfaces, purple seed #9E74D5 — same palette as Rayburst. */
-  --bg: #1d1b1e;
-  --bg-glow: #2a2233;
-  --panel: #2b292d;
-  --line: #4a454e;
-  --text: #e7e1e5;
-  --muted: #958e99;
-  --accent: #d9b9ff;
-  --on-accent: #421576;
-  --ok: #82d996;
-  --bad: #ffb2bc;
-  --warn: #ffb869;
-  color-scheme: dark;
+  /* Material 3 light tonal surfaces, purple seed #9E74D5 — same palette as Rayburst. */
+  --bg: #fffbff;
+  --bg-glow: #f4ecfb;
+  --panel: #f2ecf1;
+  --line: #ccc4cf;
+  --text: #1d1b1e;
+  --muted: #7b757f;
+  --accent: #724aa7;
+  --on-accent: #ffffff;
+  --ok: #0a6d36;
+  --bad: #bb0947;
+  --warn: #885200;
+  color-scheme: light;
 }
 
 * { box-sizing: border-box; }
