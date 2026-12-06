@@ -18,6 +18,8 @@ pub fn run() {
             ytdlp::probe,
             config::ytdlp_config,
             config::ytdlp_config_to_utf8,
+            config::config_paths,
+            config::config_write,
             cookies::cookies_inspect,
             cookies::cookies_dir,
             cookies::cookies_list,

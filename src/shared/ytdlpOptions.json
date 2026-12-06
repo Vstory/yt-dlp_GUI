@@ -1,0 +1,20 @@
+{
+  "managed": [
+    { "key": "-f", "aliases": ["--format"], "kind": "value" },
+    { "key": "-x", "aliases": ["--extract-audio"], "kind": "flag" },
+    { "key": "--audio-format", "kind": "value" },
+    { "key": "--audio-quality", "kind": "value" },
+    { "key": "-P", "aliases": ["--paths"], "kind": "value" },
+    { "key": "-o", "aliases": ["--output"], "kind": "value" },
+    { "key": "--proxy", "kind": "value" },
+    { "key": "-N", "aliases": ["--concurrent-fragments"], "kind": "value" },
+    { "key": "-r", "aliases": ["--limit-rate"], "kind": "value" },
+    { "key": "--write-subs", "off": "--no-write-subs", "kind": "flag" },
+    { "key": "--sub-langs", "kind": "value" },
+    { "key": "--embed-subs", "kind": "flag" },
+    { "key": "--embed-thumbnail", "kind": "flag" },
+    { "key": "--embed-metadata", "kind": "flag" },
+    { "key": "--write-thumbnail", "off": "--no-write-thumbnail", "kind": "flag" },
+    { "key": "--no-mtime", "kind": "flag" }
+  ]
+}
