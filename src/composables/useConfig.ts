@@ -1,5 +1,6 @@
 import { ref, watch } from 'vue'
 import { invoke } from '@tauri-apps/api/core'
+import { downloadDir } from '@tauri-apps/api/path'
 import { pushLog } from './useLog'
 import { apply, defaults, fromOptions } from '../lib/derive'
 import { derivedKeys } from '../lib/options'
@@ -190,14 +191,36 @@ async function refreshPaths() {
   }
   // Only when nothing was ever stored. Once the panel has written options of its own they stay the
   // source of truth and the file is never read back.
-  if (localStorage.getItem(STORAGE_KEY) === null) {
+  const fresh = localStorage.getItem(STORAGE_KEY) === null
+  if (fresh) {
     await adoptConf()
     clearTimeout(timer)
   }
   merge()
+  await seedOutputDir(fresh)
   // Writes the header even when nothing is set: the file is the one place the user can see where
   // the GUI's settings actually live.
   await flush()
+}
+
+/**
+ * The download page used to own the save folder and `-P` never had a value to fight over. Carry the
+ * old one across once, then leave the row alone: without this an upgrade starts saving to whatever
+ * working directory the launcher happened to give the process.
+ */
+async function seedOutputDir(fresh: boolean) {
+  const legacy = localStorage.getItem('outDir')?.trim() ?? ''
+  localStorage.removeItem('outDir')
+  if (options.value['-P'] !== undefined) return
+  if (legacy !== '') {
+    options.value = { ...options.value, '-P': legacy }
+    return
+  }
+  // A brand new profile: start where the old default did. Clearing the row later is a decision,
+  // not something to override on the next launch.
+  if (!fresh) return
+  const folder = await downloadDir().catch(() => '')
+  if (folder !== '') options.value = { ...options.value, '-P': folder }
 }
 
 /** `null` clears the row, which is the only way to express "use yt-dlp's default" for a text field. */

@@ -26,15 +26,6 @@
     "empty": "Paste a link and fetch its info to pick a format.",
     "fetching": "Fetching…"
   },
-  "format": {
-    "label": "Format",
-    "best": "Best (video + audio)",
-    "audioOnly": "Audio only (mp3)",
-    "specific": "Specific format",
-    "upTo": "Up to {h}p",
-    "audioTag": "audio",
-    "videoTag": "video"
-  },
   "status": {
     "downloading": "Downloading",
     "processing": "Processing",
@@ -68,8 +59,6 @@
     "start": "Download",
     "cancel": "Cancel",
     "openFolder": "Open folder",
-    "outputDir": "Save to",
-    "browse": "Browse",
     "idle": "Idle"
   },
   "cookies": {

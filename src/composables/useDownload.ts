@@ -78,14 +78,7 @@ async function subscribe() {
 export function useDownload() {
   const starting = ref(false)
 
-  async function start(opts: {
-    url: string
-    format: string
-    audioOnly: boolean
-    outDir: string
-    title: string
-    useCookies: boolean
-  }) {
+  async function start(opts: { url: string; title: string; useCookies: boolean }) {
     await subscribe()
     const id = crypto.randomUUID()
     tasks.value.push({
@@ -106,9 +99,6 @@ export function useDownload() {
       await invoke('start_download', {
         taskId: id,
         url: opts.url,
-        format: opts.format,
-        outDir: opts.outDir,
-        audioOnly: opts.audioOnly,
         useCookies: opts.useCookies,
       })
     } catch (err) {

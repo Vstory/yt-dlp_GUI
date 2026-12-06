@@ -5,6 +5,7 @@ use serde::Serialize;
 use serde_json::Value;
 use std::collections::HashMap;
 use std::io::{BufRead, BufReader};
+use std::path::Path;
 use std::process::{Child, Command, Stdio};
 use std::sync::{Arc, Mutex};
 use tauri::{AppHandle, Emitter, State};
@@ -77,6 +78,39 @@ struct DoneEvent {
     out_path: Option<String>,
 }
 
+/// The command line one download runs with.
+///
+/// Kept out of `start_download` so a test can assert on it without an `AppHandle`. `-P`, `-f` and
+/// `-x` are deliberately absent: they belong to the option panel, reach yt-dlp through the config
+/// file, and repeating them here is exactly what used to make the panel's format choice ineffective.
+pub fn download_args(config: Option<&Path>, url: &str, cookie: Option<&Path>) -> Vec<String> {
+    // Always ignored: a config the user maintains for their own `yt-dlp` runs must not leak into a
+    // download the GUI configured. What the GUI writes is then the only source of preferences, and
+    // the option panel is a complete picture of them.
+    let mut args: Vec<String> = vec!["--ignore-config".into()];
+    // Pointing at an empty file would be the same as not pointing at one, with an extra read.
+    if let Some(path) = config {
+        args.push("--config-locations".into());
+        args.push(path.display().to_string());
+    }
+    args.extend([
+        "--newline".to_string(),
+        "--no-colors".to_string(),
+        // Pins the child's output encoding: without it a zh-CN Windows writes cp936, and the
+        // progress JSON carries the (possibly non-ASCII) filename.
+        "--encoding".to_string(),
+        "utf-8".to_string(),
+        "--progress-template".to_string(),
+        "download:PROGRESS %(progress)j".to_string(),
+    ]);
+    if let Some(file) = cookie {
+        args.push("--cookies".into());
+        args.push(file.display().to_string());
+    }
+    args.push(url.to_string());
+    args
+}
+
 /// Returns immediately; progress arrives through `dl://progress` / `dl://log` / `dl://done`.
 #[tauri::command]
 pub fn start_download(
@@ -84,43 +118,14 @@ pub fn start_download(
     tasks: State<'_, Tasks>,
     task_id: String,
     url: String,
-    format: String,
-    out_dir: String,
-    audio_only: bool,
     use_cookies: bool,
 ) -> Result<(), String> {
     let exe = ytdlp::find_tool("yt-dlp").ok_or_else(|| "E_NO_YTDLP".to_string())?;
 
-    // Always ignored: a config the user maintains for their own `yt-dlp` runs must not leak into a
-    // download the GUI configured. What the GUI writes is then the only source of preferences, and
-    // the option panel is a complete picture of them.
+    let config = config::config_location(&app);
+    let cookie = cookies::cookie_file_for(&url, use_cookies);
     let mut cmd = Command::new(exe);
-    cmd.arg("--ignore-config");
-    // Pointing at an empty file would be the same as not pointing at one, with an extra read.
-    if let Some(path) = config::config_location(&app) {
-        cmd.arg("--config-locations").arg(path);
-    }
-    cmd.args([
-        "--newline",
-        "--no-colors",
-        // Pins the child's output encoding: without it a zh-CN Windows writes cp936, and the
-        // progress JSON carries the (possibly non-ASCII) filename.
-        "--encoding",
-        "utf-8",
-        "--progress-template",
-        "download:PROGRESS %(progress)j",
-        "-P",
-        out_dir.as_str(),
-        "-f",
-        format.as_str(),
-    ]);
-    if audio_only {
-        cmd.args(["-x", "--audio-format", "mp3"]);
-    }
-    if let Some(file) = cookies::cookie_file_for(&url, use_cookies) {
-        cmd.arg("--cookies").arg(file);
-    }
-    cmd.arg(url.as_str());
+    cmd.args(download_args(config.as_deref(), &url, cookie.as_deref()));
     cmd.stdout(Stdio::piped()).stderr(Stdio::piped());
     ytdlp::hide_window(&mut cmd);
 

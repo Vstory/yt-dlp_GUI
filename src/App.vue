@@ -1,11 +1,9 @@
 <script setup lang="ts">
 import { computed, onMounted, ref, watch } from 'vue'
 import { useI18n } from 'vue-i18n'
-import { downloadDir } from '@tauri-apps/api/path'
 import ToolStatusBar from './components/ToolStatusBar.vue'
 import UrlBar from './components/UrlBar.vue'
 import MediaCard from './components/MediaCard.vue'
-import FormatPicker from './components/FormatPicker.vue'
 import DownloadBar from './components/DownloadBar.vue'
 import TaskList from './components/TaskList.vue'
 import LogPanel from './components/LogPanel.vue'
@@ -17,7 +15,6 @@ import { useProbe } from './composables/useProbe'
 import { useDownload } from './composables/useDownload'
 import { hostOf, useCookies } from './composables/useCookies'
 import { useConfig } from './composables/useConfig'
-import { resolveChoice } from './lib/formats'
 
 const { t, te, locale } = useI18n()
 const { status, checking, refresh } = useTools()
@@ -36,8 +33,6 @@ const {
 } = useConfig()
 
 const url = ref('')
-const selected = ref('best')
-const outDir = ref(localStorage.getItem('outDir') ?? '')
 // Off by default: a cookie file is only worth sending when the site actually asks for it.
 const cookiesEnabled = ref(localStorage.getItem('useCookies') === '1')
 const cookiePanel = ref(false)
@@ -52,16 +47,12 @@ function flashHint(text: string) {
   hintTimer = setTimeout(() => (hint.value = ''), 4000)
 }
 
-onMounted(async () => {
+onMounted(() => {
   refresh()
   refreshCookies()
   refreshConfig()
-  if (!outDir.value) {
-    outDir.value = await downloadDir().catch(() => '')
-  }
 })
 
-watch(outDir, (value) => localStorage.setItem('outDir', value))
 watch(cookiesEnabled, (value) => localStorage.setItem('useCookies', value ? '1' : '0'))
 
 const toolMissing = computed(() => !!status.value && !status.value.ytdlp.found)
@@ -88,7 +79,6 @@ function toggleLocale() {
 
 async function fetchInfo() {
   await probe(url.value, cookiesEnabled.value)
-  if (media.value) selected.value = 'best'
 }
 
 /** Paste fills the box and probes in one go — that is the whole point of the button. */
@@ -100,13 +90,9 @@ function onPasted(pasted: string) {
 async function startDownload() {
   if (!media.value) return
   startError.value = null
-  const { formatArg, audioOnly } = resolveChoice(selected.value, media.value.formats)
   try {
     await start({
       url: url.value.trim(),
-      format: formatArg,
-      audioOnly,
-      outDir: outDir.value.trim(),
       title: media.value.title,
       useCookies: cookiesEnabled.value,
     })
@@ -170,8 +156,7 @@ async function startDownload() {
 
     <section v-if="media" class="card">
       <MediaCard :media="media" />
-      <FormatPicker v-model="selected" :formats="media.formats" />
-      <DownloadBar v-model:out-dir="outDir" :disabled="toolMissing" :busy="starting" @start="startDownload" />
+      <DownloadBar :disabled="toolMissing" :busy="starting" @start="startDownload" />
       <p v-if="startError" class="error">{{ startError }}</p>
     </section>
     <section v-else class="card empty">

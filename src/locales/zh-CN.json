@@ -26,15 +26,6 @@
     "empty": "粘贴链接并获取信息后选择格式。",
     "fetching": "获取中…"
   },
-  "format": {
-    "label": "格式",
-    "best": "最佳（视频 + 音频）",
-    "audioOnly": "仅音频（mp3）",
-    "specific": "指定格式",
-    "upTo": "最高 {h}p",
-    "audioTag": "音频",
-    "videoTag": "视频"
-  },
   "status": {
     "downloading": "下载中",
     "processing": "处理中",
@@ -68,8 +59,6 @@
     "start": "下载",
     "cancel": "取消",
     "openFolder": "打开文件夹",
-    "outputDir": "保存到",
-    "browse": "浏览",
     "idle": "空闲"
   },
   "cookies": {
