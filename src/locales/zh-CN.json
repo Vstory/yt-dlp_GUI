@@ -21,13 +21,17 @@
   "media": {
     "duration": "时长",
     "uploader": "作者",
-    "empty": "粘贴链接并获取信息后选择格式。"
+    "empty": "粘贴链接并获取信息后选择格式。",
+    "fetching": "获取中…"
   },
   "format": {
     "label": "格式",
     "best": "最佳（视频 + 音频）",
     "audioOnly": "仅音频（mp3）",
-    "specific": "指定格式"
+    "specific": "指定格式",
+    "upTo": "最高 {h}p",
+    "audioTag": "音频",
+    "videoTag": "视频"
   },
   "download": {
     "start": "下载",
@@ -52,6 +56,7 @@
     "E_NO_YTDLP": "PATH 里没有找到 yt-dlp。",
     "E_PROBE_FAILED": "读取视频信息失败。",
     "E_SPAWN_FAILED": "无法启动 yt-dlp。",
-    "E_CANCELLED": "下载已取消。"
+    "E_CANCELLED": "下载已取消。",
+    "unknown": "出现未知错误。"
   }
 }
