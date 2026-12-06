@@ -18,6 +18,8 @@ const notice = ref('')
 const busy = ref(false)
 /** Domain we filled in ourselves; user typing clears it so we stop overwriting. */
 const autoDomain = ref('')
+/** Domain of the file being edited; empty while composing a new one. */
+const editing = ref('')
 const domains = ref<string[]>([])
 const format = ref<'' | 'json' | 'netscape' | 'header'>('')
 let inspectTimer: ReturnType<typeof setTimeout> | undefined
@@ -33,6 +35,7 @@ watch(
     notice.value = ''
     autoDomain.value = ''
     domains.value = []
+    editing.value = ''
   },
 )
 
@@ -110,6 +113,7 @@ async function submit() {
     const result = await save(domain.value, raw.value)
     notice.value = t('cookies.saved', { n: result.count, name: `${result.domain}_cookies.txt` })
     raw.value = ''
+    editing.value = ''
   } catch (err) {
     error.value = reason(err)
   } finally {
@@ -118,6 +122,7 @@ async function submit() {
 }
 
 async function edit(target: string) {
+  editing.value = target
   domain.value = target
   notice.value = ''
   error.value = ''
@@ -126,6 +131,17 @@ async function edit(target: string) {
   } catch (err) {
     error.value = reason(err)
   }
+}
+
+/** Drops the loaded content and returns to composing a new file. */
+function cancelEdit() {
+  editing.value = ''
+  domain.value = props.domainHint
+  raw.value = ''
+  error.value = ''
+  notice.value = ''
+  autoDomain.value = ''
+  domains.value = []
 }
 
 async function drop(target: string) {
@@ -153,7 +169,7 @@ async function drop(target: string) {
       </p>
 
       <ul v-if="files.length" class="list">
-        <li v-for="file in files" :key="file.domain">
+        <li v-for="file in files" :key="file.domain" :class="{ editing: file.domain === editing }">
           <div class="name">
             <b>{{ file.domain }}_cookies.txt</b>
             <span class="muted">{{ t('cookies.count', { n: file.count }) }}</span>
@@ -196,9 +212,17 @@ async function drop(target: string) {
         <p v-if="detected" class="muted">{{ t('cookies.detected', { fmt: detected }) }}</p>
         <p v-if="error" class="error">{{ error }}</p>
         <p v-if="notice" class="ok">{{ notice }}</p>
-        <button class="primary" :disabled="busy || !domain.trim() || !raw.trim()" @click="submit">
-          {{ t('cookies.save') }}
-        </button>
+        <div class="submit">
+          <button
+            v-if="editing"
+            class="ghost"
+            type="button"
+            @click="cancelEdit"
+          >{{ t('cookies.cancelEdit') }}</button>
+          <button class="primary" :disabled="busy || !domain.trim() || !raw.trim()" @click="submit">
+            {{ t('cookies.save') }}
+          </button>
+        </div>
       </div>
     </section>
   </div>
@@ -229,6 +253,7 @@ h2 { margin: 0; font-size: 15px; font-weight: 600; }
   display: flex; align-items: center; justify-content: space-between; gap: 10px;
   background: var(--bg); border: 1px solid var(--line); border-radius: 8px; padding: 8px 10px;
 }
+.list li.editing { border-color: var(--accent); }
 .name { display: flex; align-items: baseline; gap: 10px; min-width: 0; }
 .name b { font-weight: 500; font-size: 13px; }
 .actions { display: flex; gap: 6px; }
@@ -249,8 +274,9 @@ button { font: inherit; cursor: pointer; }
 .ghost:hover { border-color: var(--accent); }
 .ghost.small { padding: 2px 8px; }
 .ghost.danger:hover { border-color: var(--bad); color: var(--bad); }
+.submit { display: flex; gap: 8px; align-self: flex-end; align-items: center; }
 .primary {
-  align-self: flex-end; background: var(--accent); color: var(--on-accent); border: 0;
+  background: var(--accent); color: var(--on-accent); border: 0;
   border-radius: 8px; padding: 8px 18px; font-weight: 500;
 }
 .primary:disabled { opacity: .5; cursor: default; }

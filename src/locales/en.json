@@ -92,7 +92,8 @@
     "saved": "Saved {name} ({n} entries)",
     "confirmDelete": "Delete {name}? This cannot be undone.",
     "readFail": "Could not read the clipboard.",
-    "autoFilled": "detected"
+    "autoFilled": "detected",
+    "cancelEdit": "Cancel edit"
   },
   "config": {
     "title": "yt-dlp config",
