@@ -108,8 +108,10 @@
       "user": "用户",
       "system": "系统"
     },
-    "toUtf8": "转为 UTF-8",
-  "toUtf8Hint": "改写为 UTF-8 并在首行加入 # coding: utf-8 —— 缺这行时 yt-dlp 会按系统 GBK 读，中文会报错；原文件保留为 <文件名>.gbk.bak",
-  "exe": "yt-dlp：{path}"
+    "exe": "yt-dlp：{path}",
+    "converted": "已转 UTF-8",
+    "retry": "重试",
+    "retryHint": "自动转换失败（只读、被占用或无权限），点此重试。缺 # coding: utf-8 首行时 yt-dlp 会按系统 GBK 读，中文会报错；原文件保留为 <文件名>.bak",
+    "problem": "无法写入：{err}"
   }
 }

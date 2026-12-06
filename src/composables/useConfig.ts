@@ -8,8 +8,10 @@ export interface ConfigFile {
   entries: string[]
   /** Best effort: ASCII / UTF-8 / GBK / UTF-16LE… */
   encoding: string
-  /** False for ASCII/UTF-8 files — nothing to convert. */
-  convertible: boolean
+  /** Rewritten to UTF-8 while reading; the original bytes are in `<path>.bak`. */
+  converted: boolean
+  /** A rewrite was needed but failed — yt-dlp will still misread the file. */
+  problem: string | null
 }
 
 const files = ref<ConfigFile[]>([])
@@ -38,7 +40,7 @@ export function useConfig() {
     }
   }
 
-  /** Rewrites the file as UTF-8 and reloads: the command returns the fresh listing itself. */
+  /** Retry hook for a file the automatic pass could not rewrite (read-only, locked, no permission). */
   async function convert(path: string) {
     loading.value = true
     try {
@@ -48,7 +50,7 @@ export function useConfig() {
       )
       exe.value = status.exe
       files.value = status.files
-      pushLog(`config: ${path} → UTF-8（原文件保留为 .gbk.bak）`)
+      pushLog(`config: ${path} → UTF-8`)
     } catch (err) {
       pushLog(`config: ${String(err)}`)
     } finally {

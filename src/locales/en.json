@@ -108,8 +108,10 @@
       "user": "user",
       "system": "system"
     },
-    "toUtf8": "Convert to UTF-8",
-  "toUtf8Hint": "Rewrite as UTF-8 with a leading # coding: utf-8 — without it yt-dlp reads the file in the system GBK codec and fails on non-ASCII; the original is kept as <name>.gbk.bak",
-  "exe": "yt-dlp: {path}"
+    "exe": "yt-dlp: {path}",
+    "converted": "converted",
+    "retry": "Retry",
+    "retryHint": "The automatic conversion failed (read-only, locked, or no permission); retry here. Without a leading # coding: utf-8 yt-dlp reads the file in the system GBK codec and fails on non-ASCII; the original is kept as <name>.bak",
+    "problem": "Cannot write: {err}"
   }
 }

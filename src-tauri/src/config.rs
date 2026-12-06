@@ -17,17 +17,18 @@ use encoding_rs::Encoding;
 use crate::ytdlp;
 
 #[derive(Debug, Serialize)]
-#[serde(rename_all = "camelCase")]
 pub struct ConfigFile {
     /// `portable` | `home` | `user` | `system`
     pub label: String,
     pub path: String,
     /// Options only: comments, blank lines and the `--` prefix noise are dropped.
     pub entries: Vec<String>,
-    /// Best effort: `ASCII`, `UTF-8`, `GBK`, `UTF-16LE`… See `decode` for how much to trust `GBK`.
+    /// Best effort: `ASCII`, `UTF-8`, `GBK`, `UTF-16LE`… See `inspect` for how much to trust `GBK`.
     pub encoding: String,
-    /// False for ASCII/UTF-8 files — there is nothing to convert.
-    pub convertible: bool,
+    /// Rewritten to UTF-8 by this load; the original bytes are in `<path>.bak`.
+    pub converted: bool,
+    /// A rewrite was needed but failed, so yt-dlp will still misread the file.
+    pub problem: Option<String>,
 }
 
 #[derive(Debug, Serialize)]
@@ -42,76 +43,93 @@ pub struct ConfigStatus {
 /// Enough to see what a file does without turning the card into a wall of text.
 const MAX_ENTRIES: usize = 60;
 
-/// yt-dlp's own order (`determine_file_encoding`): a BOM wins, then a `# coding:` line, then the
-/// system locale. Matching it exactly matters — a file we call UTF-8 while yt-dlp decodes it as GBK
-/// would be the very surprise this card exists to prevent.
+/// Why a file has to be rewritten before yt-dlp reads it the way we do.
+enum Fix {
+    /// Valid UTF-8 that nothing declares — a zh-CN Windows decodes it as cp936 and dies on the first
+    /// non-ASCII byte (yt-dlp#840). Only a first line has to be added.
+    Declaration,
+    /// Not UTF-8 at all, so the whole file is rewritten from the guessed codec's text.
+    Transcode,
+}
+
+/// What yt-dlp will make of these bytes, mirroring its `determine_file_encoding`: a BOM wins, then a
+/// `# coding:` line, then the system locale.
 ///
-/// Returns the text, an encoding label and whether the file is already UTF-8. Without a BOM or a
-/// declaration the label is a guess: GB18030 decodes a zh-CN Windows file correctly, but a Big5 or
-/// Shift_JIS file also "decodes" under it — as noise, with no error to notice. Nothing reliable
-/// separates those at config-file size, which is why converting is click-driven, not automatic.
-fn decode(bytes: &[u8]) -> (String, &'static str, bool) {
-    if let Some((encoding, bom_len)) = encoding_rs::Encoding::for_bom(bytes) {
+/// The last resort label is a guess: GB18030 decodes a zh-CN Windows file correctly, but a Big5 or
+/// Shift_JIS file also "decodes" under it — as noise, with no error to notice, and nothing reliable
+/// separates those at config-file size. It is rewritten anyway, because the alternative is worse: an
+/// undeclared UTF-8 config *crashes* yt-dlp on a Chinese Windows, and the original bytes stay next
+/// to it as `<path>.bak`.
+fn inspect(bytes: &[u8]) -> (String, &'static str, Option<Fix>) {
+    // A BOM beats every declaration and yt-dlp skips those bytes, so the file already behaves.
+    if let Some((encoding, bom_len)) = Encoding::for_bom(bytes) {
         let (text, ..) = encoding.decode(&bytes[bom_len..]);
-        let utf8 = encoding == encoding_rs::UTF_8;
-        return (text.into_owned(), encoding.name(), utf8);
+        return (text.into_owned(), encoding.name(), None);
     }
     if let Some(encoding) = declared_encoding(bytes) {
         let (text, ..) = encoding.decode(bytes);
-        let utf8 = encoding == encoding_rs::UTF_8;
-        return (text.into_owned(), encoding.name(), utf8);
+        if encoding == encoding_rs::UTF_8 {
+            return (text.into_owned(), "UTF-8", None);
+        }
+        // Declared as something else: rewrite so that the declaration and the bytes agree on UTF-8.
+        return (text.into_owned(), encoding.name(), Some(Fix::Transcode));
     }
     match std::str::from_utf8(bytes) {
-        Ok(text) => {
-            let label = if bytes.is_ascii() { "ASCII" } else { "UTF-8" };
-            (text.to_owned(), label, true)
-        }
-        // GB18030 is a superset of GBK and never fails, so a mis-guessed locale can only mangle
-        // non-ASCII text — option lines are ASCII, which keeps the listing itself trustworthy.
+        // Option lines are ASCII, and ASCII reads the same under every legacy codec.
+        Ok(text) if bytes.is_ascii() => (text.to_owned(), "ASCII", None),
+        Ok(text) => (text.to_owned(), "UTF-8", Some(Fix::Declaration)),
         Err(_) => {
             let (text, ..) = encoding_rs::GB18030.decode(bytes);
-            (text.into_owned(), "GBK", false)
+            (text.into_owned(), "GBK", Some(Fix::Transcode))
         }
     }
 }
 
-fn read_text(path: &Path) -> Option<(String, &'static str, bool)> {
-    let bytes = fs::read(path).ok()?;
-    Some(decode(&bytes))
+/// The declared codec name, mirrored from yt-dlp's PREAMBLES:
+/// `^#(?:\s+-\*-)?\s*coding\s*:\s*(\S+)(?:\s+-\*-)?\s*$` applied with `re.match`, so only the first
+/// line can match, `#` must be column 0, and `-*-` wrapping is optional.
+///
+/// One shared parser keeps the two users in sync: reading the declaration and deciding whether a
+/// first line is one we may replace.
+fn declared_name(line: &str) -> Option<&str> {
+    let rest = line.strip_prefix('#')?.trim_start();
+    let rest = rest.strip_prefix("-*-").map_or(rest, str::trim_start);
+    let (key, value) = rest.split_once(':')?;
+    // `# Coding: utf-8` is not a declaration to yt-dlp, so it must not be one to us either.
+    if key.trim_end() != "coding" {
+        return None;
+    }
+    let name = value.trim();
+    let name = name.strip_suffix("-*-").map_or(name, str::trim_end);
+    // yt-dlp's `(\S+)\s*$` allows no trailing word: `# coding: utf-8 extra` is not a declaration.
+    if name.is_empty() || name.split_whitespace().count() > 1 {
+        return None;
+    }
+    Some(name)
 }
 
-/// A `# coding: NAME` line, mirrored from yt-dlp's `^(?m)#\s*coding\s*:\s*(\S+)\s*$` as used with
-/// `re.match`: only the first line can match, `#` must be column 0, and the keyword is lower-case.
 fn declared_encoding(bytes: &[u8]) -> Option<&'static Encoding> {
     // yt-dlp drops NULs before matching, so a UTF-16 file without a BOM still finds its declaration.
     let head: Vec<u8> = bytes.iter().copied().filter(|&byte| byte != 0).collect();
     let end = head.iter().position(|&byte| byte == b'\n').unwrap_or(head.len());
     let line = std::str::from_utf8(&head[..end]).ok()?;
-
-    let (key, value) = line.strip_prefix('#')?.trim_start().split_once(':')?;
-    // `# Coding: utf-8` is not a declaration to yt-dlp, so it must not be one to us either.
-    if key.trim_end() != "coding" {
-        return None;
-    }
-    // yt-dlp's `(\S+)\s*$` allows no trailing word: `# coding: utf-8 extra` is not a declaration.
-    let name = value.trim();
-    if name.is_empty() || name.split_whitespace().count() > 1 {
-        return None;
-    }
-    Encoding::for_label(name.as_bytes())
+    Encoding::for_label(declared_name(line)?.as_bytes())
 }
 
 fn is_coding_line(line: &str) -> bool {
-    line.strip_prefix('#')
-        .and_then(|rest| rest.trim_start().split_once(':'))
-        .is_some_and(|(key, _)| key.trim_end() == "coding")
+    declared_name(line).is_some()
 }
 
 /// A bare UTF-8 config is unreadable on a zh-CN Windows: yt-dlp falls back to cp936 and dies on the
 /// first non-ASCII byte. The declaration is what makes the output portable, and the existing one is
 /// replaced rather than duplicated because only the first line counts.
+///
+/// No BOM on top of it: yt-dlp's docs require nothing before the declaration "even spaces or BOM",
+/// and a BOM would outrank the very line we just wrote.
 fn with_coding_utf8(text: &str) -> String {
     let eol = if text.contains("\r\n") { "\r\n" } else { "\n" };
+    // A BOM would survive as text here and land on the declaration line.
+    let text = text.trim_start_matches('\u{feff}');
     let body = match text.split_once('\n') {
         Some((first, rest)) if is_coding_line(first) => rest,
         _ => text,
@@ -130,23 +148,64 @@ fn parse_entries(text: &str) -> Vec<String> {
 
 /// An unreadable file still belongs in the list: yt-dlp will load it, and hiding it is the very
 /// failure this module exists to prevent.
+///
+/// Reading is the moment a file is normalised, because that is the only moment we are guaranteed to
+/// look at it before a download runs.
 fn config_file(label: String, path: String) -> ConfigFile {
-    match read_text(Path::new(&path)) {
-        Some((text, encoding, convertible)) => ConfigFile {
+    let target = Path::new(&path);
+    let Ok(bytes) = fs::read(target) else {
+        return ConfigFile {
+            entries: Vec::new(),
+            encoding: "unknown".to_string(),
+            converted: false,
+            problem: None,
+            label,
+            path,
+        };
+    };
+
+    let (text, encoding, fix) = inspect(&bytes);
+    if fix.is_none() {
+        return ConfigFile {
             entries: parse_entries(&text),
             encoding: encoding.to_string(),
-            convertible,
+            converted: false,
+            problem: None,
+            label,
+            path,
+        };
+    }
+
+    let rewritten = with_coding_utf8(&text);
+    match write_keeping_original(target, rewritten.as_bytes()) {
+        Ok(()) => ConfigFile {
+            entries: parse_entries(&rewritten),
+            encoding: "UTF-8".to_string(),
+            converted: true,
+            problem: None,
             label,
             path,
         },
-        None => ConfigFile {
-            entries: Vec::new(),
-            encoding: "unknown".to_string(),
-            convertible: false,
+        // Reporting it beats hiding it: without the declaration yt-dlp reads the file as cp936.
+        Err(err) => ConfigFile {
+            entries: parse_entries(&text),
+            encoding: encoding.to_string(),
+            converted: false,
+            problem: Some(err),
             label,
             path,
         },
     }
+}
+
+/// The `.bak` is written once and never refreshed, so it stays the pre-conversion original even if
+/// the file is normalised again later.
+fn write_keeping_original(target: &Path, bytes: &[u8]) -> Result<(), String> {
+    let backup = PathBuf::from(format!("{}.bak", target.display()));
+    if !backup.exists() {
+        fs::copy(target, &backup).map_err(|err| format!("{}: {err}", backup.display()))?;
+    }
+    fs::write(target, bytes).map_err(|err| format!("{}: {err}", target.display()))
 }
 
 fn normalize_label(raw: &str) -> &'static str {
@@ -290,46 +349,25 @@ fn list_files(exe: Option<&Path>) -> Vec<ConfigFile> {
     files
 }
 
-/// Rewrite one listed config as UTF-8, keeping the original bytes in `<name>.gbk.bak`.
+/// Retry hook for a file the automatic pass could not rewrite — read-only, locked, no permission.
 ///
-/// Click-driven on purpose — see `decode`: the source encoding of a short file cannot be verified,
-/// so this must never run unattended. The path is checked against the current listing, which keeps
-/// the command from being steered at an arbitrary file.
+/// The path is checked against the current listing, which keeps the command from being pointed at
+/// an arbitrary file.
 #[tauri::command]
 pub fn ytdlp_config_to_utf8(path: String) -> Result<ConfigStatus, String> {
-    let exe = ytdlp::find_tool("yt-dlp");
-    let mut files = list_files(exe.as_deref());
-
-    let listed = files
-        .iter()
-        .find(|file| file.path == path)
-        .ok_or_else(|| format!("not a listed config file: {path}"))?;
-    if !listed.convertible {
-        return Err(format!("{path} is already UTF-8"));
+    let listed = ytdlp_config();
+    if !listed.files.iter().any(|file| file.path == path) {
+        return Err(format!("not a listed config file: {path}"));
     }
-    let label = listed.label.clone();
 
     let target = PathBuf::from(&path);
     let bytes = fs::read(&target).map_err(|err| format!("{path}: {err}"))?;
-    let (text, ..) = decode(&bytes);
-
-    let backup = PathBuf::from(format!("{path}.gbk.bak"));
-    if backup.exists() {
-        return Err(format!("{} already exists", backup.display()));
+    let (text, _, fix) = inspect(&bytes);
+    if fix.is_none() {
+        return Err(format!("{path} is already UTF-8"));
     }
-    fs::copy(&target, &backup).map_err(|err| format!("{}: {err}", backup.display()))?;
-    // `decode` dropped any BOM; the declaration line is what lets yt-dlp read it back as UTF-8.
-    fs::write(&target, with_coding_utf8(&text).as_bytes())
-        .map_err(|err| format!("{path}: {err}"))?;
-
-    if let Some(index) = files.iter().position(|file| file.path == path) {
-        files[index] = config_file(label, path.clone());
-    }
-
-    Ok(ConfigStatus {
-        files,
-        exe: exe.map(|path| path.display().to_string()),
-    })
+    write_keeping_original(&target, with_coding_utf8(&text).as_bytes())?;
+    Ok(ytdlp_config())
 }
 
 #[cfg(test)]
@@ -360,28 +398,63 @@ mod tests {
         assert_eq!(declared(b"--no-mtime\n# coding: utf-8\n"), None);
         // A label no decoder knows is not a declaration we can honour.
         assert_eq!(declared(b"# coding: no-such-codec\n"), None);
+        // The `-*-` form is a declaration to yt-dlp too, so a real one must not be left behind when
+        // the first line is replaced.
+        assert_eq!(declared(b"# -*- coding: cp932 -*-\n"), Some(encoding_rs::SHIFT_JIS));
+        assert_eq!(declared(b"# -*- coding: utf-8 -*-\n"), Some(encoding_rs::UTF_8));
     }
 
     #[test]
     fn bom_beats_declaration() {
-        let (text, encoding, convertible) = decode(b"\xEF\xBB\xBF# coding: gbk\n--no-mtime\n");
+        let (text, encoding, fix) = inspect(b"\xEF\xBB\xBF# coding: gbk\n--no-mtime\n");
         assert_eq!(encoding, "UTF-8");
-        assert!(!convertible);
+        assert!(fix.is_none());
         assert!(text.starts_with("# coding: gbk"));
     }
 
     #[test]
     fn declaration_beats_the_locale_guess() {
         let raw = gbk("# 中文注释\n--no-mtime\n");
-        assert_eq!(decode(&raw).1, "GBK");
-        assert!(decode(&raw).2);
+        assert_eq!(inspect(&raw).1, "GBK");
+        assert!(matches!(inspect(&raw).2, Some(Fix::Transcode)));
 
         let mut declared = b"# coding: utf-8\n".to_vec();
         declared.extend_from_slice(&raw);
-        let (text, encoding, convertible) = decode(&declared);
+        let (text, encoding, fix) = inspect(&declared);
         assert_eq!(encoding, "UTF-8");
-        assert!(!convertible);
+        assert!(fix.is_none());
         assert!(text.contains("中文注释"));
+    }
+
+    /// The case a click-driven flow used to miss: the bytes are already UTF-8, so nothing looked
+    /// wrong, yet yt-dlp decodes this file as cp936 and raises UnicodeDecodeError (yt-dlp#840).
+    #[test]
+    fn undeclared_utf8_gets_a_declaration() {
+        let (text, encoding, fix) = inspect("# 中文注释\n--no-mtime\n".as_bytes());
+        assert_eq!(encoding, "UTF-8");
+        assert!(matches!(fix, Some(Fix::Declaration)));
+        assert_eq!(
+            with_coding_utf8(&text),
+            "# coding: utf-8\n# 中文注释\n--no-mtime\n",
+        );
+    }
+
+    /// ASCII decodes identically under every legacy codec, so the file needs no first line at all.
+    #[test]
+    fn ascii_is_left_alone() {
+        let (_, encoding, fix) = inspect(b"--no-mtime\n-f bv*+ba\n");
+        assert_eq!(encoding, "ASCII");
+        assert!(fix.is_none());
+    }
+
+    #[test]
+    fn declared_non_utf8_is_transcoded() {
+        let mut raw = b"# coding: gbk\n".to_vec();
+        raw.extend_from_slice(&gbk("# 中文\n--no-mtime\n"));
+        let (text, encoding, fix) = inspect(&raw);
+        assert_eq!(encoding, "GBK");
+        assert!(matches!(fix, Some(Fix::Transcode)));
+        assert!(text.contains("中文"));
     }
 
     #[test]
@@ -392,5 +465,9 @@ mod tests {
             with_coding_utf8("-x\r\n-mm\r\n"),
             "# coding: utf-8\r\n-x\r\n-mm\r\n",
         );
+        // A leftover BOM must not end up in front of the declaration, which yt-dlp forbids.
+        assert_eq!(with_coding_utf8("\u{feff}-x\n"), "# coding: utf-8\n-x\n");
+        // The `-*-` form is replaced, not stacked under a new first line.
+        assert_eq!(with_coding_utf8("# -*- coding: gbk -*-\n-x\n"), "# coding: utf-8\n-x\n");
     }
 }

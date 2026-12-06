@@ -34,17 +34,19 @@ const open = ref(false)
         <div class="meta">
           <span class="tag">{{ t(`config.label.${file.label}`) }}</span>
           <code class="path" :title="file.path">{{ file.path }}</code>
-          <span class="enc" :class="{ odd: file.convertible }">{{ file.encoding }}</span>
+          <span class="enc" :class="{ odd: file.converted || file.problem }">{{ file.encoding }}</span>
+          <span v-if="file.converted" class="enc ok">{{ t('config.converted') }}</span>
           <button
-            v-if="file.convertible"
+            v-if="file.problem"
             class="ghost small"
             :disabled="loading"
-            :title="t('config.toUtf8Hint')"
+            :title="t('config.retryHint')"
             @click="emit('convert', file.path)"
           >
-            {{ t('config.toUtf8') }}
+            {{ t('config.retry') }}
           </button>
         </div>
+        <p v-if="file.problem" class="muted warn">{{ t('config.problem', { err: file.problem }) }}</p>
         <pre v-if="file.entries.length" class="entries">{{ file.entries.join('\n') }}</pre>
         <p v-else class="muted">{{ t('config.empty') }}</p>
       </article>
@@ -79,6 +81,8 @@ const open = ref(false)
   border-radius: 4px; padding: 0 5px; line-height: 1.5;
 }
 .enc.odd { color: var(--accent); border-color: var(--accent); }
+.enc.ok { color: var(--muted); border-style: dashed; }
+.muted.warn { color: var(--accent); }
 .entries {
   margin: 0; max-height: 130px; overflow: auto; background: var(--bg);
   border: 1px solid var(--line); border-radius: 6px; padding: 8px;
