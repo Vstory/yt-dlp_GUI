@@ -11,6 +11,8 @@ Windows desktop shell around yt-dlp. Dependencies (`yt-dlp`, `ffmpeg`, JS runtim
 - **Never parse yt-dlp's human-readable output.** Progress comes from `%(progress)j` JSON lines (`PROGRESS ` prefix), metadata from `-J`.
 - Spawn `yt-dlp` with `CREATE_NO_WINDOW` on Windows; one child process per task, tracked by `taskId`.
 - The task queue lives in the frontend. Rust keeps only the child handle (`Tasks` map) plus the two reader threads; stdout EOF is what settles a task and emits `dl://done`.
+- **The GUI owns its yt-dlp settings.** They live in `Data/yt-dlp.conf` beside the executable (falling back to the per-user config dir when that folder is not writable), are rewritten whole from the option panel, and every download passes `--ignore-config`. The user's own configs are read-only — never write, transcode or leave a `.bak` next to them.
+- The managed option list is `src/shared/ytdlpOptions.json`: `include_str!`-ed by Rust, imported by the frontend. Adding a row means editing the JSON, `src/lib/options.ts` and both locale files.
 - Keep the bundle small: no UI framework, no bundling of binaries. Installer budget is 8 MB.
 
 ## Workflow
