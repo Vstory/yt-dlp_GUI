@@ -24,6 +24,23 @@ Windows 10/11 x64. WebView2 Runtime is required (preinstalled on Win11; the inst
 
 Download the `.exe` from [Releases](../../releases). The build is not code-signed, so SmartScreen warns on first run.
 
+## Interface
+
+Four views behind a left sidebar. Switching keeps each view's state, so a download running under
+**Tasks** keeps reporting while you edit options under **Config**.
+
+| View | What it holds |
+|---|---|
+| **New download** | URL box, cookie toggle, the info card, then the download button |
+| **Tasks** | every task, filtered into All / Running / Finished / Failed with live counts; retry, cancel and open-folder per row |
+| **Config** | the option groups below, plus import and the resolved command preview |
+| **Log** | tails of `Logs/gui` and `Logs/yt-dlp` |
+
+The window carries no browser affordances: right-clicking shows no page menu outside text fields,
+and F5 / Ctrl+R / Ctrl+P / Ctrl+F / F12 do nothing. Ctrl+R matters most — it would reload the
+WebView, leave the running `yt-dlp` processes orphaned and make the queue report them as
+interrupted.
+
 ## Options
 
 There is no format picker and no save-to box on the download page; both live in **Options**. Each
@@ -86,9 +103,9 @@ All Rust compilation, `cargo check` and `cargo test` happen in CI (`.github/work
 | P0 | Skeleton, build, CI | done |
 | P1 | `tools_status` + `probe`, format picker | done |
 | P2 | `start_download`, progress events, task list, log panel | done |
-| P3 | open folder, error-code mapping, cancel edge cases | next |
-| P4 | full i18n, themes, window state | planned |
-| P5 | first release (NSIS) | planned |
+| P3 | open folder, error-code mapping, cancel edge cases | done |
+| P4 | full i18n, themes, window state | done |
+| P5 | first release (NSIS) | alpha series, in progress |
 
 P2 shipped in four batches:
 
