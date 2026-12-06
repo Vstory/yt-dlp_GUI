@@ -152,11 +152,13 @@ function toggle(group: Group) {
 .head { display: flex; align-items: center; justify-content: space-between; gap: 10px; }
 .title { display: flex; align-items: baseline; gap: 8px; min-width: 0; }
 h2 { margin: 0; font-size: 13px; font-weight: 600; }
+/* A section head, not a row label: the groups are the only navigation this panel has. */
 h3 {
-  margin: 0; font-size: 11px; font-weight: 600; text-transform: uppercase;
-  letter-spacing: .04em; color: var(--muted);
+  margin: 0; font-size: 12px; font-weight: 700; text-transform: uppercase;
+  letter-spacing: .05em; color: var(--text);
 }
 .group { display: flex; flex-direction: column; gap: 6px; }
+.group + .group { margin-top: 8px; padding-top: 12px; border-top: 1px solid var(--line); }
 .state { font-size: 11px; color: var(--muted); }
 .state.failed { color: var(--bad); }
 .conf {

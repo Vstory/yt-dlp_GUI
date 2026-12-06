@@ -56,9 +56,9 @@ export type ManagedKey =
 export type OptionValue = string | boolean
 export type YtdlpOptions = Partial<Record<ManagedKey, OptionValue>>
 
-export type Group = 'format' | 'output' | 'network' | 'extras'
+export type Group = 'format' | 'download' | 'subs' | 'meta' | 'network' | 'post' | 'extras'
 
-export const groups: Group[] = ['format', 'output', 'network', 'extras']
+export const groups: Group[] = ['format', 'download', 'subs', 'meta', 'network', 'post', 'extras']
 
 export type Control =
   | { type: 'switch' }
@@ -68,6 +68,11 @@ export type Control =
 
 export interface RowSpec {
   group: Group
+  /**
+   * The long name, for the nine keys that are single letters. yt-dlp accepts both, and its own
+   * `--help` leads with the long one; the panel does the same and keeps the key as a suffix.
+   */
+  alias?: string
   /** Suffix of the `config.opt.*` translation key. */
   label: string
   /** Absent on keys only the derive layer writes — they have no row of their own. */
@@ -105,8 +110,8 @@ export const derivedKeys: ManagedKey[] = [
 ]
 
 export const rows: Record<ManagedKey, RowSpec> = {
-  '-f': { group: 'format', label: 'formatExpr' },
-  '-x': { group: 'format', label: 'audioOnly' },
+  '-f': { group: 'format', alias: '--format', label: 'formatExpr' },
+  '-x': { group: 'format', alias: '--extract-audio', label: 'audioOnly' },
   '--audio-format': {
     group: 'format',
     label: 'audioFormat',
@@ -131,7 +136,7 @@ export const rows: Record<ManagedKey, RowSpec> = {
     control: { type: 'select', choices: ['mp4', 'mkv', 'webm'] },
   },
   '-S': {
-    group: 'format',
+    group: 'format', alias: '--format-sort',
     label: 'formatSort',
     control: { type: 'text', placeholder: 'res:1080,ext:mp4:m4a' },
     advanced: true,
@@ -149,75 +154,75 @@ export const rows: Record<ManagedKey, RowSpec> = {
     advanced: true,
   },
 
-  '-P': { group: 'output', label: 'paths', control: { type: 'text' } },
+  '-P': { group: 'download', alias: '--paths', label: 'paths', control: { type: 'text' } },
   '-o': {
-    group: 'output',
+    group: 'download', alias: '--output',
     label: 'output',
     control: { type: 'text', placeholder: '%(title)s [%(id)s].%(ext)s' },
   },
   '--write-thumbnail': {
-    group: 'output',
+    group: 'meta',
     label: 'writeThumbnail',
     control: { type: 'switch' },
   },
   '--embed-thumbnail': {
-    group: 'output',
+    group: 'meta',
     label: 'embedThumbnail',
     control: { type: 'switch' },
   },
-  '--embed-metadata': { group: 'output', label: 'embedMetadata', control: { type: 'switch' } },
-  '--no-mtime': { group: 'output', label: 'noMtime', control: { type: 'switch' } },
+  '--embed-metadata': { group: 'meta', label: 'embedMetadata', control: { type: 'switch' } },
+  '--no-mtime': { group: 'meta', label: 'noMtime', control: { type: 'switch' } },
   '--convert-thumbnails': {
-    group: 'output',
+    group: 'meta',
     label: 'convertThumbnails',
     control: { type: 'select', choices: ['jpg', 'png', 'webp'] },
     advanced: true,
   },
   '--write-info-json': {
-    group: 'output',
+    group: 'meta',
     label: 'writeInfoJson',
     control: { type: 'switch' },
     advanced: true,
   },
   '--write-subs': {
-    group: 'output',
+    group: 'subs',
     label: 'writeSubs',
     control: { type: 'switch' },
     advanced: true,
   },
   '--write-auto-subs': {
-    group: 'output',
+    group: 'subs',
     label: 'writeAutoSubs',
     control: { type: 'switch' },
     advanced: true,
   },
   '--sub-langs': {
-    group: 'output',
+    group: 'subs',
     label: 'subLangs',
     control: { type: 'text', placeholder: 'en,zh-Hans' },
     advanced: true,
   },
   '--convert-subs': {
-    group: 'output',
+    group: 'subs',
     label: 'convertSubs',
     control: { type: 'select', choices: ['srt', 'ass', 'vtt', 'lrc', 'best'] },
     advanced: true,
   },
   '--embed-subs': {
-    group: 'output',
+    group: 'subs',
     label: 'embedSubs',
     control: { type: 'switch' },
     advanced: true,
   },
-  '-k': { group: 'output', label: 'keepVideo', control: { type: 'switch' }, advanced: true },
+  '-k': { group: 'post', alias: '--keep-video', label: 'keepVideo', control: { type: 'switch' }, advanced: true },
   '--no-overwrites': {
-    group: 'output',
+    group: 'download',
     label: 'noOverwrites',
     control: { type: 'switch' },
     advanced: true,
   },
   '--download-archive': {
-    group: 'output',
+    group: 'download',
     label: 'downloadArchive',
     control: { type: 'text', placeholder: 'archive.txt' },
     advanced: true,
@@ -240,10 +245,10 @@ export const rows: Record<ManagedKey, RowSpec> = {
     control: { type: 'switch' },
     advanced: true,
   },
-  '-N': { group: 'network', label: 'concurrent', control: { type: 'number', placeholder: '4' } },
-  '-r': { group: 'network', label: 'limitRate', control: { type: 'text', placeholder: '5M' } },
+  '-N': { group: 'network', alias: '--concurrent-fragments', label: 'concurrent', control: { type: 'number', placeholder: '4' } },
+  '-r': { group: 'network', alias: '--limit-rate', label: 'limitRate', control: { type: 'text', placeholder: '5M' } },
   // `--retries` also takes "infinite", so a numeric input would reject a legal value.
-  '-R': { group: 'network', label: 'retries', control: { type: 'text', placeholder: '10' } },
+  '-R': { group: 'network', alias: '--retries', label: 'retries', control: { type: 'text', placeholder: '10' } },
   '--fragment-retries': {
     group: 'network',
     label: 'fragmentRetries',
@@ -272,15 +277,15 @@ export const rows: Record<ManagedKey, RowSpec> = {
   },
 
   '--remote-components': {
-    group: 'network',
+    group: 'extras',
     label: 'remoteComponents',
     control: { type: 'text', placeholder: 'ejs:github' },
     advanced: true,
   },
-  '--sponsorblock-remove': { group: 'extras', label: 'sponsorRemove' },
-  '--sponsorblock-mark': { group: 'extras', label: 'sponsorMark' },
+  '--sponsorblock-remove': { group: 'post', label: 'sponsorRemove' },
+  '--sponsorblock-mark': { group: 'post', label: 'sponsorMark' },
   '--embed-chapters': {
-    group: 'extras',
+    group: 'post',
     label: 'embedChapters',
     control: { type: 'switch' },
   },
@@ -309,7 +314,7 @@ export const rows: Record<ManagedKey, RowSpec> = {
     advanced: true,
   },
   '--continue': {
-    group: 'extras',
+    group: 'download',
     label: 'continueDownload',
     control: { type: 'switch' },
     advanced: true,
@@ -336,23 +341,27 @@ export const panel: Record<Group, PanelRow[]> = {
     m('--video-multistreams'),
     m('--audio-multistreams'),
   ],
-  output: [
+  download: [
     m('-P'),
     m('-o'),
-    m('--write-thumbnail'),
-    m('--embed-thumbnail'),
-    m('--embed-metadata'),
-    m('--no-mtime'),
-    m('--convert-thumbnails'),
-    m('--write-info-json'),
+    m('--no-overwrites'),
+    m('--download-archive'),
+    m('--continue'),
+  ],
+  subs: [
     m('--write-subs'),
     m('--write-auto-subs'),
     m('--sub-langs'),
     m('--convert-subs'),
     m('--embed-subs'),
-    m('-k'),
-    m('--no-overwrites'),
-    m('--download-archive'),
+  ],
+  meta: [
+    m('--write-thumbnail'),
+    m('--embed-thumbnail'),
+    m('--convert-thumbnails'),
+    m('--embed-metadata'),
+    m('--no-mtime'),
+    m('--write-info-json'),
   ],
   network: [
     m('--proxy'),
@@ -367,17 +376,19 @@ export const panel: Record<Group, PanelRow[]> = {
     m('--file-access-retries'),
     m('--throttled-rate'),
     m('--socket-timeout'),
-    m('--remote-components'),
   ],
-  extras: [
+  post: [
+    m('-k'),
     d('sponsor'),
     d('categories'),
     m('--embed-chapters'),
+  ],
+  extras: [
     m('--js-runtimes'),
+    m('--remote-components'),
     m('--ignore-errors'),
     m('--break-on-existing'),
     m('--break-per-input'),
-    m('--continue'),
   ],
 }
 

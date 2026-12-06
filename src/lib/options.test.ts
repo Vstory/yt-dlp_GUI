@@ -20,12 +20,16 @@ describe('manifest, row table and panel order', () => {
     expect(managedKeys).toEqual(declared)
   })
 
+  // The panel used to be a straight projection of the manifest, so the two orders could be compared.
+  // Groups reorder it on purpose — subtitles read better next to each other than split around the
+  // thumbnail flags — so what still has to hold is that no key is shown twice or dropped.
+
   it('show every key the derive layer does not own', () => {
     expect(shownKeys().sort()).toEqual(ownKeys().sort())
   })
 
-  it('show them in the same order, so the panel and the conf agree', () => {
-    expect(shownKeys()).toEqual(ownKeys())
+  it('show every key at most once', () => {
+    expect(new Set(shownKeys()).size).toBe(shownKeys().length)
   })
 
   it('never show a key the derive layer owns', () => {

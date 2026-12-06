@@ -116,10 +116,13 @@
       "failed": "未保存"
     },
     "group": {
-      "format": "格式",
-      "output": "输出",
+      "format": "格式与质量",
+      "download": "下载",
+      "subs": "字幕",
+      "meta": "封面与元数据",
       "network": "网络",
-      "extras": "附加"
+      "post": "后处理",
+      "extras": "高级"
     },
     "opt": {
       "formatExpr": "格式表达式",

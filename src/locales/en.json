@@ -116,10 +116,13 @@
       "failed": "Not saved"
     },
     "group": {
-      "format": "Format",
-      "output": "Output",
+      "format": "Format & quality",
+      "download": "Download",
+      "subs": "Subtitles",
+      "meta": "Thumbnails & metadata",
       "network": "Network",
-      "extras": "Extras"
+      "post": "Post-processing",
+      "extras": "Advanced"
     },
     "opt": {
       "formatExpr": "Format expression",

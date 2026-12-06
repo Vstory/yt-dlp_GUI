@@ -6,6 +6,14 @@ This project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0.htm
 
 **English** · [简体中文](CHANGELOG.zh-CN.md)
 
+## [0.1.0-alpha.13] - 2026-12-??
+
+### Changed
+- the nine single-letter options now lead with yt-dlp's long name and keep the short one as a suffix (`--paths  -P`); both were already in the manifest, only the display preferred the key
+- split the option panel into seven sections — format & quality, download, subtitles, thumbnails & metadata, network, post-processing, advanced — because the old "output" group had grown to 16 rows and mixed file naming with subtitles
+- section headings are now 12px bold with a divider between sections; at 11px muted they read like row labels rather than navigation
+- the panel-order test no longer asserts the panel matches the manifest order, which grouping changes by design; it now asserts no key is shown twice
+
 ## [0.1.0-alpha.12] - 2026-12-??
 
 ### Changed

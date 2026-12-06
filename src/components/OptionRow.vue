@@ -82,7 +82,7 @@ function onSelect(event: Event) {
    lines tall now (control + note) and centring pushed the flag away from its own value. */
 .row {
   display: grid;
-  grid-template-columns: 168px minmax(0, 1fr) 44px;
+  grid-template-columns: 196px minmax(0, 1fr) 44px;
   align-items: start;
   gap: 2px 12px;
   padding: 4px 0;
@@ -118,6 +118,8 @@ function onSelect(event: Event) {
   padding-top: 6px;
   overflow: hidden; text-overflow: ellipsis; white-space: nowrap; user-select: text;
 }
+/* The long name leads, the single letter trails: the panel should read like yt-dlp's own help. */
+.key .short { margin-left: 6px; font-size: 10px; color: var(--muted); opacity: .75; }
 .switch {
   display: inline-flex; align-items: center; gap: 7px; cursor: pointer;
   align-self: flex-start; padding: 3px 0;
