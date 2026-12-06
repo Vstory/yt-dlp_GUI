@@ -23,6 +23,14 @@ const url = ref('')
 const selected = ref('best')
 const outDir = ref(localStorage.getItem('outDir') ?? '')
 const startError = ref<string | null>(null)
+const hint = ref('')
+let hintTimer: ReturnType<typeof setTimeout> | undefined
+
+function flashHint(text: string) {
+  hint.value = text
+  clearTimeout(hintTimer)
+  hintTimer = setTimeout(() => (hint.value = ''), 4000)
+}
 
 onMounted(async () => {
   refresh()
@@ -50,6 +58,12 @@ function toggleLocale() {
 async function fetchInfo() {
   await probe(url.value)
   if (media.value) selected.value = 'best'
+}
+
+/** Paste fills the box and probes in one go — that is the whole point of the button. */
+function onPasted(pasted: string) {
+  url.value = pasted
+  void fetchInfo()
 }
 
 async function startDownload() {
@@ -82,9 +96,17 @@ async function startDownload() {
 
     <ToolStatusBar :status="status" :checking="checking" @recheck="refresh" />
 
-    <UrlBar v-model="url" :loading="loading" :disabled="toolMissing" @probe="fetchInfo" />
+    <UrlBar
+      v-model="url"
+      :loading="loading"
+      :disabled="toolMissing"
+      @probe="fetchInfo"
+      @pasted="onPasted"
+      @paste-miss="flashHint(t('url.pasteMiss'))"
+    />
 
-    <p v-if="errorText" class="error">{{ errorText }}</p>
+    <p v-if="errorText" class="error">{{ errorText }} <span class="muted">{{ t('error.detailHint') }}</span></p>
+    <p v-if="hint" class="hint">{{ hint }}</p>
 
     <section v-if="media" class="card">
       <MediaCard :media="media" />
@@ -113,6 +135,7 @@ h1 { margin: 0; font-size: 18px; font-weight: 600; }
 .card.empty { align-items: center; justify-content: center; min-height: 160px; }
 .muted { color: var(--muted); margin: 0; }
 .error { margin: 0; color: var(--bad); font-size: 13px; }
+.hint { margin: 0; color: var(--muted); font-size: 12px; }
 .ghost {
   background: transparent; color: var(--text); border: 1px solid var(--line);
   border-radius: 6px; padding: 4px 10px; cursor: pointer; font-size: 12px;

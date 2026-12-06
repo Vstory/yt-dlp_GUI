@@ -16,7 +16,9 @@
   "url": {
     "label": "视频地址",
     "placeholder": "https://…",
-    "probe": "获取信息"
+    "probe": "获取信息",
+    "paste": "粘贴",
+    "pasteMiss": "剪贴板里没有找到链接。"
   },
   "media": {
     "duration": "时长",
@@ -49,7 +51,8 @@
     "E_PROBE_FAILED": "读取视频信息失败。",
     "E_SPAWN_FAILED": "无法启动 yt-dlp。",
     "E_CANCELLED": "下载已取消。",
-    "unknown": "出现未知错误。"
+    "unknown": "出现未知错误。",
+    "detailHint": "详情见日志。"
   },
   "task": {
     "title": "下载任务"

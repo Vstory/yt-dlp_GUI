@@ -1,6 +1,7 @@
 import { ref } from 'vue'
 import { invoke } from '@tauri-apps/api/core'
 import { listen } from '@tauri-apps/api/event'
+import { logLines, pushLog } from './useLog'
 
 export type TaskStatus = 'downloading' | 'done' | 'failed' | 'cancelled'
 
@@ -33,10 +34,7 @@ interface DonePayload {
   outPath: string | null
 }
 
-const MAX_LOG_LINES = 800
-
 const tasks = ref<Task[]>([])
-const logLines = ref<string[]>([])
 let listening = false
 
 function find(id: string) {
@@ -58,12 +56,7 @@ async function subscribe() {
     task.totalBytes = payload.totalBytes
   })
 
-  await listen<{ taskId: string; line: string }>('dl://log', ({ payload }) => {
-    logLines.value.push(payload.line)
-    if (logLines.value.length > MAX_LOG_LINES) {
-      logLines.value.splice(0, logLines.value.length - MAX_LOG_LINES)
-    }
-  })
+  await listen<{ taskId: string; line: string }>('dl://log', ({ payload }) => pushLog(payload.line))
 
   await listen<DonePayload>('dl://done', ({ payload }) => {
     const task = find(payload.taskId)

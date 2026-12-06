@@ -1,7 +1,7 @@
 {
   "name": "yt-dlp-gui",
   "private": true,
-  "version": "0.1.0-alpha.2",
+  "version": "0.1.0-alpha.3",
   "type": "module",
   "scripts": {
     "dev": "vite",
@@ -12,6 +12,7 @@
   },
   "dependencies": {
     "@tauri-apps/api": "^2.12.4",
+    "@tauri-apps/plugin-clipboard-manager": "^2.5.0",
     "vue": "^3.5.35",
     "vue-i18n": "^11.4.5"
   },

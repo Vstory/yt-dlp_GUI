@@ -16,7 +16,9 @@
   "url": {
     "label": "Video URL",
     "placeholder": "https://…",
-    "probe": "Fetch info"
+    "probe": "Fetch info",
+    "paste": "Paste",
+    "pasteMiss": "No link found in the clipboard."
   },
   "media": {
     "duration": "Duration",
@@ -49,7 +51,8 @@
     "E_PROBE_FAILED": "Could not read video info.",
     "E_SPAWN_FAILED": "Could not start yt-dlp.",
     "E_CANCELLED": "Download cancelled.",
-    "unknown": "Something went wrong."
+    "unknown": "Something went wrong.",
+    "detailHint": "See the log for details."
   },
   "task": {
     "title": "Downloads"

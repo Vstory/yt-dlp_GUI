@@ -1,10 +1,32 @@
 <script setup lang="ts">
 import { useI18n } from 'vue-i18n'
+import { readText } from '@tauri-apps/plugin-clipboard-manager'
 
 defineProps<{ modelValue: string; loading: boolean; disabled: boolean }>()
-const emit = defineEmits<{ 'update:modelValue': [string]; probe: [] }>()
+const emit = defineEmits<{
+  'update:modelValue': [string]
+  probe: []
+  pasted: [string]
+  'paste-miss': []
+}>()
 
 const { t } = useI18n()
+
+/** Share text usually wraps the link in a title; take the first URL instead of the whole clipboard. */
+function extractUrl(text: string): string {
+  const hit = text.match(/https?:\/\/[^\s"'<>]+/i)
+  return hit ? hit[0].replace(/[),.;:\]]+$/, '') : ''
+}
+
+async function paste() {
+  try {
+    const url = extractUrl((await readText()) ?? '')
+    if (url) emit('pasted', url)
+    else emit('paste-miss')
+  } catch {
+    emit('paste-miss')
+  }
+}
 </script>
 
 <template>
@@ -18,6 +40,7 @@ const { t } = useI18n()
       @input="emit('update:modelValue', ($event.target as HTMLInputElement).value)"
       @keyup.enter="emit('probe')"
     />
+    <button class="paste" :disabled="loading" @click="paste">{{ t('url.paste') }}</button>
     <button :disabled="loading || disabled || !modelValue.trim()" @click="emit('probe')">
       {{ loading ? t('media.fetching') : t('url.probe') }}
     </button>
@@ -37,4 +60,8 @@ button {
   padding: 8px 16px; font: inherit; font-weight: 500; cursor: pointer;
 }
 button:disabled { opacity: .5; cursor: default; }
+.paste {
+  background: transparent; color: var(--text); border: 1px solid var(--line);
+}
+.paste:hover:not(:disabled) { border-color: var(--accent); }
 </style>

@@ -7,6 +7,15 @@ defineEmits<{ recheck: [] }>()
 
 const { t } = useI18n()
 
+/** `2.9.8` alone does not say which runtime answered; `v22.11.0` is not obvious either. */
+const RUNTIME_NAMES: Record<string, string> = { deno: 'Deno', node: 'Node.js' }
+
+function display(info: ToolInfo | null): string {
+  if (!info) return ''
+  const label = info.name ? RUNTIME_NAMES[info.name] : undefined
+  return label ? `${label} ${info.version ?? '?'}` : (info.version ?? '?')
+}
+
 const rows = [
   { key: 'ytdlp', label: 'tools.ytdlp', href: 'https://github.com/yt-dlp/yt-dlp#installation' },
   { key: 'ffmpeg', label: 'tools.ffmpeg', href: 'https://ffmpeg.org/download.html' },
@@ -25,7 +34,7 @@ function info(status: ToolsStatus | null, key: (typeof rows)[number]['key']): To
       <i class="dot" />
       <b>{{ t(row.label) }}</b>
       <template v-if="checking">{{ t('tools.checking') }}</template>
-      <template v-else-if="info(status, row.key)?.found">{{ info(status, row.key)?.version ?? '?' }}</template>
+      <template v-else-if="info(status, row.key)?.found">{{ display(info(status, row.key)) }}</template>
       <template v-else>
         <a :href="row.href" target="_blank" rel="noreferrer">{{ t('tools.missing') }}</a>
       </template>

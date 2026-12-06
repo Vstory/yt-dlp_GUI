@@ -1,5 +1,7 @@
 export interface ToolInfo {
   found: boolean
+  /** `deno` / `node` for the JS runtime slot, otherwise the tool's own name. */
+  name: string | null
   version: string | null
   path: string | null
 }
@@ -28,6 +30,8 @@ export interface MediaInfo {
   duration: number | null
   thumbnail: string | null
   formats: FormatInfo[]
+  /** Set when the backend had to retry with --ignore-config to get parseable JSON. */
+  ignoredConfig: boolean
 }
 
 /** What `-f` gets later (P2); kept here so the picker owns the mapping. */
