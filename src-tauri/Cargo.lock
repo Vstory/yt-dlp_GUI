@@ -4637,6 +4637,7 @@ dependencies = [
  "tauri-plugin-clipboard-manager",
  "tempfile",
  "time",
+ "windows-sys 0.61.2",
 ]
 
 [[package]]
