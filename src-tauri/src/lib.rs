@@ -47,6 +47,15 @@ pub fn run() {
                 ),
             }
             ytdlp::log_tools();
+            if let Some(migration) = cookies::migrate_legacy() {
+                log::info!(
+                    target: "cookie",
+                    "migrate from={} moved={} skipped={}",
+                    migration.from.display(),
+                    migration.moved,
+                    migration.skipped
+                );
+            }
             Ok(())
         })
         .invoke_handler(tauri::generate_handler![
