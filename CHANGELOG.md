@@ -6,7 +6,26 @@ This project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0.htm
 
 **English** · [简体中文](CHANGELOG.zh-CN.md)
 
-## [0.1.0-alpha.13] - 2026-12-??
+## [0.1.0-alpha.14] - 2026-12-07
+
+### Added
+- added a sidebar shell: brand with the running version, a New download action, four task buckets, and the options and logs entries; the theme, language and tool-status controls moved from the header down to the sidebar footer
+- added task buckets — All, In progress, Completed, Failed — whose counts always cover the whole list, so a number means "how much else is there" and does not shrink with the current filter
+- added three bulk actions: start all (retries anything unfinished), cancel all, and clear completed; each greys out when it has nothing to act on
+- added a task card with four lines — title and its actions, state pill with speed and remaining time, a progress bar, and percentage with transferred/total size — plus a state-coloured left edge
+- added retry: an unfinished task keeps its URL, so retrying reuses the row instead of appending a duplicate; a failed card names yt-dlp's exit code
+- added the version to the window, read from `tauri.conf.json` at runtime rather than from `package.json`, so the two cannot drift apart
+
+### Changed
+- new download is a page of its own instead of a section of one long scroll, and a started download jumps straight to the task list
+- `interrupted` now counts as in progress and `cancelled` as failed: the first means the app closed mid-download, the second means "not finished, retry gets you there"
+- pages are hidden with `v-show`, so log scroll position, folded option groups and the task list survive a page switch
+- the header no longer carries the theme select or the language button; below 720px the sidebar collapses to a 48px icon rail
+
+### Fixed
+- filled in the missing release date for alpha.13
+
+## [0.1.0-alpha.13] - 2026-12-06
 
 ### Changed
 - `Data/` and `Logs/` now always sit in the same directory. The conf fell back to roaming while the logs fell back to local, so with an unwritable install folder the two ended up in different AppData trees for no user-visible reason; both use the local app data directory now, and a conf left in roaming is adopted once
