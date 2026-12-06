@@ -135,7 +135,7 @@ pub struct WriteView {
 
 /// Resolved once: the answer cannot change while the window is open, and every write would
 /// otherwise re-probe the filesystem.
-fn layout(app: &tauri::AppHandle) -> Result<&'static paths::Layout, String> {
+pub(crate) fn layout(app: &tauri::AppHandle) -> Result<&'static paths::Layout, String> {
     static CACHE: OnceLock<paths::Layout> = OnceLock::new();
     if let Some(cached) = CACHE.get() {
         return Ok(cached);
@@ -145,8 +145,18 @@ fn layout(app: &tauri::AppHandle) -> Result<&'static paths::Layout, String> {
         .path()
         .app_config_dir()
         .map_err(|err| format!("E_CONFIG_UNWRITABLE|{err}"))?;
-    let resolved = paths::resolve(exe_dir.as_deref(), &fallback)?;
+    let local = app
+        .path()
+        .app_local_data_dir()
+        .map_err(|err| format!("E_CONFIG_UNWRITABLE|{err}"))?;
+    let resolved = paths::resolve(exe_dir.as_deref(), &fallback, &local)?;
     Ok(CACHE.get_or_init(|| resolved))
+}
+
+/// `None` when neither the install folder nor the per-user location took a probe file; the app
+/// then runs without file logging.
+pub fn logs_dir(app: &tauri::AppHandle) -> Option<PathBuf> {
+    layout(app).ok()?.logs_dir.clone()
 }
 
 fn write_atomic(path: &Path, bytes: &[u8]) -> Result<(), String> {

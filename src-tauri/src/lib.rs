@@ -1,7 +1,10 @@
 pub mod config;
 pub mod cookies;
+pub mod logging;
 pub mod tasks;
 pub mod ytdlp;
+
+use tauri::Manager;
 
 #[tauri::command]
 fn app_version() -> String {
@@ -12,6 +15,40 @@ pub fn run() {
     tauri::Builder::default()
         .plugin(tauri_plugin_clipboard_manager::init())
         .manage(tasks::Tasks::default())
+        .setup(|app| {
+            let handle = app.handle().clone();
+            let layout = config::layout(&handle).ok();
+            logging::init(layout.as_ref().and_then(|l| l.logs_dir.clone()));
+
+            log::info!(
+                target: "start",
+                "v{} {}-{}",
+                env!("CARGO_PKG_VERSION"),
+                std::env::consts::OS,
+                std::env::consts::ARCH
+            );
+            match layout.as_ref() {
+                Some(current) => log::info!(
+                    target: "paths",
+                    "logs={} data={} fell_back={}",
+                    current
+                        .logs_dir
+                        .as_ref()
+                        .map(|path| path.display().to_string())
+                        .unwrap_or_else(|| "none".to_string()),
+                    current.data_dir.display(),
+                    current.fell_back
+                ),
+                // A missing config directory is not fatal: the panel told the user already, and
+                // the download still works with whatever the command line carries.
+                None => log::warn!(
+                    target: "paths",
+                    "no config directory resolved; settings and logs are unavailable"
+                ),
+            }
+            ytdlp::log_tools();
+            Ok(())
+        })
         .invoke_handler(tauri::generate_handler![
             app_version,
             ytdlp::tools_status,

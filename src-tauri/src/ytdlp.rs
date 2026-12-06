@@ -102,6 +102,33 @@ pub fn collect_tools() -> ToolsStatus {
     ToolsStatus { ytdlp, ffmpeg, js_runtime }
 }
 
+/// Startup report: one line per tool, so a missing ffmpeg shows up in the log even when nobody
+/// looked at the status bar.
+pub fn log_tools() {
+    let status = collect_tools();
+    report_tool("yt-dlp", &status.ytdlp, true);
+    report_tool("ffmpeg", &status.ffmpeg, true);
+    report_tool("js runtime", &status.js_runtime, false);
+}
+
+fn report_tool(slot: &str, info: &ToolInfo, required: bool) {
+    if !info.found {
+        if required {
+            log::warn!(target: "tool", "{slot} not found on PATH");
+        } else {
+            log::info!(target: "tool", "{slot} not found on PATH (optional)");
+        }
+        return;
+    }
+    log::info!(
+        target: "tool",
+        "{} {} {}",
+        info.name.as_deref().unwrap_or(slot),
+        info.version.as_deref().unwrap_or("unknown"),
+        info.path.as_deref().unwrap_or("")
+    );
+}
+
 impl ToolInfo {
     fn missing() -> Self {
         Self { found: false, name: None, version: None, path: None }
