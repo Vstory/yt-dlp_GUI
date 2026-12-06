@@ -68,7 +68,21 @@ fn declared_encoding(bytes: &[u8]) -> Option<&'static Encoding> {
     let head: Vec<u8> = bytes.iter().copied().filter(|&byte| byte != 0).collect();
     let end = head.iter().position(|&byte| byte == b'\n').unwrap_or(head.len());
     let line = std::str::from_utf8(&head[..end]).ok()?;
-    Encoding::for_label(declared_name(line)?.as_bytes())
+    let name = declared_name(line)?;
+    Encoding::for_label(name.as_bytes()).or_else(|| python_only_label(name))
+}
+
+/// Labels Python's `codecs` accepts that the Encoding Standard dropped. yt-dlp looks a config's
+/// declaration up in Python, so a file saying `cp950` decodes as Big5 there but as GB18030 noise
+/// here — the difference only shows up on import, where getting it wrong means mojibake.
+fn python_only_label(name: &str) -> Option<&'static Encoding> {
+    match name.to_ascii_lowercase().as_str() {
+        "cp932" => Some(encoding_rs::SHIFT_JIS),
+        "cp936" => Some(encoding_rs::GBK),
+        "cp949" => Some(encoding_rs::EUC_KR),
+        "cp950" => Some(encoding_rs::BIG5),
+        _ => None,
+    }
 }
 
 /// A declared codec is a first line, and only the first line; a `# coding:` further down is a plain
@@ -110,6 +124,10 @@ mod tests {
         assert_eq!(declared_encoding(b"#  coding  :  utf-8  \n"), Some(encoding_rs::UTF_8));
         assert_eq!(declared_encoding(b"#coding : gbk\r\n"), Some(encoding_rs::GBK));
         assert_eq!(declared_encoding(b"# coding: cp950\n"), Some(encoding_rs::BIG5));
+        // Python-only spellings: WHATWG lists `ms932`/`gbk`/`big5` but not these.
+        assert_eq!(declared_encoding(b"# coding: cp932\n"), Some(encoding_rs::SHIFT_JIS));
+        assert_eq!(declared_encoding(b"# coding: cp936\n"), Some(encoding_rs::GBK));
+        assert_eq!(declared_encoding(b"# coding: cp949\n"), Some(encoding_rs::EUC_KR));
         // `(\S+)` takes no trailing word, so this is not a declaration.
         assert_eq!(declared_encoding(b"# coding: utf-8 extra\n"), None);
         // Case-sensitive, and `#` must be the first byte on the first line.
@@ -138,8 +156,10 @@ mod tests {
         assert_eq!(inspect(&raw).1, "GBK");
         assert!(matches!(inspect(&raw).2, Some(Fix::Transcode)));
 
+        // Undeclared GBK bytes are read as a guess; a declaration saying UTF-8 has to win over that
+        // guess, and these bytes really are UTF-8.
         let mut declared = b"# coding: utf-8\n".to_vec();
-        declared.extend_from_slice(&raw);
+        declared.extend_from_slice("# 中文注释\n--no-mtime\n".as_bytes());
         let (text, encoding, fix) = inspect(&declared);
         assert_eq!(encoding, "UTF-8");
         assert!(fix.is_none());
