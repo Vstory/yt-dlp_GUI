@@ -51,6 +51,7 @@ const { t } = useI18n()
 .stat { font-size: 12px; color: var(--muted); }
 .stat.done { color: var(--ok); }
 .stat.failed { color: var(--bad); }
+.stat.interrupted { color: var(--muted); }
 .track { height: 4px; border-radius: 2px; background: var(--line); overflow: hidden; }
 .fill { height: 100%; background: var(--accent); transition: width .2s linear; }
 .fill.done { background: var(--ok); }

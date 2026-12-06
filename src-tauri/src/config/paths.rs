@@ -28,6 +28,38 @@ pub struct Layout {
     /// directory. The UI has to name the real location, or `Data/` next to the exe looks like it
     /// should exist and never does.
     pub fell_back: bool,
+    /// Why the install folder lost. "Not writable" alone is unactionable — a user looking at a
+    /// folder they can write to has no way to argue with it unless the message names the path that
+    /// was probed and the step that failed.
+    pub fallback_reason: Option<ProbeFailure>,
+}
+
+/// The step that rejected the probe. Enum rather than a sentence: the backend carries no words.
+#[derive(Debug, Clone, Copy, PartialEq, Eq)]
+pub enum Stage {
+    /// `executable_dir()` itself came back `None` — nothing was ever probed.
+    UnknownExeDir,
+    CreateDir,
+    WriteProbe,
+}
+
+impl Stage {
+    /// Stable identifier the frontend maps to a translated sentence.
+    pub fn code(self) -> &'static str {
+        match self {
+            Stage::UnknownExeDir => "unknown-exe-dir",
+            Stage::CreateDir => "create-dir",
+            Stage::WriteProbe => "write-probe",
+        }
+    }
+}
+
+#[derive(Debug, Clone, PartialEq, Eq)]
+pub struct ProbeFailure {
+    pub path: PathBuf,
+    pub stage: Stage,
+    /// `raw_os_error()`; `None` when the failure did not come from the OS.
+    pub os_error: Option<i32>,
 }
 
 pub fn resolve(
@@ -36,17 +68,31 @@ pub fn resolve(
     logs_fallback_root: &Path,
 ) -> Result<Layout, String> {
     let logs_dir = usable_logs_dir(exe_dir, logs_fallback_root);
+    let mut failure = None;
     if let Some(dir) = exe_dir {
         let data = dir.join(DATA_DIR);
-        if writable(&data) {
-            return Ok(Layout::new(data, logs_dir, false));
+        match writable(&data) {
+            Ok(()) => return Ok(Layout::new(data, logs_dir, false, None)),
+            Err((stage, os_error)) => {
+                failure = Some(ProbeFailure {
+                    path: data,
+                    stage,
+                    os_error,
+                })
+            }
         }
+    } else {
+        failure = Some(ProbeFailure {
+            path: PathBuf::new(),
+            stage: Stage::UnknownExeDir,
+            os_error: None,
+        });
     }
     let data = fallback_root.join(DATA_DIR);
-    if writable(&data) {
-        return Ok(Layout::new(data, logs_dir, true));
+    match writable(&data) {
+        Ok(()) => Ok(Layout::new(data, logs_dir, true, failure)),
+        Err(_) => Err(format!("E_CONFIG_UNWRITABLE|{}", data.display())),
     }
-    Err(format!("E_CONFIG_UNWRITABLE|{}", data.display()))
 }
 
 /// Install folder first, then the local app data directory. Both are probed with a real write: a
@@ -54,34 +100,42 @@ pub fn resolve(
 fn usable_logs_dir(exe_dir: Option<&Path>, fallback_root: &Path) -> Option<PathBuf> {
     if let Some(dir) = exe_dir {
         let logs = dir.join(LOGS_DIR);
-        if writable(&logs) {
+        if writable(&logs).is_ok() {
             return Some(logs);
         }
     }
     let logs = fallback_root.join(LOGS_DIR);
-    writable(&logs).then_some(logs)
+    writable(&logs).is_ok().then_some(logs)
 }
 
-fn writable(dir: &Path) -> bool {
-    if fs::create_dir_all(dir).is_err() {
-        return false;
+/// Carries which step failed and the OS error with it: `false` alone cannot tell "the folder does
+/// not exist and cannot be created" apart from "it exists but this account may not write there".
+fn writable(dir: &Path) -> Result<(), (Stage, Option<i32>)> {
+    if let Err(err) = fs::create_dir_all(dir) {
+        return Err((Stage::CreateDir, err.raw_os_error()));
     }
     let probe = dir.join(PROBE_FILE);
-    if fs::write(&probe, b"").is_err() {
-        return false;
+    if let Err(err) = fs::write(&probe, b"") {
+        return Err((Stage::WriteProbe, err.raw_os_error()));
     }
     let _ = fs::remove_file(&probe);
-    true
+    Ok(())
 }
 
 impl Layout {
-    fn new(data_dir: PathBuf, logs_dir: Option<PathBuf>, fell_back: bool) -> Self {
+    fn new(
+        data_dir: PathBuf,
+        logs_dir: Option<PathBuf>,
+        fell_back: bool,
+        fallback_reason: Option<ProbeFailure>,
+    ) -> Self {
         let conf = data_dir.join(CONF_FILE);
         Self {
             data_dir,
             conf,
             logs_dir,
             fell_back,
+            fallback_reason,
         }
     }
 }
@@ -122,6 +176,49 @@ mod tests {
         assert_eq!(layout.conf, exe.join("Data").join("yt-dlp.conf"));
         assert_eq!(layout.logs_dir, Some(exe.join("Logs")));
         assert!(layout.data_dir.is_dir());
+    }
+
+    #[test]
+    fn a_blocked_probe_reports_the_step_and_the_path() {
+        let root = tmp();
+        let exe = blocked(root.path());
+        let fallback = root.path().join("user");
+        let local = root.path().join("local");
+
+        let layout = resolve(Some(&exe), &fallback, &local).unwrap();
+
+        let reason = layout.fallback_reason.expect("reason");
+        assert_eq!(reason.stage, Stage::CreateDir);
+        assert_eq!(reason.path, exe.join(DATA_DIR));
+        assert_eq!(reason.stage.code(), "create-dir");
+    }
+
+    #[test]
+    fn an_unknown_exe_dir_blames_the_lookup_not_a_folder() {
+        let root = tmp();
+        let layout = resolve(None, &root.path().join("user"), &root.path().join("local")).unwrap();
+
+        assert!(layout.fell_back);
+        let reason = layout.fallback_reason.expect("reason");
+        assert_eq!(reason.stage, Stage::UnknownExeDir);
+        assert!(reason.path.as_os_str().is_empty());
+    }
+
+    #[test]
+    fn a_writable_install_folder_reports_no_reason() {
+        let root = tmp();
+        let exe = root.path().join("app");
+        fs::create_dir_all(&exe).unwrap();
+
+        let layout = resolve(
+            Some(&exe),
+            &root.path().join("user"),
+            &root.path().join("local"),
+        )
+        .unwrap();
+
+        assert!(!layout.fell_back);
+        assert!(layout.fallback_reason.is_none());
     }
 
     #[test]

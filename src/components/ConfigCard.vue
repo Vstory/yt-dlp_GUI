@@ -23,6 +23,15 @@ const emit = defineEmits<{
 
 const { t } = useI18n()
 
+const probeText = computed(() => {
+  const reason = props.layout?.fallbackReason
+  if (!reason) return ''
+  const key =
+    reason.stage === 'create-dir' ? 'createDir' : reason.stage === 'write-probe' ? 'writeProbe' : 'unknownExeDir'
+  const base = t(`config.probe.${key}`, { path: reason.path })
+  return reason.osError ? base + t('config.probe.osError', { code: reason.osError }) : base
+})
+
 const stateText = computed(() => {
   if (!props.layout) return ''
   switch (props.state) {
@@ -92,7 +101,10 @@ function toggle(group: Group) {
     <p v-if="layout" class="conf" :title="layout.confPath">
       {{ t('config.conf') }}<code>{{ layout.confPath }}</code>
     </p>
-    <p v-if="layout?.fellBack" class="warn">{{ t('config.fellBack', { dir: layout.dataDir }) }}</p>
+    <p v-if="layout?.fellBack" class="warn">
+      {{ t('config.fellBack', { dir: layout.dataDir }) }}
+    </p>
+    <p v-if="probeText" class="probe">{{ probeText }}</p>
     <p v-if="errorCode" class="warn">{{ t(`error.${errorCode}`) }}</p>
 
     <div v-for="entry in grouped" :key="entry.group" class="group">
@@ -156,6 +168,7 @@ h3 {
   overflow: hidden; text-overflow: ellipsis; white-space: nowrap; user-select: text;
 }
 .warn { margin: 0; font-size: 12px; color: var(--accent); }
+.probe { margin: 2px 0 0; font-size: 11px; color: var(--muted); }
 .ghost {
   background: transparent; color: var(--text); border: 1px solid var(--line);
   border-radius: 6px; padding: 2px 8px; font-size: 12px; cursor: pointer;

@@ -31,7 +31,8 @@
     "processing": "Processing",
     "done": "Done",
     "failed": "Failed",
-    "cancelled": "Cancelled"
+    "cancelled": "Cancelled",
+    "interrupted": "Interrupted"
   },
   "log": {
     "title": "Log",
@@ -41,7 +42,8 @@
     "copyFail": "Copy failed",
     "debug": "Debug",
     "debugHint": "Write debug detail to the log files. Takes effect immediately.",
-    "folder": "Log files"
+    "folder": "Log files",
+    "downloads": "Downloads folder"
   },
   "error": {
     "E_NO_YTDLP": "yt-dlp was not found in PATH.",
@@ -98,6 +100,12 @@
     "title": "yt-dlp options",
     "conf": "Config",
     "fellBack": "The install folder is not writable — settings are written to {dir}",
+    "probe": {
+      "createDir": "creating {path} failed",
+      "writeProbe": "writing a test file into {path} failed",
+      "unknownExeDir": "the folder holding this executable could not be determined",
+      "osError": " (os error {code})"
+    },
     "set": "set",
     "default": "default",
     "notSet": "not set",

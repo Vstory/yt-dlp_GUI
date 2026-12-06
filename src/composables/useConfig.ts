@@ -12,6 +12,15 @@ export interface ConfigLayout {
   dataDir: string
   /** The install folder was not writable, so `dataDir` is somewhere under the user profile. */
   fellBack: boolean
+  /** Present only when `fellBack`: what was probed and which step said no. */
+  fallbackReason?: ProbeFailure
+}
+
+export interface ProbeFailure {
+  path: string
+  /** `unknown-exe-dir` | `create-dir` | `write-probe` — mapped to a sentence in the locale files. */
+  stage: string
+  osError?: number
 }
 
 interface WriteResult {

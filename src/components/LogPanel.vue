@@ -4,7 +4,7 @@ import { useI18n } from 'vue-i18n'
 import { writeText } from '@tauri-apps/plugin-clipboard-manager'
 
 const props = defineProps<{ lines: string[]; debug: boolean }>()
-const emit = defineEmits(['toggle-debug', 'open-logs'])
+const emit = defineEmits(['toggle-debug', 'open-logs', 'open-downloads'])
 
 const { t } = useI18n()
 const open = ref(false)
@@ -52,6 +52,7 @@ watch(
           <input type="checkbox" :checked="debug" @change="emit('toggle-debug')" />
           {{ t('log.debug') }}
         </label>
+        <button class="copy" @click="emit('open-downloads')">{{ t('log.downloads') }}</button>
         <button class="copy" @click="emit('open-logs')">{{ t('log.folder') }}</button>
         <button v-if="lines.length" class="copy" @click="copy">
           {{ failed ? t('log.copyFail') : copied ? t('log.copied') : t('log.copy') }}

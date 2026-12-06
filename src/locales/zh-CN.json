@@ -31,7 +31,8 @@
     "processing": "处理中",
     "done": "已完成",
     "failed": "失败",
-    "cancelled": "已取消"
+    "cancelled": "已取消",
+    "interrupted": "已中断"
   },
   "log": {
     "title": "日志",
@@ -41,7 +42,8 @@
     "copyFail": "复制失败",
     "debug": "调试",
     "debugHint": "把调试细节写入日志文件，立即生效。",
-    "folder": "日志目录"
+    "folder": "日志目录",
+    "downloads": "下载目录"
   },
   "error": {
     "E_NO_YTDLP": "PATH 里没有找到 yt-dlp。",
@@ -98,6 +100,12 @@
     "title": "yt-dlp 选项",
     "conf": "配置文件",
     "fellBack": "安装目录不可写，配置已存放在 {dir}",
+    "probe": {
+      "createDir": "创建 {path} 失败",
+      "writeProbe": "往 {path} 写测试文件失败",
+      "unknownExeDir": "无法确定程序所在目录",
+      "osError": "（系统错误 {code}）"
+    },
     "set": "已设置",
     "default": "默认",
     "notSet": "未设置",

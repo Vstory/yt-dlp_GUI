@@ -124,6 +124,20 @@ pub struct LayoutView {
     /// The executable's folder was not writable, so the conf lives in the per-user directory. The UI
     /// has to say so — otherwise `Data/` next to the exe looks like it should exist and never does.
     pub fell_back: bool,
+    /// Only set when the install folder lost the probe; names the path and the failing step so the
+    /// UI can show something the user can act on.
+    #[serde(skip_serializing_if = "Option::is_none")]
+    pub fallback_reason: Option<ProbeFailureView>,
+}
+
+#[derive(Debug, Serialize)]
+#[serde(rename_all = "camelCase")]
+pub struct ProbeFailureView {
+    pub path: String,
+    /// `paths::Stage::code()` — an identifier, translated on the frontend.
+    pub stage: &'static str,
+    #[serde(skip_serializing_if = "Option::is_none")]
+    pub os_error: Option<i32>,
 }
 
 #[derive(Debug, Serialize)]
@@ -216,6 +230,11 @@ pub fn config_paths(app: tauri::AppHandle) -> Result<LayoutView, String> {
         conf_path: current.conf.display().to_string(),
         data_dir: current.data_dir.display().to_string(),
         fell_back: current.fell_back,
+        fallback_reason: current.fallback_reason.as_ref().map(|failure| ProbeFailureView {
+            path: failure.path.display().to_string(),
+            stage: failure.stage.code(),
+            os_error: failure.os_error,
+        }),
     })
 }
 

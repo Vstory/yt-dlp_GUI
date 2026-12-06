@@ -1,9 +1,9 @@
-import { ref } from 'vue'
+import { ref, watch } from 'vue'
 import { invoke } from '@tauri-apps/api/core'
 import { listen } from '@tauri-apps/api/event'
 import { logLines, pushLog } from './useLog'
 
-export type TaskStatus = 'downloading' | 'done' | 'failed' | 'cancelled'
+export type TaskStatus = 'downloading' | 'done' | 'failed' | 'cancelled' | 'interrupted'
 
 export interface Task {
   id: string
@@ -34,7 +34,43 @@ interface DonePayload {
   outPath: string | null
 }
 
-const tasks = ref<Task[]>([])
+/** History survives a restart — the row's "open folder" button is worth nothing if the row itself
+ *  is gone the moment the window closes. `downloading` cannot survive (that child process died with
+ *  the previous session), so it comes back as `interrupted` instead of pretending to still run. */
+const STORAGE_KEY = 'ytdlpTasks'
+const HISTORY_LIMIT = 50
+
+function restore(): Task[] {
+  try {
+    const raw = localStorage.getItem(STORAGE_KEY)
+    if (!raw) return []
+    const parsed: unknown = JSON.parse(raw)
+    if (!Array.isArray(parsed)) return []
+    return (parsed as Task[]).slice(-HISTORY_LIMIT).map((task) =>
+      task.status === 'downloading'
+        ? { ...task, status: 'interrupted' as TaskStatus, speedBps: null, etaSec: null }
+        : task,
+    )
+  } catch {
+    return []
+  }
+}
+
+const tasks = ref<Task[]>(restore())
+
+/** Progress arrives several times a second; the debounce keeps localStorage off that path. */
+let persistTimer: number | undefined
+watch(
+  tasks,
+  () => {
+    window.clearTimeout(persistTimer)
+    persistTimer = window.setTimeout(() => {
+      localStorage.setItem(STORAGE_KEY, JSON.stringify(tasks.value.slice(-HISTORY_LIMIT)))
+    }, 500)
+  },
+  { deep: true },
+)
+
 let listening = false
 
 function find(id: string) {

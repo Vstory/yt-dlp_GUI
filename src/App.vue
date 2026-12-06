@@ -2,6 +2,7 @@
 import { computed, onMounted, ref, watch } from 'vue'
 import { useI18n } from 'vue-i18n'
 import { invoke } from '@tauri-apps/api/core'
+import { downloadDir } from '@tauri-apps/api/path'
 import ToolStatusBar from './components/ToolStatusBar.vue'
 import UrlBar from './components/UrlBar.vue'
 import MediaCard from './components/MediaCard.vue'
@@ -87,6 +88,15 @@ async function openOutFolder(path: string) {
   } catch {
     flashHint(localized('E_OPEN_DIR'))
   }
+}
+
+/** The saved-folder row's own value wins; without one, yt-dlp writes to the OS download folder. */
+async function openDownloadDir() {
+  const configured = ytdlpOptions.value['-P']
+  const last = [...tasks.value].reverse().find((task) => task.outPath)
+  const target =
+    (typeof configured === 'string' && configured.trim()) || last?.outPath || (await downloadDir())
+  await openOutFolder(target)
 }
 
 watch(cookiesEnabled, (value) => localStorage.setItem('useCookies', value ? '1' : '0'))
@@ -205,6 +215,7 @@ async function startDownload() {
       :debug="logDebug"
       @toggle-debug="toggleLogDebug"
       @open-logs="openLogs"
+      @open-downloads="openDownloadDir"
     />
 
     <CookiePanel :open="cookiePanel" :domain-hint="hostOf(url)" @close="cookiePanel = false" />
