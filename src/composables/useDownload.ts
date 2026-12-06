@@ -16,6 +16,12 @@ export interface Task {
   totalBytes: number | null
   outPath: string | null
   cancelled: boolean
+  /** Kept so a failed task can be retried without re-typing the link; absent on records written
+   *  by versions that did not store it. */
+  url?: string
+  useCookies?: boolean
+  /** Non-zero yt-dlp exit code, kept so a failed row can say more than "failed". */
+  exitCode?: number
 }
 
 interface ProgressPayload {
@@ -98,6 +104,7 @@ async function subscribe() {
     const task = find(payload.taskId)
     if (!task) return
     task.outPath = payload.outPath
+    task.exitCode = payload.code
     if (task.cancelled) {
       task.status = 'cancelled'
     } else if (payload.code === 0) {
@@ -128,6 +135,8 @@ export function useDownload() {
       totalBytes: null,
       outPath: null,
       cancelled: false,
+      url: opts.url,
+      useCookies: opts.useCookies,
     })
 
     starting.value = true
@@ -157,5 +166,33 @@ export function useDownload() {
     tasks.value = tasks.value.filter((t) => t.status === 'downloading')
   }
 
-  return { tasks, logLines, starting, start, cancel, clearFinished }
+  /** Retry reuses the row instead of appending a second one: the failure record is what the user
+   *  is trying to replace, not to keep next to its replacement. */
+  async function retry(task: Task) {
+    if (!task.url) throw new Error('E_TASK_NO_URL')
+    task.status = 'downloading'
+    task.percent = 0
+    task.speedBps = null
+    task.etaSec = null
+    task.downloadedBytes = null
+    task.totalBytes = null
+    task.outPath = null
+    task.cancelled = false
+    task.exitCode = undefined
+    await invoke('start_download', {
+      taskId: task.id,
+      url: task.url,
+      useCookies: task.useCookies ?? false,
+    })
+  }
+
+  function clearDone() {
+    tasks.value = tasks.value.filter((t) => t.status !== 'done')
+  }
+
+  function remove(id: string) {
+    tasks.value = tasks.value.filter((t) => t.id !== id)
+  }
+
+  return { tasks, logLines, starting, start, cancel, retry, clearFinished, clearDone, remove }
 }

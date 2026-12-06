@@ -60,7 +60,13 @@
   },
   "task": {
     "title": "Downloads",
-    "openFolder": "Open folder"
+    "openFolder": "Open folder",
+    "retry": "Retry",
+    "remove": "Delete",
+    "eta": "ETA {time}",
+    "reasonExit": "yt-dlp exited with code {code}",
+    "reasonInterrupted": "Interrupted when the app closed",
+    "startFailed": "Could not start: {reason}"
   },
   "download": {
     "start": "Download",
@@ -285,5 +291,29 @@
     "system": "Auto",
     "light": "Light",
     "dark": "Dark"
+  },
+  "nav": {
+    "new": "New download",
+    "tasks": "Tasks",
+    "all": "All",
+    "active": "In progress",
+    "done": "Completed",
+    "failed": "Failed",
+    "config": "Options",
+    "logs": "Logs",
+    "locale": "Language"
+  },
+  "tasks": {
+    "total": "{n} total",
+    "startAll": "Start all",
+    "cancelAll": "Cancel all",
+    "clearDone": "Clear completed",
+    "summary": "{n} downloading · {speed}/s",
+    "empty": {
+      "all": "No tasks yet",
+      "active": "Nothing downloading right now",
+      "done": "Nothing finished yet",
+      "failed": "No failures — good"
+    }
   }
 }

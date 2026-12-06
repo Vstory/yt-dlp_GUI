@@ -60,7 +60,13 @@
   },
   "task": {
     "title": "下载任务",
-    "openFolder": "打开文件夹"
+    "openFolder": "打开文件夹",
+    "retry": "重试",
+    "remove": "删除",
+    "eta": "剩余 {time}",
+    "reasonExit": "yt-dlp 退出码 {code}",
+    "reasonInterrupted": "上次退出应用时还没下完",
+    "startFailed": "无法开始：{reason}"
   },
   "download": {
     "start": "下载",
@@ -285,5 +291,29 @@
     "system": "跟随系统",
     "light": "浅色",
     "dark": "深色"
+  },
+  "nav": {
+    "new": "新建下载",
+    "tasks": "任务",
+    "all": "全部",
+    "active": "进行中",
+    "done": "已完成",
+    "failed": "失败",
+    "config": "配置",
+    "logs": "日志",
+    "locale": "语言"
+  },
+  "tasks": {
+    "total": "共 {n} 项",
+    "startAll": "开始全部",
+    "cancelAll": "取消全部",
+    "clearDone": "清空已完成",
+    "summary": "{n} 个进行中 · {speed}/s",
+    "empty": {
+      "all": "还没有任务",
+      "active": "当前没有正在下载的任务",
+      "done": "还没有完成的任务",
+      "failed": "没有失败的任务"
+    }
   }
 }
