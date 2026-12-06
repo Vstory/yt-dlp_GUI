@@ -1,0 +1,61 @@
+name: CodeQL
+
+# Replaces code scanning default setup, which fires once for the main push and again for the tag
+# push of the very same commit and has no workflow file — so nothing could cancel the duplicate.
+# Coverage is deliberately identical to what default setup analysed: actions,
+# javascript-typescript and rust, all in build-mode none.
+#
+# Trigger, concurrency and the language matrix are the whole reason this file exists; keep them in
+# sync with the repo's languages if the crate/UI layout changes.
+on:
+  push:
+    # Tags are excluded on purpose: a release tag always points at a commit main already scanned.
+    branches: [main]
+  pull_request:
+    branches: [main]
+  schedule:
+    - cron: '17 3 * * 1'
+
+permissions:
+  contents: read
+
+# Newer run on the same ref cancels the older one, so rapid pushes never queue up scans.
+# Grouped by ref so one pull request can never cancel another's analysis.
+concurrency:
+  group: codeql-${{ github.ref }}
+  cancel-in-progress: true
+
+jobs:
+  analyze:
+    name: Analyze (${{ matrix.language }})
+    runs-on: ubuntu-latest
+    timeout-minutes: 20
+    permissions:
+      security-events: write
+      actions: read
+      contents: read
+    strategy:
+      fail-fast: false
+      matrix:
+        include:
+          - language: actions
+            build-mode: none
+          - language: javascript-typescript
+            build-mode: none
+          # rust supports build-mode none only.
+          - language: rust
+            build-mode: none
+    steps:
+      - name: Checkout repository
+        uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+
+      - name: Initialize CodeQL
+        uses: github/codeql-action/init@915412ff23e8b7659517e607487dbeae018f2934 # v4
+        with:
+          languages: ${{ matrix.language }}
+          build-mode: ${{ matrix.build-mode }}
+
+      - name: Perform CodeQL Analysis
+        uses: github/codeql-action/analyze@915412ff23e8b7659517e607487dbeae018f2934 # v4
+        with:
+          category: '/language:${{ matrix.language }}'
