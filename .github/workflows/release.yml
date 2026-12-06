@@ -71,12 +71,31 @@ jobs:
           # A semver pre-release tag (v0.1.0-alpha.1) must not go out as a stable release.
           prerelease: ${{ steps.meta.outputs.prerelease }}
           releaseBody: |
-            Windows NSIS installer. Unsigned: SmartScreen will warn, choose "More info" then
-            "Run anyway".
+            Windows NSIS 安装包，未签名 —— SmartScreen 会拦，选「更多信息 → 仍要运行」。
 
-            Requires `yt-dlp`, `ffmpeg` and a JS runtime (`deno` or `node`) on PATH - nothing
-            is bundled.
+            需要 PATH 上有 `yt-dlp`、`ffmpeg` 和一个 JS 运行时（`deno` 或 `node`），本程序不捆绑其中任何一个。
 
-            This build covers: URL probe, format picker, download with live progress, task
-            list and log panel.
+            ### 本版新增
+            - **打开文件夹** —— 已完成的任务行上有按钮，打开文件落地的那个目录
+            - **深色配色** —— 跟随系统设置
+            - **剪贴板自动填充** —— 窗口重新获得焦点且地址栏为空时，把剪贴板里的链接填进去
+
+            0.1.0-alpha.9 及更早的能力都在：URL 探测、格式选择、带进度的下载、任务列表、日志面板。
+
+            完整变更见 [CHANGELOG.zh-CN.md](CHANGELOG.zh-CN.md)。
+
+            ---
+
+            Windows NSIS installer, unsigned — SmartScreen will warn: choose "More info" then "Run anyway".
+
+            Needs `yt-dlp`, `ffmpeg` and a JS runtime (`deno` or `node`) on PATH; none of them are bundled.
+
+            ### New in this build
+            - **Open folder** — finished tasks get a button that opens the directory the file landed in
+            - **Dark palette** — follows the operating system setting
+            - **Clipboard autofill** — when the window regains focus and the URL field is empty, the link from the clipboard is filled in
+
+            Everything from 0.1.0-alpha.9 is still here: URL probe, format picker, download with live progress, task list, log panel.
+
+            Full changes: [CHANGELOG.md](CHANGELOG.md).
           args: --bundles nsis
