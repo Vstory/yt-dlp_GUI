@@ -54,6 +54,9 @@
     "E_PROBE_FAILED": "读取视频信息失败。",
     "E_SPAWN_FAILED": "无法启动 yt-dlp。",
     "E_CANCELLED": "下载已取消。",
+    "E_CONFIG_BAD_VALUE": "该值无法写入配置文件（含换行或双引号）。",
+    "E_CONFIG_UNWRITABLE": "无法写入配置文件。",
+    "E_IMPORT_FAILED": "没有读到任何 yt-dlp 配置文件。",
     "unknown": "出现未知错误。",
     "detailHint": "详情见日志。"
   },
@@ -97,21 +100,45 @@
     "cancelEdit": "取消编辑"
   },
   "config": {
-    "title": "yt-dlp 配置",
-    "none": "未发现配置文件，yt-dlp 按默认行为运行",
-    "empty": "文件存在，但没有生效的选项",
-    "checking": "读取中…",
-    "recheck": "重新读取",
-    "label": {
-      "portable": "便携",
-      "home": "当前目录",
-      "user": "用户",
-      "system": "系统"
+    "title": "yt-dlp 选项",
+    "conf": "配置文件",
+    "fellBack": "安装目录不可写，配置已存放在 {dir}",
+    "set": "已设置",
+    "default": "默认",
+    "notSet": "未设置",
+    "state": {
+      "saving": "保存中…",
+      "saved": "已保存",
+      "failed": "未保存"
     },
-    "exe": "yt-dlp：{path}",
-    "converted": "已转 UTF-8",
-    "retry": "重试",
-    "retryHint": "自动转换失败（只读、被占用或无权限），点此重试。缺 # coding: utf-8 首行时 yt-dlp 会按系统 GBK 读，中文会报错；原文件保留为 <文件名>.bak",
-    "problem": "无法写入：{err}"
+    "group": {
+      "format": "格式",
+      "output": "输出",
+      "network": "网络",
+      "extras": "字幕与元数据"
+    },
+    "opt": {
+      "format": "格式选择",
+      "audioOnly": "仅音频",
+      "audioFormat": "音频格式",
+      "audioQuality": "音频质量",
+      "paths": "保存目录",
+      "output": "输出模板",
+      "noMtime": "保留文件原始时间",
+      "proxy": "代理",
+      "concurrent": "分片并发数",
+      "limitRate": "限速",
+      "writeSubs": "下载字幕",
+      "subLangs": "字幕语言",
+      "embedSubs": "内嵌字幕",
+      "embedThumbnail": "内嵌封面",
+      "embedMetadata": "内嵌元数据",
+      "writeThumbnail": "保存封面图"
+    },
+    "preset": {
+      "default": "自动",
+      "upTo1080": "≤1080p",
+      "upTo720": "≤720p"
+    }
   }
 }

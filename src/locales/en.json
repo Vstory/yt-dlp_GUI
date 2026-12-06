@@ -54,6 +54,9 @@
     "E_PROBE_FAILED": "Could not read video info.",
     "E_SPAWN_FAILED": "Could not start yt-dlp.",
     "E_CANCELLED": "Download cancelled.",
+    "E_CONFIG_BAD_VALUE": "That value cannot be written to the config file (line break or double quote).",
+    "E_CONFIG_UNWRITABLE": "The config file could not be written.",
+    "E_IMPORT_FAILED": "No yt-dlp config file could be read.",
     "unknown": "Something went wrong.",
     "detailHint": "See the log for details."
   },
@@ -97,21 +100,45 @@
     "cancelEdit": "Cancel edit"
   },
   "config": {
-    "title": "yt-dlp config",
-    "none": "No config file found — yt-dlp runs on its defaults",
-    "empty": "File exists but sets nothing",
-    "checking": "Reading…",
-    "recheck": "Reload",
-    "label": {
-      "portable": "portable",
-      "home": "cwd",
-      "user": "user",
-      "system": "system"
+    "title": "yt-dlp options",
+    "conf": "Config",
+    "fellBack": "The install folder is not writable — settings are written to {dir}",
+    "set": "set",
+    "default": "default",
+    "notSet": "not set",
+    "state": {
+      "saving": "Saving…",
+      "saved": "Saved",
+      "failed": "Not saved"
     },
-    "exe": "yt-dlp: {path}",
-    "converted": "converted",
-    "retry": "Retry",
-    "retryHint": "The automatic conversion failed (read-only, locked, or no permission); retry here. Without a leading # coding: utf-8 yt-dlp reads the file in the system GBK codec and fails on non-ASCII; the original is kept as <name>.bak",
-    "problem": "Cannot write: {err}"
+    "group": {
+      "format": "Format",
+      "output": "Output",
+      "network": "Network",
+      "extras": "Subtitles & metadata"
+    },
+    "opt": {
+      "format": "Format selection",
+      "audioOnly": "Audio only",
+      "audioFormat": "Audio format",
+      "audioQuality": "Audio quality",
+      "paths": "Save folder",
+      "output": "Output template",
+      "noMtime": "Keep the original file time",
+      "proxy": "Proxy",
+      "concurrent": "Concurrent fragments",
+      "limitRate": "Speed limit",
+      "writeSubs": "Download subtitles",
+      "subLangs": "Subtitle languages",
+      "embedSubs": "Embed subtitles",
+      "embedThumbnail": "Embed thumbnail",
+      "embedMetadata": "Embed metadata",
+      "writeThumbnail": "Write thumbnail file"
+    },
+    "preset": {
+      "default": "Auto",
+      "upTo1080": "≤1080p",
+      "upTo720": "≤720p"
+    }
   }
 }

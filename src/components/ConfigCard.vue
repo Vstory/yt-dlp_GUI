@@ -1,104 +1,85 @@
 <script setup lang="ts">
-import { ref } from 'vue'
+import { computed } from 'vue'
 import { useI18n } from 'vue-i18n'
-import type { ConfigFile } from '../composables/useConfig'
+import OptionRow from './OptionRow.vue'
+import { groups, rows, rowsOf } from '../lib/options'
+import type { ManagedKey, OptionValue, YtdlpOptions } from '../lib/options'
+import type { ConfigLayout, WriteState } from '../composables/useConfig'
 
-const props = defineProps<{ exe: string | null; files: ConfigFile[]; loading: boolean; loaded: boolean }>()
-const emit = defineEmits<{ recheck: []; convert: [path: string] }>()
+const props = defineProps<{
+  layout: ConfigLayout | null
+  options: YtdlpOptions
+  state: WriteState
+  errorCode: string | null
+}>()
+const emit = defineEmits<{ update: [key: ManagedKey, value: OptionValue | null] }>()
 
 const { t } = useI18n()
-const open = ref(false)
+
+const stateText = computed(() => {
+  if (!props.layout) return ''
+  switch (props.state) {
+    case 'pending':
+    case 'saving':
+      return t('config.state.saving')
+    case 'saved':
+      return t('config.state.saved')
+    case 'failed':
+      return t('config.state.failed')
+    default:
+      return ''
+  }
+})
 </script>
 
 <template>
   <section class="card">
-    <div class="head">
-      <button class="toggle" @click="open = !open">
-        <span>{{ open ? '▾' : '▸' }}</span>
-        {{ t('config.title') }}
-        <em v-if="files.length">({{ files.length }})</em>
-      </button>
-      <button class="ghost small" :disabled="loading" @click="emit('recheck')">
-        {{ loading ? t('config.checking') : t('config.recheck') }}
-      </button>
-    </div>
+    <header class="head">
+      <h2>{{ t('config.title') }}</h2>
+      <span v-if="stateText" class="state" :class="state">{{ stateText }}</span>
+    </header>
 
-    <p v-if="exe" class="exe" :title="exe">{{ t('config.exe', { path: exe }) }}</p>
-
-    <p v-if="!files.length" class="muted">
-      {{ loaded ? t('config.none') : t('config.checking') }}
+    <p v-if="layout" class="conf" :title="layout.confPath">
+      {{ t('config.conf') }}<code>{{ layout.confPath }}</code>
     </p>
+    <p v-if="layout?.fellBack" class="warn">{{ t('config.fellBack', { dir: layout.dataDir }) }}</p>
+    <p v-if="errorCode" class="warn">{{ t(`error.${errorCode}`) }}</p>
 
-    <template v-if="open">
-      <article v-for="file in files" :key="file.path" class="file">
-        <div class="meta">
-          <span class="tag">{{ t(`config.label.${file.label}`) }}</span>
-          <code class="path" :title="file.path">{{ file.path }}</code>
-          <span class="enc" :class="{ odd: file.converted || file.problem }">{{ file.encoding }}</span>
-          <span v-if="file.converted" class="enc ok">{{ t('config.converted') }}</span>
-          <button
-            v-if="file.problem"
-            class="ghost small"
-            :disabled="loading"
-            :title="t('config.retryHint')"
-            @click="emit('convert', file.path)"
-          >
-            {{ t('config.retry') }}
-          </button>
-        </div>
-        <p v-if="file.problem" class="muted warn">{{ t('config.problem', { err: file.problem }) }}</p>
-        <pre v-if="file.entries.length" class="entries">{{ file.entries.join('\n') }}</pre>
-        <p v-else class="muted">{{ t('config.empty') }}</p>
-      </article>
-    </template>
+    <div v-for="group in groups" :key="group" class="group">
+      <h3>{{ t(`config.group.${group}`) }}</h3>
+      <OptionRow
+        v-for="key in rowsOf(group)"
+        :key="key"
+        :option-key="key"
+        :spec="rows[key]"
+        :value="options[key]"
+        @update="(value) => emit('update', key, value)"
+      />
+    </div>
   </section>
 </template>
 
 <style scoped>
-.card { display: flex; flex-direction: column; gap: 8px; }
-.head { display: flex; align-items: center; justify-content: space-between; gap: 10px; }
-.toggle {
-  display: inline-flex; align-items: center; gap: 6px; background: transparent; border: 0;
-  color: var(--muted); font: inherit; font-size: 12px; cursor: pointer; padding: 0;
+.card {
+  background: var(--panel); border: 1px solid var(--line); border-radius: 10px;
+  padding: 14px 16px; display: flex; flex-direction: column; gap: 10px;
 }
-.toggle:hover { color: var(--text); }
-.toggle em { font-style: normal; opacity: .7; }
-.file {
-  background: var(--panel); border: 1px solid var(--line); border-radius: 8px;
-  padding: 8px 10px; display: flex; flex-direction: column; gap: 6px;
+.head { display: flex; align-items: baseline; justify-content: space-between; gap: 10px; }
+h2 { margin: 0; font-size: 13px; font-weight: 600; }
+h3 {
+  margin: 0; font-size: 11px; font-weight: 600; text-transform: uppercase;
+  letter-spacing: .04em; color: var(--muted);
 }
-.meta { display: flex; align-items: center; gap: 8px; min-width: 0; }
-.tag {
-  flex: none; font-size: 11px; color: var(--on-accent); background: var(--accent);
-  border-radius: 4px; padding: 1px 6px;
+.group { display: flex; flex-direction: column; gap: 6px; }
+.state { font-size: 11px; color: var(--muted); }
+.state.failed { color: var(--bad); }
+.conf {
+  margin: 0; font-size: 12px; color: var(--muted); display: flex; gap: 6px;
+  min-width: 0; overflow: hidden;
 }
-.path {
-  min-width: 0; overflow: hidden; text-overflow: ellipsis; white-space: nowrap;
-  font: 12px/1.4 ui-monospace, Consolas, monospace; color: var(--text); user-select: text;
+.conf code {
+  font: 12px/1.4 ui-monospace, Consolas, monospace; color: var(--text);
+  overflow: hidden; text-overflow: ellipsis; white-space: nowrap; user-select: text;
 }
-.enc {
-  flex: none; font-size: 11px; color: var(--muted); border: 1px solid var(--line);
-  border-radius: 4px; padding: 0 5px; line-height: 1.5;
-}
-.enc.odd { color: var(--accent); border-color: var(--accent); }
-.enc.ok { color: var(--muted); border-style: dashed; }
-.muted.warn { color: var(--accent); }
-.entries {
-  margin: 0; max-height: 130px; overflow: auto; background: var(--bg);
-  border: 1px solid var(--line); border-radius: 6px; padding: 8px;
-  font: 12px/1.5 ui-monospace, Consolas, monospace; white-space: pre-wrap;
-  word-break: break-all; user-select: text; color: var(--text);
-}
-.ghost {
-  background: transparent; color: var(--text); border: 1px solid var(--line);
-  border-radius: 6px; padding: 2px 8px; font-size: 12px; cursor: pointer;
-}
-.ghost:hover { border-color: var(--accent); }
-.ghost:disabled { opacity: .5; cursor: default; }
-.muted { margin: 0; color: var(--muted); font-size: 12px; }
-.exe {
-  margin: 0; color: var(--muted); font-size: 12px; min-width: 0;
-  overflow: hidden; text-overflow: ellipsis; white-space: nowrap;
-  font-family: ui-monospace, Consolas, monospace; user-select: text;
-}
+.warn { margin: 0; font-size: 12px; color: var(--accent); }
 </style>

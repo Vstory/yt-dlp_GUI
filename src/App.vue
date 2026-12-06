@@ -24,12 +24,12 @@ const { media, loading, errorCode, errorDetail, probe } = useProbe()
 const { tasks, logLines, starting, start, cancel } = useDownload()
 const { files: cookieFiles, refresh: refreshCookies, matchFor } = useCookies()
 const {
-  exe: configExe,
-  files: configFiles,
-  loading: configLoading,
-  loaded: configLoaded,
-  refresh: refreshConfig,
-  convert: convertConfig,
+  options: ytdlpOptions,
+  layout: configLayout,
+  state: configState,
+  errorCode: configError,
+  refreshPaths: refreshConfig,
+  setOption,
 } = useConfig()
 
 const url = ref('')
@@ -147,12 +147,11 @@ async function startDownload() {
     </div>
 
     <ConfigCard
-      :exe="configExe"
-      :files="configFiles"
-      :loading="configLoading"
-      :loaded="configLoaded"
-      @recheck="refreshConfig"
-      @convert="convertConfig"
+      :layout="configLayout"
+      :options="ytdlpOptions"
+      :state="configState"
+      :error-code="configError"
+      @update="setOption"
     />
 
     <p v-if="errorText" class="error">{{ errorText }} <span class="muted">{{ t('error.detailHint') }}</span></p>
