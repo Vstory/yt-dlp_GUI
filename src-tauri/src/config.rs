@@ -79,11 +79,26 @@ fn normalize_label(raw: &str) -> &'static str {
 /// yt-dlp names the files it loads when asked to be verbose:
 /// `[debug] Portable config "C:\…\yt-dlp.conf": ['-f', 'bv*']`.
 /// Anything we cannot parse simply yields nothing, and the caller falls back to the lookup order.
+///
+/// Nothing listens on port 1, so the probe fails in milliseconds — but only after yt-dlp has parsed
+/// its arguments, which is the one moment it reports every config file it loaded. `--version` looks
+/// cheaper, yet yt-dlp suppresses verbose on that path (`opts.verbose = False` on SystemExit), so it
+/// names no files at all. `--simulate` guarantees nothing is written should the URL ever answer,
+/// and the two arguments after it only bound how long a broken proxy in the user's config can stall us.
 fn reported(exe: &Path) -> Vec<(String, String)> {
+    const PROBE: &str = "http://127.0.0.1:1/";
+
     let mut cmd = Command::new(exe);
-    // --version alone would print the version and skip nothing else, but -v still lists the config
-    // files it read on the way there.
-    cmd.args(["--verbose", "--version"]);
+    cmd.args([
+        "--verbose",
+        "--simulate",
+        "--no-warnings",
+        "--socket-timeout",
+        "2",
+        "--retries",
+        "0",
+        PROBE,
+    ]);
     ytdlp::hide_window(&mut cmd);
     let Ok(out) = cmd.output() else {
         return Vec::new();
