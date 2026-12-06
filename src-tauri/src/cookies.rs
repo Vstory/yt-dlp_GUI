@@ -6,7 +6,6 @@ use serde::Serialize;
 use serde_json::Value;
 use std::fs;
 use std::path::{Path, PathBuf};
-use std::process::Command;
 
 use crate::ytdlp;
 
@@ -46,33 +45,95 @@ struct Row {
 
 // ---------------------------------------------------------------- location
 
-/// Primary location is beside yt-dlp so a portable install carries its cookies along. yt-dlp can sit
-/// in a read-only place (Program Files, a shim directory), hence the per-user fallback.
+/// Cookies live in `Data/Cookies`, beside the config the GUI owns.
+///
+/// They answer to the GUI rather than to yt-dlp: a `PATH` that points at a different yt-dlp must
+/// not take the user's logins with it, and the panel has to open even when yt-dlp is not installed
+/// at all — which the old `<yt-dlp dir>/Cookies` location made impossible.
 pub fn cookie_dir() -> Result<PathBuf, String> {
-    let primary = primary_dir()?;
-    if fs::create_dir_all(&primary).is_ok() {
-        return Ok(primary);
-    }
-    let fallback = fallback_dir()?;
-    fs::create_dir_all(&fallback).map_err(|e| format!("E_COOKIE_DIR|{e}"))?;
-    Ok(fallback)
+    let data = crate::config::data_dir()
+        .ok_or_else(|| "E_COOKIE_DIR|config directory unavailable".to_string())?;
+    let dir = data.join(DIR_NAME);
+    fs::create_dir_all(&dir).map_err(|e| format!("E_COOKIE_DIR|{e}"))?;
+    Ok(dir)
 }
 
-fn primary_dir() -> Result<PathBuf, String> {
-    let exe = ytdlp::find_tool("yt-dlp").ok_or_else(|| "E_NO_YTDLP".to_string())?;
-    // Through a shim/symlink the "install dir" is the target's, not the shim's.
+/// What a one-time move out of an older version's folder did, for the log.
+#[derive(Debug, PartialEq)]
+pub struct Migration {
+    pub from: PathBuf,
+    pub moved: usize,
+    pub skipped: usize,
+}
+
+/// Moves cookies an older version left at `<yt-dlp dir>/Cookies` into `Data/Cookies`, once.
+///
+/// Each file is copied, read back, compared, and only then removed from the old place: losing a
+/// cookie file means losing a login, so nothing is deleted on trust. No `.bak` either — the GUI
+/// does not scatter copies through the user's folders. A file that already exists at the
+/// destination is left alone and counted as skipped.
+pub fn migrate_legacy() -> Option<Migration> {
+    let exe = ytdlp::find_tool("yt-dlp")?;
+    // Through a shim/symlink the "install dir" is the target's, not the shim's — same rule the
+    // old location used, so this looks exactly where the old version wrote.
     let exe = fs::canonicalize(&exe).unwrap_or(exe);
-    let dir = exe.parent().ok_or_else(|| "E_COOKIE_DIR|yt-dlp has no parent directory".to_string())?;
-    Ok(dir.join(DIR_NAME))
-}
+    let legacy = exe.parent()?.join(DIR_NAME);
+    let target = cookie_dir().ok()?;
+    if !legacy.is_dir() || legacy == target {
+        return None;
+    }
 
-fn fallback_dir() -> Result<PathBuf, String> {
-    let base = std::env::var_os("APPDATA")
-        .map(PathBuf::from)
-        .or_else(|| std::env::var_os("XDG_CONFIG_HOME").map(PathBuf::from))
-        .or_else(|| std::env::var_os("HOME").map(|h| PathBuf::from(h).join(".config")))
-        .ok_or_else(|| "E_COOKIE_DIR|no writable config directory".to_string())?;
-    Ok(base.join("yt-dlp-gui").join(DIR_NAME))
+    let mut moved = 0;
+    let mut skipped = 0;
+    for entry in fs::read_dir(&legacy).ok()?.flatten() {
+        let name = entry.file_name();
+        let Some(name) = name.to_str() else {
+            skipped += 1;
+            continue;
+        };
+        if !name.ends_with(SUFFIX) {
+            skipped += 1;
+            continue;
+        }
+        let destination = target.join(name);
+        if destination.exists() {
+            skipped += 1;
+            continue;
+        }
+        let Ok(bytes) = fs::read(entry.path()) else {
+            skipped += 1;
+            continue;
+        };
+        if fs::write(&destination, &bytes).is_err() {
+            skipped += 1;
+            continue;
+        }
+        if fs::read(&destination).ok().as_deref() != Some(bytes.as_slice()) {
+            let _ = fs::remove_file(&destination);
+            skipped += 1;
+            continue;
+        }
+        if fs::remove_file(entry.path()).is_err() {
+            // The copy is good either way; leaving the original is the safe end of this.
+            skipped += 1;
+            continue;
+        }
+        moved += 1;
+    }
+
+    // Only when it is empty now: anything else in there was not ours to remove.
+    if fs::read_dir(&legacy)
+        .map(|mut entries| entries.next().is_none())
+        .unwrap_or(false)
+    {
+        let _ = fs::remove_dir(&legacy);
+    }
+
+    Some(Migration {
+        from: legacy,
+        moved,
+        skipped,
+    })
 }
 
 pub fn path_for(dir: &Path, domain: &str) -> PathBuf {
@@ -399,22 +460,7 @@ pub fn cookies_inspect(raw: String) -> Result<InspectResult, String> {
 
 #[tauri::command]
 pub fn open_cookies_dir() -> Result<(), String> {
-    let dir = cookie_dir()?;
-    let mut cmd = if cfg!(windows) {
-        let mut c = Command::new("explorer");
-        c.arg(dir.as_os_str());
-        c
-    } else if cfg!(target_os = "macos") {
-        let mut c = Command::new("open");
-        c.arg(dir.as_os_str());
-        c
-    } else {
-        let mut c = Command::new("xdg-open");
-        c.arg(dir.as_os_str());
-        c
-    };
-    ytdlp::hide_window(&mut cmd);
-    cmd.spawn().map(|_| ()).map_err(|e| format!("E_COOKIE_DIR|{e}"))
+    ytdlp::open_folder(&cookie_dir()?)
 }
 
 #[cfg(test)]

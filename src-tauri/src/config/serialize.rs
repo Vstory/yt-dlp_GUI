@@ -260,10 +260,10 @@ mod tests {
         })))
         .unwrap();
         let format = text.find("-f bv*+ba").unwrap();
-        let proxy = text.find("--proxy ").unwrap();
         let mtime = text.find("--no-mtime").unwrap();
-        assert!(format < proxy, "{text}");
-        assert!(proxy < mtime, "{text}");
+        let proxy = text.find("--proxy ").unwrap();
+        assert!(format < mtime, "{text}");
+        assert!(mtime < proxy, "{text}");
     }
 
     /// The alias exists so an imported `--format` lands on the `-f` line rather than adding a

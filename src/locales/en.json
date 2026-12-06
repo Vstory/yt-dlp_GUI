@@ -38,7 +38,10 @@
     "empty": "No output yet.",
     "copy": "Copy",
     "copied": "Copied",
-    "copyFail": "Copy failed"
+    "copyFail": "Copy failed",
+    "debug": "Debug",
+    "debugHint": "Write debug detail to the log files. Takes effect immediately.",
+    "folder": "Log files"
   },
   "error": {
     "E_NO_YTDLP": "yt-dlp was not found in PATH.",
@@ -50,7 +53,8 @@
     "E_CONFIG_UNREADABLE": "The config file could not be read.",
     "E_IMPORT_FAILED": "No yt-dlp config file could be read.",
     "unknown": "Something went wrong.",
-    "detailHint": "See the log for details."
+    "detailHint": "See the log for details.",
+    "noLogs": "No log folder is available on this machine."
   },
   "task": {
     "title": "Downloads"

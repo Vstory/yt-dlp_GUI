@@ -1,6 +1,7 @@
 <script setup lang="ts">
 import { computed, onMounted, ref, watch } from 'vue'
 import { useI18n } from 'vue-i18n'
+import { invoke } from '@tauri-apps/api/core'
 import ToolStatusBar from './components/ToolStatusBar.vue'
 import UrlBar from './components/UrlBar.vue'
 import MediaCard from './components/MediaCard.vue'
@@ -36,6 +37,8 @@ const url = ref('')
 // Off by default: a cookie file is only worth sending when the site actually asks for it.
 const cookiesEnabled = ref(localStorage.getItem('useCookies') === '1')
 const cookiePanel = ref(false)
+// The switch is a preference, so it survives a restart; the command itself takes effect at once.
+const logDebug = ref(localStorage.getItem('logDebug') === '1')
 const importOpen = ref(false)
 const startError = ref<string | null>(null)
 const hint = ref('')
@@ -51,7 +54,31 @@ onMounted(() => {
   refresh()
   refreshCookies()
   refreshConfig()
+  // The backend starts at Info; replay whatever the user left switched on.
+  void applyLogDebug(logDebug.value)
 })
+
+async function applyLogDebug(enabled: boolean) {
+  try {
+    await invoke('set_log_debug', { enabled })
+  } catch {
+    // Logging is a convenience; a failure to switch it must not surface as a download problem.
+  }
+}
+
+function toggleLogDebug() {
+  logDebug.value = !logDebug.value
+  localStorage.setItem('logDebug', logDebug.value ? '1' : '0')
+  void applyLogDebug(logDebug.value)
+}
+
+async function openLogs() {
+  try {
+    await invoke('open_logs_dir')
+  } catch {
+    flashHint(localized('noLogs'))
+  }
+}
 
 watch(cookiesEnabled, (value) => localStorage.setItem('useCookies', value ? '1' : '0'))
 
@@ -164,7 +191,12 @@ async function startDownload() {
     </section>
 
     <TaskList v-if="tasks.length" :tasks="tasks" @cancel="cancel" />
-    <LogPanel :lines="logLines" />
+    <LogPanel
+      :lines="logLines"
+      :debug="logDebug"
+      @toggle-debug="toggleLogDebug"
+      @open-logs="openLogs"
+    />
 
     <CookiePanel :open="cookiePanel" :domain-hint="hostOf(url)" @close="cookiePanel = false" />
     <ImportDialog :open="importOpen" @close="importOpen = false" />

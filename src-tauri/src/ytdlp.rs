@@ -102,6 +102,33 @@ pub fn collect_tools() -> ToolsStatus {
     ToolsStatus { ytdlp, ffmpeg, js_runtime }
 }
 
+/// Startup report: one line per tool, so a missing ffmpeg shows up in the log even when nobody
+/// looked at the status bar.
+pub fn log_tools() {
+    let status = collect_tools();
+    report_tool("yt-dlp", &status.ytdlp, true);
+    report_tool("ffmpeg", &status.ffmpeg, true);
+    report_tool("js runtime", &status.js_runtime, false);
+}
+
+fn report_tool(slot: &str, info: &ToolInfo, required: bool) {
+    if !info.found {
+        if required {
+            log::warn!(target: "tool", "{slot} not found on PATH");
+        } else {
+            log::info!(target: "tool", "{slot} not found on PATH (optional)");
+        }
+        return;
+    }
+    log::info!(
+        target: "tool",
+        "{} {} {}",
+        info.name.as_deref().unwrap_or(slot),
+        info.version.as_deref().unwrap_or("unknown"),
+        info.path.as_deref().unwrap_or("")
+    );
+}
+
 impl ToolInfo {
     fn missing() -> Self {
         Self { found: false, name: None, version: None, path: None }
@@ -258,6 +285,26 @@ fn tail(bytes: &[u8], lines: usize) -> String {
     let text = String::from_utf8_lossy(bytes);
     let all: Vec<&str> = text.lines().collect();
     all[all.len().saturating_sub(lines)..].join("\n")
+}
+
+/// Hands a folder to the platform's file manager. Only the spawn is checked: `explorer` reports a
+/// non-zero status even when it opened the window, so waiting on it would fail on success.
+pub fn open_folder(dir: &Path) -> Result<(), String> {
+    let mut cmd = if cfg!(windows) {
+        let mut c = Command::new("explorer");
+        c.arg(dir.as_os_str());
+        c
+    } else if cfg!(target_os = "macos") {
+        let mut c = Command::new("open");
+        c.arg(dir.as_os_str());
+        c
+    } else {
+        let mut c = Command::new("xdg-open");
+        c.arg(dir.as_os_str());
+        c
+    };
+    hide_window(&mut cmd);
+    cmd.spawn().map(|_| ()).map_err(|e| format!("E_OPEN_DIR|{e}"))
 }
 
 pub(crate) fn hide_window(cmd: &mut Command) {

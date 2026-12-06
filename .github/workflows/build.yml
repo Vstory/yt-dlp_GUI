@@ -1,11 +1,20 @@
 name: build
 
+# A documentation-only push or PR skips both jobs; only code needs building. Keep this ignore list
+# identical to the one in codeql.yml.
 on:
   push:
     branches: [main]
-    paths-ignore:
+    paths-ignore: &doc-only
       - '**.md'
+      - 'LICENSE'
+      - '.gitignore'
+      - '.gitattributes'
+      - '.gitleaksignore'
+      - '.editorconfig'
+      - '.github/dependabot.yml'
   pull_request:
+    paths-ignore: *doc-only
 
 concurrency:
   group: ${{ github.workflow }}-${{ github.ref }}
