@@ -7,12 +7,24 @@ name: CodeQL
 #
 # Trigger, concurrency and the language matrix are the whole reason this file exists; keep them in
 # sync with the repo's languages if the crate/UI layout changes.
+# A documentation-only push or PR is skipped too: three language jobs for a typo in a README is pure
+# noise. Keep this ignore list identical to the one in build.yml. Note that .github/workflows/ is
+# deliberately not ignored — "actions" is one of the analysed languages.
 on:
   push:
     # Tags are excluded on purpose: a release tag always points at a commit main already scanned.
     branches: [main]
+    paths-ignore: &doc-only
+      - '**.md'
+      - 'LICENSE'
+      - '.gitignore'
+      - '.gitattributes'
+      - '.gitleaksignore'
+      - '.editorconfig'
+      - '.github/dependabot.yml'
   pull_request:
     branches: [main]
+    paths-ignore: *doc-only
   schedule:
     - cron: '17 3 * * 1'
 

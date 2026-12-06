@@ -14,7 +14,8 @@ This project adheres to [Semantic Versioning](http://semver.org/).
 ### Changed
 - moved the cookie folder to `Data/Cookies`, with a one-time migration out of the old `<yt-dlp dir>/Cookies` that copies, reads back and compares before removing the old files
 - grew the option panel to 32 managed keys and removed the download page's format picker and save-folder box; the format now derives from `Content`, `Max height` and `Custom expression`
-- made downloads run against the GUI's own config only by always passing `--ignore-config`, so a config kept for the user's own `yt-dlp` runs cannot leak into a GUI download
+- made downloads run against the GUI's own config only by always passing `--ignore-config`
+- made CI skip documentation-only pushes and pull requests; CodeQL no longer spends three language jobs on a typo in a README, so a config kept for the user's own `yt-dlp` runs cannot leak into a GUI download
 
 ### Fixed
 - fixed config file decoding to honour BOM, UTF-8 and GB18030 instead of UTF-8 only, and added a missing `# coding: utf-8` line when the file is rewritten
