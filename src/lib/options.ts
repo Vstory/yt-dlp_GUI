@@ -42,6 +42,16 @@ export type ManagedKey =
   | '--sponsorblock-remove'
   | '--sponsorblock-mark'
   | '--embed-chapters'
+  | '--write-auto-subs'
+  | '--convert-subs'
+  | '--user-agent'
+  | '--force-ipv4'
+  | '--remote-components'
+  | '--js-runtimes'
+  | '--ignore-errors'
+  | '--break-on-existing'
+  | '--break-per-input'
+  | '--continue'
 
 export type OptionValue = string | boolean
 export type YtdlpOptions = Partial<Record<ManagedKey, OptionValue>>
@@ -175,10 +185,22 @@ export const rows: Record<ManagedKey, RowSpec> = {
     control: { type: 'switch' },
     advanced: true,
   },
+  '--write-auto-subs': {
+    group: 'output',
+    label: 'writeAutoSubs',
+    control: { type: 'switch' },
+    advanced: true,
+  },
   '--sub-langs': {
     group: 'output',
     label: 'subLangs',
     control: { type: 'text', placeholder: 'en,zh-Hans' },
+    advanced: true,
+  },
+  '--convert-subs': {
+    group: 'output',
+    label: 'convertSubs',
+    control: { type: 'select', choices: ['srt', 'ass', 'vtt', 'lrc', 'best'] },
     advanced: true,
   },
   '--embed-subs': {
@@ -205,6 +227,18 @@ export const rows: Record<ManagedKey, RowSpec> = {
     group: 'network',
     label: 'proxy',
     control: { type: 'text', placeholder: 'http://127.0.0.1:1080' },
+  },
+  '--user-agent': {
+    group: 'network',
+    label: 'userAgent',
+    control: { type: 'text', placeholder: 'Mozilla/5.0 …' },
+    advanced: true,
+  },
+  '--force-ipv4': {
+    group: 'network',
+    label: 'forceIpv4',
+    control: { type: 'switch' },
+    advanced: true,
   },
   '-N': { group: 'network', label: 'concurrent', control: { type: 'number', placeholder: '4' } },
   '-r': { group: 'network', label: 'limitRate', control: { type: 'text', placeholder: '5M' } },
@@ -237,12 +271,48 @@ export const rows: Record<ManagedKey, RowSpec> = {
     advanced: true,
   },
 
+  '--remote-components': {
+    group: 'network',
+    label: 'remoteComponents',
+    control: { type: 'text', placeholder: 'ejs:github' },
+    advanced: true,
+  },
   '--sponsorblock-remove': { group: 'extras', label: 'sponsorRemove' },
   '--sponsorblock-mark': { group: 'extras', label: 'sponsorMark' },
   '--embed-chapters': {
     group: 'extras',
     label: 'embedChapters',
     control: { type: 'switch' },
+  },
+  '--js-runtimes': {
+    group: 'extras',
+    label: 'jsRuntimes',
+    control: { type: 'text', placeholder: 'node' },
+    advanced: true,
+  },
+  '--ignore-errors': {
+    group: 'extras',
+    label: 'ignoreErrors',
+    control: { type: 'switch' },
+    advanced: true,
+  },
+  '--break-on-existing': {
+    group: 'extras',
+    label: 'breakOnExisting',
+    control: { type: 'switch' },
+    advanced: true,
+  },
+  '--break-per-input': {
+    group: 'extras',
+    label: 'breakPerInput',
+    control: { type: 'switch' },
+    advanced: true,
+  },
+  '--continue': {
+    group: 'extras',
+    label: 'continueDownload',
+    control: { type: 'switch' },
+    advanced: true,
   },
 }
 
@@ -276,7 +346,9 @@ export const panel: Record<Group, PanelRow[]> = {
     m('--convert-thumbnails'),
     m('--write-info-json'),
     m('--write-subs'),
+    m('--write-auto-subs'),
     m('--sub-langs'),
+    m('--convert-subs'),
     m('--embed-subs'),
     m('-k'),
     m('--no-overwrites'),
@@ -284,6 +356,8 @@ export const panel: Record<Group, PanelRow[]> = {
   ],
   network: [
     m('--proxy'),
+    m('--user-agent'),
+    m('--force-ipv4'),
     m('-N'),
     m('-r'),
     m('-R'),
@@ -293,8 +367,18 @@ export const panel: Record<Group, PanelRow[]> = {
     m('--file-access-retries'),
     m('--throttled-rate'),
     m('--socket-timeout'),
+    m('--remote-components'),
   ],
-  extras: [d('sponsor'), d('categories'), m('--embed-chapters')],
+  extras: [
+    d('sponsor'),
+    d('categories'),
+    m('--embed-chapters'),
+    m('--js-runtimes'),
+    m('--ignore-errors'),
+    m('--break-on-existing'),
+    m('--break-per-input'),
+    m('--continue'),
+  ],
 }
 
 /** Every key the conf may contain, in the order it is written. Also the import whitelist. */

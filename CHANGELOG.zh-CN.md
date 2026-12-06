@@ -17,6 +17,10 @@
 ### 变更
 - 为每一行选项加上一句话说明：光看参数名看不出大多数选项是做什么的
 - 将次要文字在面板底色上的对比度从 3.8:1 提到 5.8:1，参数名达到 AA 标准
+- 新增十个面板行：`--write-auto-subs`、`--convert-subs`、`--user-agent`、`--force-ipv4`、`--remote-components`、`--js-runtimes`、`--ignore-errors`、`--break-on-existing`、`--break-per-input`、`--continue`
+
+### 修复
+- 修复导入时丢掉「受管项的别名」的问题：`--min-sleep-interval`（`--sleep-interval` 的别名）与 `--sub-lang` / `--srt-langs`（`--sub-langs` 的别名）现在都能带过来
 
 ## [0.1.0-alpha.10] - 2026-12-06
 

@@ -158,7 +158,17 @@
       "socketTimeout": "Socket timeout (s)",
       "sponsorRemove": "SponsorBlock: cut out",
       "sponsorMark": "SponsorBlock: mark",
-      "embedChapters": "Embed chapters"
+      "embedChapters": "Embed chapters",
+      "writeAutoSubs": "Auto-generated subtitles",
+      "convertSubs": "Subtitle format",
+      "userAgent": "User agent",
+      "forceIpv4": "IPv4 only",
+      "remoteComponents": "Remote components",
+      "jsRuntimes": "JS runtime",
+      "ignoreErrors": "Ignore errors",
+      "breakOnExisting": "Stop at archived",
+      "breakPerInput": "Reset per input",
+      "continueDownload": "Resume partial files"
     },
     "hint": {
       "content": "What to keep from the media: video with audio, audio only, or video without sound.",
@@ -197,7 +207,17 @@
       "socketTimeout": "Drop a connection that has been silent for this many seconds.",
       "sponsor": "What to do with SponsorBlock segments: leave them, mark them as chapters, or cut them out.",
       "categories": "Which SponsorBlock categories the row above applies to.",
-      "embedChapters": "Write the chapter markers into the file."
+      "embedChapters": "Write the chapter markers into the file.",
+      "writeAutoSubs": "Also take the subtitles the platform generates, not only the uploaded ones.",
+      "convertSubs": "Convert the downloaded subtitles into another format. Needs ffmpeg on PATH.",
+      "userAgent": "Browser identity to send with every request. yt-dlp hides this flag from its own --help.",
+      "forceIpv4": "Resolve and connect over IPv4 only, for networks where IPv6 stalls.",
+      "remoteComponents": "What yt-dlp may fetch from the network, for example ejs:github. Some JS challenges need it.",
+      "jsRuntimes": "Which JavaScript runtime to use, for example node or deno. Empty lets yt-dlp pick one from PATH.",
+      "ignoreErrors": "Keep going after a failure instead of stopping the whole batch.",
+      "breakOnExisting": "Stop as soon as a video is already in the download archive.",
+      "breakPerInput": "Reset the counters above for each input link instead of carrying them over.",
+      "continueDownload": "Resume a half-finished file. This is yt-dlp's default; switch it off to always start clean."
     },
     "derived": {
       "note": "Combined by the GUI into yt-dlp options",

@@ -17,6 +17,10 @@ This project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0.htm
 ### Changed
 - added a one-sentence explanation under each option row; the flag name alone does not say what most of them do
 - darkened the secondary text colour on the panel from 3.8:1 to 5.8:1, so the flag names clear the AA contrast threshold
+- added ten panel rows: `--write-auto-subs`, `--convert-subs`, `--user-agent`, `--force-ipv4`, `--remote-components`, `--js-runtimes`, `--ignore-errors`, `--break-on-existing`, `--break-per-input`, `--continue`
+
+### Fixed
+- fixed the import dropping options that are merely aliases of managed ones: `--min-sleep-interval` (alias of `--sleep-interval`) and `--sub-lang` / `--srt-langs` (aliases of `--sub-langs`) now come across
 
 ## [0.1.0-alpha.10] - 2026-12-06
 

@@ -158,7 +158,17 @@
       "socketTimeout": "套接字超时（秒）",
       "sponsorRemove": "SponsorBlock：剪掉",
       "sponsorMark": "SponsorBlock：记为章节",
-      "embedChapters": "内嵌章节"
+      "embedChapters": "内嵌章节",
+      "writeAutoSubs": "自动生成字幕",
+      "convertSubs": "字幕格式",
+      "userAgent": "User agent",
+      "forceIpv4": "只用 IPv4",
+      "remoteComponents": "远程组件",
+      "jsRuntimes": "JS 运行时",
+      "ignoreErrors": "忽略错误",
+      "breakOnExisting": "遇到已归档就停",
+      "breakPerInput": "每个链接重置计数",
+      "continueDownload": "续传未完成文件"
     },
     "hint": {
       "content": "只留哪种内容：音视频都要、只要音频，或只要画面。",
@@ -197,7 +207,17 @@
       "socketTimeout": "连接静默这么多秒就断开重连。",
       "sponsor": "SponsorBlock 片段怎么处理：不动、标成章节，或直接剪掉。",
       "categories": "上一行要处理哪几类 SponsorBlock 片段。",
-      "embedChapters": "把章节标记写进文件。"
+      "embedChapters": "把章节标记写进文件。",
+      "writeAutoSubs": "除了上传的字幕，把平台自动生成的字幕也一起下。",
+      "convertSubs": "把下到的字幕转成别的格式，需要 PATH 上有 ffmpeg。",
+      "userAgent": "每个请求使用的浏览器标识。yt-dlp 把它从自己的 --help 里藏了起来。",
+      "forceIpv4": "只用 IPv4 解析和连接，用在 IPv6 会卡住的网络。",
+      "remoteComponents": "允许 yt-dlp 从网上取什么组件，例如 ejs:github；部分 JS 挑战需要它。",
+      "jsRuntimes": "用哪个 JS 运行时，例如 node 或 deno。留空由 yt-dlp 自己在 PATH 上找一个。",
+      "ignoreErrors": "出错继续，不因为一条失败整批停下。",
+      "breakOnExisting": "碰到下载档案里已有的视频就停下。",
+      "breakPerInput": "每个输入链接各自重新计数，不沿用上一个的。",
+      "continueDownload": "接着下了一半的文件继续。这是 yt-dlp 的默认行为；关掉则每次从头开始。"
     },
     "derived": {
       "note": "由 GUI 合成为 yt-dlp 参数",
