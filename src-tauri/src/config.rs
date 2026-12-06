@@ -36,8 +36,27 @@ pub struct ConfigStatus {
 /// Enough to see what a file does without turning the card into a wall of text.
 const MAX_ENTRIES: usize = 60;
 
+/// yt-dlp decodes a config by BOM, then by the system locale (GBK on zh-CN Windows), then by UTF-8.
+/// Reading strictly as UTF-8 is what used to make a GBK config vanish from this list entirely.
+fn decode(bytes: &[u8]) -> String {
+    if let Some((encoding, bom_len)) = encoding_rs::Encoding::for_bom(bytes) {
+        let (text, ..) = encoding.decode(&bytes[bom_len..]);
+        return text.into_owned();
+    }
+    match std::str::from_utf8(bytes) {
+        Ok(text) => text.to_owned(),
+        // GB18030 is a superset of GBK and never fails, so a mis-guessed locale can only mangle
+        // non-ASCII text — option lines are ASCII, which keeps the listing itself trustworthy.
+        Err(_) => {
+            let (text, ..) = encoding_rs::GB18030.decode(bytes);
+            text.into_owned()
+        }
+    }
+}
+
 fn read_entries(path: &Path) -> Option<Vec<String>> {
-    let text = fs::read_to_string(path).ok()?;
+    let bytes = fs::read(path).ok()?;
+    let text = decode(&bytes);
     Some(
         text.lines()
             .map(str::trim)
@@ -155,7 +174,15 @@ pub fn ytdlp_config() -> ConfigStatus {
             if !path.is_file() || !seen.insert(path.clone()) {
                 continue;
             }
-            let Some(entries) = read_entries(&path) else { continue };
+            let Some(entries) = read_entries(&path) else {
+                // Still a file yt-dlp will load — list it with no options rather than hide it.
+                files.push(ConfigFile {
+                    label: label.to_string(),
+                    path: path.display().to_string(),
+                    entries: Vec::new(),
+                });
+                continue;
+            };
             // `--ignore-config` inside a file stops every lower tier from loading.
             let stops = entries.iter().any(|entry| {
                 entry == "--ignore-config"
