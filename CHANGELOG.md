@@ -6,7 +6,7 @@ This project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0.htm
 
 **English** · [简体中文](CHANGELOG.zh-CN.md)
 
-## [0.1.0-alpha.11] - 2026-12-??
+## [0.1.0-alpha.11] - 2026-12-06
 
 ### Added
 - added the failing step and the tested folder to the "install folder is not writable" notice: `create-dir`, `write-probe` or `unknown-exe-dir`, with the OS error code when there is one
