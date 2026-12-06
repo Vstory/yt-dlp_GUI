@@ -139,24 +139,28 @@ fn has_rows(path: &Path) -> bool {
 
 // ---------------------------------------------------------------- conversion
 
-/// Returns `(netscape_text, format, count)`.
-pub fn convert(raw: &str, domain: &str) -> Result<(String, &'static str, usize), String> {
+fn parse(raw: &str, domain: &str) -> Result<(Vec<Row>, &'static str), String> {
     let text = raw.trim();
     if text.is_empty() {
         return Err("E_COOKIE_EMPTY|nothing to import".to_string());
     }
-    let (rows, format) = if text.starts_with('[') || text.starts_with('{') {
+    let parsed = if text.starts_with('[') || text.starts_with('{') {
         (rows_from_json(text, domain)?, "json")
     } else if looks_like_netscape(text) {
         (rows_from_netscape(text), "netscape")
     } else {
         (rows_from_header(text, domain), "header")
     };
-    if rows.is_empty() {
+    if parsed.0.is_empty() {
         return Err("E_COOKIE_EMPTY|no cookies recognised".to_string());
     }
-    let count = rows.len();
-    Ok((compose(&rows), format, count))
+    Ok(parsed)
+}
+
+/// Returns `(netscape_text, format, count)`.
+pub fn convert(raw: &str, domain: &str) -> Result<(String, &'static str, usize), String> {
+    let (rows, format) = parse(raw, domain)?;
+    Ok((compose(&rows), format, rows.len()))
 }
 
 fn compose(rows: &[Row]) -> String {
@@ -360,6 +364,37 @@ pub fn cookies_delete(domain: String) -> Result<(), String> {
     let domain = sanitize_domain(&domain)?;
     let path = path_for(&cookie_dir()?, &domain);
     fs::remove_file(&path).map_err(|e| format!("E_COOKIE_DELETE|{e}"))
+}
+
+#[derive(Debug, Serialize, PartialEq)]
+#[serde(rename_all = "camelCase")]
+pub struct InspectResult {
+    pub format: String,
+    pub count: usize,
+    /// Most frequent first. Empty for header strings, which carry no domain at all.
+    pub domains: Vec<String>,
+}
+
+#[tauri::command]
+pub fn cookies_inspect(raw: String) -> Result<InspectResult, String> {
+    let (rows, format) = parse(&raw, "")?;
+    let mut counts: Vec<(String, usize)> = Vec::new();
+    for row in &rows {
+        let domain = row.domain.trim_start_matches('.').to_string();
+        if domain.is_empty() {
+            continue;
+        }
+        match counts.iter_mut().find(|(name, _)| *name == domain) {
+            Some((_, seen)) => *seen += 1,
+            None => counts.push((domain, 1)),
+        }
+    }
+    counts.sort_by(|a, b| b.1.cmp(&a.1).then_with(|| a.0.cmp(&b.0)));
+    Ok(InspectResult {
+        format: format.to_string(),
+        count: rows.len(),
+        domains: counts.into_iter().map(|(domain, _)| domain).collect(),
+    })
 }
 
 #[tauri::command]

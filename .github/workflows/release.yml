@@ -3,13 +3,22 @@ name: release
 on:
   push:
     tags: ['v*']
+  # Manual run publishes whatever src-tauri/tauri.conf.json currently declares, so a
+  # release no longer needs a hand-pushed tag first.
+  workflow_dispatch:
+
+concurrency:
+  group: ${{ github.workflow }}-${{ github.ref }}
+  cancel-in-progress: true
 
 permissions:
-  contents: write
+  contents: read
 
 jobs:
   windows:
     runs-on: windows-2025
+    permissions:
+      contents: write
     steps:
       - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
       - uses: pnpm/action-setup@73e46992e05b19abd31f2f3c20e0e7370d762115 # v6.1.1
@@ -24,15 +33,43 @@ jobs:
           # A failed build is exactly when that target/ is worth keeping for the next attempt.
           cache-on-failure: true
       - run: pnpm install --frozen-lockfile --prefer-offline
+
+      - id: meta
+        shell: bash
+        run: |
+          if [ "${{ github.ref_type }}" = "tag" ]; then
+            tag="${{ github.ref_name }}"
+          else
+            tag="v$(node -p "require('./src-tauri/tauri.conf.json').version")"
+          fi
+          echo "tag=$tag" >> "$GITHUB_OUTPUT"
+          case "$tag" in
+            *-*) echo "prerelease=true" >> "$GITHUB_OUTPUT" ;;
+            *)   echo "prerelease=false" >> "$GITHUB_OUTPUT" ;;
+          esac
+          echo "release tag: $tag"
+
+      # A manual run reuses whatever version the manifest already carries - stopping here
+      # beats silently attaching a second build to an existing page.
+      - name: Refuse to overwrite an existing release
+        shell: bash
+        env:
+          GH_TOKEN: ${{ secrets.GITHUB_TOKEN }}
+        run: |
+          if gh release view "${{ steps.meta.outputs.tag }}" >/dev/null 2>&1; then
+            echo "::error::release ${{ steps.meta.outputs.tag }} already exists - bump the version in src-tauri/tauri.conf.json"
+            exit 1
+          fi
+
       - uses: tauri-apps/tauri-action@1deb371b0cd8bd54025b384f1cd735e725c4060f # v1.0.0
         env:
           GITHUB_TOKEN: ${{ secrets.GITHUB_TOKEN }}
         with:
-          tagName: ${{ github.ref_name }}
-          releaseName: "yt-dlp GUI ${{ github.ref_name }}"
+          tagName: ${{ steps.meta.outputs.tag }}
+          releaseName: yt-dlp GUI ${{ steps.meta.outputs.tag }}
           releaseDraft: false
           # A semver pre-release tag (v0.1.0-alpha.1) must not go out as a stable release.
-          prerelease: ${{ contains(github.ref_name, '-') }}
+          prerelease: ${{ steps.meta.outputs.prerelease }}
           releaseBody: |
             Windows NSIS installer. Unsigned: SmartScreen will warn, choose "More info" then
             "Run anyway".

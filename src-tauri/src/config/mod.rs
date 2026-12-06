@@ -1,0 +1,261 @@
+//! The GUI's own yt-dlp config, plus the read-only listing of the files yt-dlp itself would load.
+//!
+//! The GUI never passes user preferences on the command line any more: it writes `Data/yt-dlp.conf`
+//! and runs yt-dlp with `--ignore-config`, so the file it owns is the only one that counts. The
+//! user's own configs are read only when importing, and never written.
+
+pub mod encoding;
+pub mod import;
+pub mod paths;
+pub mod serialize;
+
+use serde::Serialize;
+use std::fs;
+use std::io::Write;
+use std::path::{Path, PathBuf};
+use std::process::Command;
+use std::sync::OnceLock;
+use tauri::Manager;
+
+use crate::ytdlp;
+
+fn normalize_label(raw: &str) -> &'static str {
+    match raw.trim().to_ascii_lowercase().as_str() {
+        "portable" => "portable",
+        "home" => "home",
+        "system" => "system",
+        _ => "user",
+    }
+}
+
+/// yt-dlp names the files it loads when asked to be verbose:
+/// `[debug] Portable config "C:\…\yt-dlp.conf": ['-f', 'bv*']`.
+/// Anything we cannot parse simply yields nothing, and the caller falls back to the lookup order.
+///
+/// Nothing listens on port 1, so the probe fails in milliseconds — but only after yt-dlp has parsed
+/// its arguments, which is the one moment it reports every config file it loaded. `--version` looks
+/// cheaper, yet yt-dlp suppresses verbose on that path (`opts.verbose = False` on SystemExit), so it
+/// names no files at all. `--simulate` guarantees nothing is written should the URL ever answer,
+/// and the two arguments after it only bound how long a broken proxy in the user's config can stall us.
+fn reported(exe: &Path) -> Vec<(String, String)> {
+    const PROBE: &str = "http://127.0.0.1:1/";
+
+    let mut cmd = Command::new(exe);
+    cmd.args([
+        "--verbose",
+        "--simulate",
+        "--no-warnings",
+        "--socket-timeout",
+        "2",
+        "--retries",
+        "0",
+        PROBE,
+    ]);
+    ytdlp::hide_window(&mut cmd);
+    let Ok(out) = cmd.output() else {
+        return Vec::new();
+    };
+
+    let mut text = String::from_utf8_lossy(&out.stderr).into_owned();
+    text.push('\n');
+    text.push_str(&String::from_utf8_lossy(&out.stdout));
+
+    let marker = " config \"";
+    let mut files = Vec::new();
+    for line in text.lines() {
+        let Some(body) = line.trim().strip_prefix("[debug] ") else {
+            continue;
+        };
+        let Some(at) = body.find(marker) else { continue };
+        let rest = &body[at + marker.len()..];
+        let Some(end) = rest.find('"') else { continue };
+        let path = rest[..end].trim();
+        if path.is_empty() {
+            continue;
+        }
+        files.push((normalize_label(&body[..at]).to_string(), path.to_string()));
+    }
+    files
+}
+
+/// yt-dlp's documented lookup order, used only when the binary reports nothing.
+fn candidates() -> Vec<(&'static str, PathBuf)> {
+    let mut out: Vec<(&'static str, PathBuf)> = Vec::new();
+
+    if let Some(exe) = ytdlp::find_tool("yt-dlp") {
+        if let Some(dir) = exe.parent() {
+            out.push(("portable", dir.join("yt-dlp.conf")));
+            out.push(("portable", dir.join("yt-dlp.conf.txt")));
+        }
+    }
+    // Home config follows the directory yt-dlp runs in; we never pass `-P home:`.
+    if let Ok(cwd) = std::env::current_dir() {
+        out.push(("home", cwd.join("yt-dlp.conf")));
+    }
+    if let Some(appdata) = std::env::var_os("APPDATA").map(PathBuf::from) {
+        out.push(("user", appdata.join("yt-dlp").join("config")));
+        out.push(("user", appdata.join("yt-dlp").join("config.txt")));
+        out.push(("user", appdata.join("yt-dlp.conf")));
+    }
+    if let Some(home) = std::env::var_os("HOME")
+        .or_else(|| std::env::var_os("USERPROFILE"))
+        .map(PathBuf::from)
+    {
+        out.push(("user", home.join(".yt-dlp").join("config")));
+        out.push(("user", home.join(".yt-dlp").join("config.txt")));
+        out.push(("user", home.join("yt-dlp.conf")));
+        out.push(("user", home.join("yt-dlp.conf.txt")));
+    }
+    if let Some(xdg) = std::env::var_os("XDG_CONFIG_HOME").map(PathBuf::from) {
+        out.push(("user", xdg.join("yt-dlp").join("config")));
+        out.push(("user", xdg.join("yt-dlp.conf")));
+    }
+    out.push(("system", PathBuf::from("/etc/yt-dlp.conf")));
+    out.push(("system", PathBuf::from("/etc").join("yt-dlp").join("config")));
+
+    out
+}
+
+#[derive(Debug, Serialize)]
+#[serde(rename_all = "camelCase")]
+pub struct LayoutView {
+    pub conf_path: String,
+    pub data_dir: String,
+    /// The executable's folder was not writable, so the conf lives in the per-user directory. The UI
+    /// has to say so — otherwise `Data/` next to the exe looks like it should exist and never does.
+    pub fell_back: bool,
+}
+
+#[derive(Debug, Serialize)]
+#[serde(rename_all = "camelCase")]
+pub struct WriteView {
+    pub conf_path: String,
+    pub bytes: usize,
+}
+
+/// Resolved once: the answer cannot change while the window is open, and every write would
+/// otherwise re-probe the filesystem.
+fn layout(app: &tauri::AppHandle) -> Result<&'static paths::Layout, String> {
+    static CACHE: OnceLock<paths::Layout> = OnceLock::new();
+    if let Some(cached) = CACHE.get() {
+        return Ok(cached);
+    }
+    let exe_dir = app.path().executable_dir().ok();
+    let fallback = app
+        .path()
+        .app_config_dir()
+        .map_err(|err| format!("E_CONFIG_UNWRITABLE|{err}"))?;
+    let resolved = paths::resolve(exe_dir.as_deref(), &fallback)?;
+    Ok(CACHE.get_or_init(|| resolved))
+}
+
+fn write_atomic(path: &Path, bytes: &[u8]) -> Result<(), String> {
+    let Some(dir) = path.parent() else {
+        return Err(format!("E_CONFIG_UNWRITABLE|{}", path.display()));
+    };
+    fs::create_dir_all(dir).map_err(|err| format!("E_CONFIG_UNWRITABLE|{err}"))?;
+
+    // Same directory as the target: a rename across volumes is a copy plus a delete, which is not
+    // atomic, and a half-written config is exactly what must never be left behind.
+    let mut temporary =
+        tempfile::NamedTempFile::new_in(dir).map_err(|err| format!("E_CONFIG_UNWRITABLE|{err}"))?;
+    temporary
+        .write_all(bytes)
+        .map_err(|err| format!("E_CONFIG_UNWRITABLE|{err}"))?;
+    temporary
+        .as_file_mut()
+        .sync_all()
+        .map_err(|err| format!("E_CONFIG_UNWRITABLE|{err}"))?;
+    temporary
+        .persist(path)
+        .map_err(|err| format!("E_CONFIG_UNWRITABLE|{}", err.error))?;
+    Ok(())
+}
+
+/// The GUI's config, when it has anything in it. `--ignore-config` on its own already leaves yt-dlp
+/// with no preferences; pointing at a header-only file is the same thing with an extra read.
+///
+/// A config directory that cannot be resolved is not a reason to refuse the download — the user
+/// loses their preferences for that run, not the download, and the panel has already said so.
+pub fn config_location(app: &tauri::AppHandle) -> Option<PathBuf> {
+    let current = layout(app).ok()?;
+    let bytes = fs::read(&current.conf).ok()?;
+    has_options(&bytes).then(|| current.conf.clone())
+}
+
+/// Comments and blank lines are not settings, so a file holding only the header reads as empty.
+fn has_options(bytes: &[u8]) -> bool {
+    bytes.split(|&byte| byte == b'\n').any(|line| {
+        let line = String::from_utf8_lossy(line);
+        let line = line.trim();
+        !line.is_empty() && !line.starts_with('#')
+    })
+}
+
+#[tauri::command]
+pub fn config_paths(app: tauri::AppHandle) -> Result<LayoutView, String> {
+    let current = layout(&app)?;
+    Ok(LayoutView {
+        conf_path: current.conf.display().to_string(),
+        data_dir: current.data_dir.display().to_string(),
+        fell_back: current.fell_back,
+    })
+}
+
+/// Rewrites the whole file from the GUI's option map. There is no merge: the map is the only source,
+/// so a line that disappears from the map disappears from the file.
+#[tauri::command]
+pub fn config_write(
+    app: tauri::AppHandle,
+    options: serde_json::Value,
+) -> Result<WriteView, String> {
+    let current = layout(&app)?;
+    let object = options
+        .as_object()
+        .ok_or_else(|| "E_CONFIG_BAD_VALUE|options".to_string())?;
+    let text = serialize::render(object)?;
+    write_atomic(&current.conf, text.as_bytes())?;
+    Ok(WriteView {
+        conf_path: current.conf.display().to_string(),
+        bytes: text.len(),
+    })
+}
+
+/// Reads every config yt-dlp would load and reports what it holds. Importing is a one-way snapshot
+/// into the GUI's settings, so nothing is written — not even the encoding fix the old flow applied.
+#[tauri::command]
+pub fn config_import() -> Result<import::Preview, String> {
+    import::preview()
+}
+
+/// The GUI's own config as an option map, for the one case where the panel has nothing stored: a
+/// reinstall keeps `Data/yt-dlp.conf` but the WebView profile holding the panel's copy may be gone.
+/// An absent file is simply "no options", not an error worth showing.
+#[tauri::command]
+pub fn config_load(app: tauri::AppHandle) -> Result<serde_json::Value, String> {
+    let current = layout(&app)?;
+    if !current.conf.is_file() {
+        return Ok(serde_json::Value::Object(serde_json::Map::new()));
+    }
+    Ok(serde_json::Value::Object(import::load(&current.conf)?))
+}
+
+#[cfg(test)]
+mod tests {
+    use super::*;
+
+    #[test]
+    fn a_header_only_file_holds_no_options() {
+        assert!(!has_options(b""));
+        assert!(!has_options(b"\n\n   \n"));
+        assert!(!has_options(b"# coding: utf-8\n# Generated by yt-dlp_GUI\n"));
+        assert!(!has_options(b"  # indented comment\n"));
+    }
+
+    #[test]
+    fn any_option_line_counts() {
+        assert!(has_options(b"# coding: utf-8\n-f ba\n"));
+        assert!(has_options(b"-x"));
+        assert!(has_options(b"# head\r\n--proxy 127.0.0.1:1080\r\n"));
+    }
+}

@@ -1,3 +1,4 @@
+pub mod config;
 pub mod cookies;
 pub mod tasks;
 pub mod ytdlp;
@@ -15,6 +16,11 @@ pub fn run() {
             app_version,
             ytdlp::tools_status,
             ytdlp::probe,
+            config::config_paths,
+            config::config_write,
+            config::config_import,
+            config::config_load,
+            cookies::cookies_inspect,
             cookies::cookies_dir,
             cookies::cookies_list,
             cookies::cookies_read,

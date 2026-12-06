@@ -1,33 +1,42 @@
 <script setup lang="ts">
 import { computed, onMounted, ref, watch } from 'vue'
 import { useI18n } from 'vue-i18n'
-import { downloadDir } from '@tauri-apps/api/path'
 import ToolStatusBar from './components/ToolStatusBar.vue'
 import UrlBar from './components/UrlBar.vue'
 import MediaCard from './components/MediaCard.vue'
-import FormatPicker from './components/FormatPicker.vue'
 import DownloadBar from './components/DownloadBar.vue'
 import TaskList from './components/TaskList.vue'
 import LogPanel from './components/LogPanel.vue'
 import CookiePanel from './components/CookiePanel.vue'
+import ConfigCard from './components/ConfigCard.vue'
+import ImportDialog from './components/ImportDialog.vue'
 import { useTools } from './composables/useTools'
 import { useProbe } from './composables/useProbe'
 import { useDownload } from './composables/useDownload'
 import { hostOf, useCookies } from './composables/useCookies'
-import { resolveChoice } from './lib/formats'
+import { useConfig } from './composables/useConfig'
 
 const { t, te, locale } = useI18n()
 const { status, checking, refresh } = useTools()
 const { media, loading, errorCode, errorDetail, probe } = useProbe()
 const { tasks, logLines, starting, start, cancel } = useDownload()
 const { files: cookieFiles, refresh: refreshCookies, matchFor } = useCookies()
+const {
+  options: ytdlpOptions,
+  derived: configDerived,
+  layout: configLayout,
+  state: configState,
+  errorCode: configError,
+  refreshPaths: refreshConfig,
+  setOption,
+  setDerived,
+} = useConfig()
 
 const url = ref('')
-const selected = ref('best')
-const outDir = ref(localStorage.getItem('outDir') ?? '')
 // Off by default: a cookie file is only worth sending when the site actually asks for it.
 const cookiesEnabled = ref(localStorage.getItem('useCookies') === '1')
 const cookiePanel = ref(false)
+const importOpen = ref(false)
 const startError = ref<string | null>(null)
 const hint = ref('')
 let hintTimer: ReturnType<typeof setTimeout> | undefined
@@ -38,15 +47,12 @@ function flashHint(text: string) {
   hintTimer = setTimeout(() => (hint.value = ''), 4000)
 }
 
-onMounted(async () => {
+onMounted(() => {
   refresh()
   refreshCookies()
-  if (!outDir.value) {
-    outDir.value = await downloadDir().catch(() => '')
-  }
+  refreshConfig()
 })
 
-watch(outDir, (value) => localStorage.setItem('outDir', value))
 watch(cookiesEnabled, (value) => localStorage.setItem('useCookies', value ? '1' : '0'))
 
 const toolMissing = computed(() => !!status.value && !status.value.ytdlp.found)
@@ -73,7 +79,6 @@ function toggleLocale() {
 
 async function fetchInfo() {
   await probe(url.value, cookiesEnabled.value)
-  if (media.value) selected.value = 'best'
 }
 
 /** Paste fills the box and probes in one go — that is the whole point of the button. */
@@ -85,13 +90,9 @@ function onPasted(pasted: string) {
 async function startDownload() {
   if (!media.value) return
   startError.value = null
-  const { formatArg, audioOnly } = resolveChoice(selected.value, media.value.formats)
   try {
     await start({
       url: url.value.trim(),
-      format: formatArg,
-      audioOnly,
-      outDir: outDir.value.trim(),
       title: media.value.title,
       useCookies: cookiesEnabled.value,
     })
@@ -135,6 +136,17 @@ async function startDownload() {
       </button>
     </div>
 
+    <ConfigCard
+      :layout="configLayout"
+      :options="ytdlpOptions"
+      :derived="configDerived"
+      :state="configState"
+      :error-code="configError"
+      @update="setOption"
+      @update-derived="setDerived"
+      @import="importOpen = true"
+    />
+
     <p v-if="errorText" class="error">{{ errorText }} <span class="muted">{{ t('error.detailHint') }}</span></p>
     <p v-if="needsCookie" class="hint">
       {{ t('cookies.needHint') }}
@@ -144,8 +156,7 @@ async function startDownload() {
 
     <section v-if="media" class="card">
       <MediaCard :media="media" />
-      <FormatPicker v-model="selected" :formats="media.formats" />
-      <DownloadBar v-model:out-dir="outDir" :disabled="toolMissing" :busy="starting" @start="startDownload" />
+      <DownloadBar :disabled="toolMissing" :busy="starting" @start="startDownload" />
       <p v-if="startError" class="error">{{ startError }}</p>
     </section>
     <section v-else class="card empty">
@@ -156,6 +167,7 @@ async function startDownload() {
     <LogPanel :lines="logLines" />
 
     <CookiePanel :open="cookiePanel" :domain-hint="hostOf(url)" @close="cookiePanel = false" />
+    <ImportDialog :open="importOpen" @close="importOpen = false" />
   </main>
 </template>
 

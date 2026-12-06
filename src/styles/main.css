@@ -1,13 +1,17 @@
 :root {
-  --bg: #16181c;
-  --panel: #1e2126;
-  --line: #2c3138;
-  --text: #e6e8eb;
-  --muted: #9099a3;
-  --accent: #3b82f6;
-  --ok: #34d399;
-  --bad: #f87171;
-  color-scheme: dark;
+  /* Material 3 light tonal surfaces, purple seed #9E74D5 — same palette as Rayburst. */
+  --bg: #fffbff;
+  --bg-glow: #f4ecfb;
+  --panel: #f2ecf1;
+  --line: #ccc4cf;
+  --text: #1d1b1e;
+  --muted: #7b757f;
+  --accent: #724aa7;
+  --on-accent: #ffffff;
+  --ok: #0a6d36;
+  --bad: #bb0947;
+  --warn: #885200;
+  color-scheme: light;
 }
 
 * { box-sizing: border-box; }
@@ -15,9 +19,14 @@
 body {
   margin: 0;
   font: 14px/1.5 "Segoe UI", "Microsoft YaHei UI", system-ui, sans-serif;
-  background: var(--bg);
+  background: radial-gradient(140% 90% at 50% -30%, var(--bg-glow), var(--bg) 55%) no-repeat, var(--bg);
   color: var(--text);
   user-select: none;
 }
 
 #app { height: 100vh; display: flex; flex-direction: column; }
+
+::-webkit-scrollbar { width: 10px; height: 10px; }
+::-webkit-scrollbar-track { background: transparent; }
+::-webkit-scrollbar-thumb { background: var(--line); border-radius: 6px; }
+::-webkit-scrollbar-thumb:hover { background: var(--muted); }

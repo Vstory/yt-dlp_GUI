@@ -41,6 +41,7 @@ All Rust compilation, `cargo check` and `cargo test` happen in CI (`.github/work
 | P1 | `tools_status` + `probe`, format picker | done |
 | P2 | `start_download`, progress events, task list, log panel | done |
 | P2.5 | Cookie manager: `<yt-dlp dir>/Cookies`, Netscape/JSON/header import | done |
+| P2.6 | GUI-owned config (`Data/yt-dlp.conf`), option panel, one-way import | done |
 | P3 | open folder, error-code mapping, cancel polish | next |
 | P4 | full i18n, themes, window state | planned |
 | P5 | first release (NSIS) | planned |
@@ -51,9 +52,15 @@ All Rust compilation, `cargo check` and `cargo test` happen in CI (`.github/work
 - `src/locales/en.json` is the single source of truth for UI strings; other locales must carry the same key set (`pnpm check:locales` enforces it).
 - Download progress is parsed only from yt-dlp's `%(progress)j` JSON lines and video info only from `-J`; human-readable output is never parsed.
 - The Rust side returns stable error codes, never sentences — all copy lives in the locale files.
+- The GUI owns its yt-dlp settings. They live in `Data/yt-dlp.conf` next to the executable (or under
+  the per-user config directory when that folder is not writable), are rewritten whole from the
+  option panel, and every download passes `--ignore-config` — so what the panel shows is exactly
+  what runs. Your own yt-dlp configs are read only, and only when you press **Import**.
 - Cookies are plain files at `<yt-dlp dir>/Cookies/<host>_cookies.txt`, always normalised to Netscape
-  format on import. The opt-in checkbox alone decides whether `--cookies` is passed, and the user's
-  own yt-dlp config is never bypassed or overridden.
+  format on import. The opt-in checkbox alone decides whether `--cookies` is passed.
+- Uninstalling leaves `Data/` in place — the NSIS uninstaller only removes an install folder that is
+  empty — so reinstalling picks the settings back up. The panel's stored copy lives in the WebView
+  profile; when that is gone too, the app reads `yt-dlp.conf` once on first start.
 
 ## License
 

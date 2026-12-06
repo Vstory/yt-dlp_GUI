@@ -56,7 +56,7 @@ input {
 }
 input:focus { outline: none; border-color: var(--accent); }
 button {
-  background: var(--accent); color: #fff; border: 0; border-radius: 8px;
+  background: var(--accent); color: var(--on-accent); border: 0; border-radius: 8px;
   padding: 8px 16px; font: inherit; font-weight: 500; cursor: pointer;
 }
 button:disabled { opacity: .5; cursor: default; }
