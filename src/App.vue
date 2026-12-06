@@ -10,10 +10,12 @@ import DownloadBar from './components/DownloadBar.vue'
 import TaskList from './components/TaskList.vue'
 import LogPanel from './components/LogPanel.vue'
 import CookiePanel from './components/CookiePanel.vue'
+import ConfigCard from './components/ConfigCard.vue'
 import { useTools } from './composables/useTools'
 import { useProbe } from './composables/useProbe'
 import { useDownload } from './composables/useDownload'
 import { hostOf, useCookies } from './composables/useCookies'
+import { useConfig } from './composables/useConfig'
 import { resolveChoice } from './lib/formats'
 
 const { t, te, locale } = useI18n()
@@ -21,6 +23,7 @@ const { status, checking, refresh } = useTools()
 const { media, loading, errorCode, errorDetail, probe } = useProbe()
 const { tasks, logLines, starting, start, cancel } = useDownload()
 const { files: cookieFiles, refresh: refreshCookies, matchFor } = useCookies()
+const { files: configFiles, loading: configLoading, loaded: configLoaded, refresh: refreshConfig } = useConfig()
 
 const url = ref('')
 const selected = ref('best')
@@ -41,6 +44,7 @@ function flashHint(text: string) {
 onMounted(async () => {
   refresh()
   refreshCookies()
+  refreshConfig()
   if (!outDir.value) {
     outDir.value = await downloadDir().catch(() => '')
   }
@@ -134,6 +138,13 @@ async function startDownload() {
         {{ t('cookies.manage') }}<em v-if="cookieFiles.length">({{ cookieFiles.length }})</em>
       </button>
     </div>
+
+    <ConfigCard
+      :files="configFiles"
+      :loading="configLoading"
+      :loaded="configLoaded"
+      @recheck="refreshConfig"
+    />
 
     <p v-if="errorText" class="error">{{ errorText }} <span class="muted">{{ t('error.detailHint') }}</span></p>
     <p v-if="needsCookie" class="hint">

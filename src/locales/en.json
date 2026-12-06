@@ -44,7 +44,9 @@
   },
   "log": {
     "title": "Log",
-    "empty": "No output yet."
+    "empty": "No output yet.",
+    "copy": "Copy",
+    "copied": "Copied"
   },
   "error": {
     "E_NO_YTDLP": "yt-dlp was not found in PATH.",
@@ -89,6 +91,20 @@
     "fmtHeader": "header string",
     "saved": "Saved {name} ({n} entries)",
     "confirmDelete": "Delete {name}? This cannot be undone.",
-    "readFail": "Could not read the clipboard."
+    "readFail": "Could not read the clipboard.",
+    "autoFilled": "detected"
+  },
+  "config": {
+    "title": "yt-dlp config",
+    "none": "No config file found — yt-dlp runs on its defaults",
+    "empty": "File exists but sets nothing",
+    "checking": "Reading…",
+    "recheck": "Reload",
+    "label": {
+      "portable": "portable",
+      "home": "cwd",
+      "user": "user",
+      "system": "system"
+    }
   }
 }

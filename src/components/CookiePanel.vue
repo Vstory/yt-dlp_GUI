@@ -2,6 +2,7 @@
 import { computed, ref, watch } from 'vue'
 import { useI18n } from 'vue-i18n'
 import { readText } from '@tauri-apps/plugin-clipboard-manager'
+import { invoke } from '@tauri-apps/api/core'
 import { useCookies } from '../composables/useCookies'
 
 const props = defineProps<{ open: boolean; domainHint: string }>()
@@ -15,6 +16,11 @@ const raw = ref('')
 const error = ref('')
 const notice = ref('')
 const busy = ref(false)
+/** Domain we filled in ourselves; user typing clears it so we stop overwriting. */
+const autoDomain = ref('')
+const domains = ref<string[]>([])
+const format = ref<'' | 'json' | 'netscape' | 'header'>('')
+let inspectTimer: ReturnType<typeof setTimeout> | undefined
 
 watch(
   () => props.open,
@@ -25,16 +31,61 @@ watch(
     raw.value = ''
     error.value = ''
     notice.value = ''
+    autoDomain.value = ''
+    domains.value = []
   },
 )
 
+function guessFormat(text: string): '' | 'json' | 'netscape' | 'header' {
+  const body = text.trim()
+  if (!body) return ''
+  if (body.startsWith('[') || body.startsWith('{')) return 'json'
+  if (body.split('\n').some((line) => line.split('\t').length >= 7)) return 'netscape'
+  return 'header'
+}
+
+// Instant guess keeps the UI responsive; the backend answer (authoritative, plus the domains)
+// arrives once typing pauses.
+watch(raw, (text) => {
+  format.value = guessFormat(text)
+  clearTimeout(inspectTimer)
+  const body = text.trim()
+  if (!body) {
+    domains.value = []
+    return
+  }
+  inspectTimer = setTimeout(async () => {
+    try {
+      const result = await invoke<{ format: 'json' | 'netscape' | 'header'; count: number; domains: string[] }>(
+        'cookies_inspect',
+        { raw: body },
+      )
+      format.value = result.format
+      domains.value = result.domains
+      const top = result.domains[0]
+      if (top && (!domain.value.trim() || domain.value === autoDomain.value)) {
+        domain.value = top
+        autoDomain.value = top
+      }
+    } catch {
+      // Unparseable input: keep the guess, report it on save.
+    }
+  }, 400)
+})
+
+const autoFilled = computed(() => domain.value.trim() !== '' && domain.value === autoDomain.value)
+
+function pickDomain(value: string) {
+  domain.value = value
+  autoDomain.value = value
+}
+
 /** Reported before saving: a paste that will vanish into an empty file must not look successful. */
 const detected = computed(() => {
-  const text = raw.value.trim()
-  if (!text) return ''
-  if (text.startsWith('[') || text.startsWith('{')) return t('cookies.fmtJson')
-  if (text.split('\n').some((line) => line.split('\t').length >= 7)) return t('cookies.fmtNetscape')
-  return t('cookies.fmtHeader')
+  if (format.value === 'json') return t('cookies.fmtJson')
+  if (format.value === 'netscape') return t('cookies.fmtNetscape')
+  if (format.value === 'header') return t('cookies.fmtHeader')
+  return ''
 })
 
 function reason(err: unknown): string {
@@ -117,8 +168,23 @@ async function drop(target: string) {
 
       <div class="form">
         <label class="field">
-          <span class="caption">{{ t('cookies.domain') }}</span>
-          <input v-model="domain" spellcheck="false" placeholder="youtube.com" />
+          <span class="caption">
+            {{ t('cookies.domain') }}
+            <em v-if="autoFilled" class="auto">{{ t('cookies.autoFilled') }}</em>
+          </span>
+          <input v-model="domain" spellcheck="false" placeholder="youtube.com" @input="autoDomain = ''" />
+          <div v-if="domains.length > 1" class="chips">
+            <button
+              v-for="item in domains"
+              :key="item"
+              type="button"
+              class="chip"
+              :class="{ active: item === domain }"
+              @click="pickDomain(item)"
+            >
+              {{ item }}
+            </button>
+          </div>
         </label>
         <label class="field">
           <span class="caption">
@@ -145,22 +211,23 @@ async function drop(target: string) {
 }
 .panel {
   width: min(720px, 100%); max-height: 100%; overflow: auto;
-  background: var(--bg); border: 1px solid var(--line); border-radius: 12px;
+  background: var(--panel); border: 1px solid var(--line); border-radius: 12px;
   padding: 18px; display: flex; flex-direction: column; gap: 14px;
+  box-shadow: 0 24px 60px rgba(0, 0, 0, .55);
 }
 header { display: flex; align-items: center; justify-content: space-between; }
 h2 { margin: 0; font-size: 15px; font-weight: 600; }
 .dir { display: flex; align-items: center; gap: 8px; margin: 0; min-width: 0; }
 .dir code {
   flex: 1; min-width: 0; overflow: hidden; text-overflow: ellipsis; white-space: nowrap;
-  background: var(--panel); border: 1px solid var(--line); border-radius: 6px;
+  background: var(--bg); border: 1px solid var(--line); border-radius: 6px;
   padding: 5px 8px; font-size: 12px; user-select: text;
 }
 .caption { color: var(--muted); font-size: 12px; display: inline-flex; align-items: center; gap: 8px; }
 .list { list-style: none; margin: 0; padding: 0; display: flex; flex-direction: column; gap: 6px; }
 .list li {
   display: flex; align-items: center; justify-content: space-between; gap: 10px;
-  background: var(--panel); border: 1px solid var(--line); border-radius: 8px; padding: 8px 10px;
+  background: var(--bg); border: 1px solid var(--line); border-radius: 8px; padding: 8px 10px;
 }
 .name { display: flex; align-items: baseline; gap: 10px; min-width: 0; }
 .name b { font-weight: 500; font-size: 13px; }
@@ -169,7 +236,7 @@ h2 { margin: 0; font-size: 15px; font-weight: 600; }
 .form { display: flex; flex-direction: column; gap: 10px; border-top: 1px solid var(--line); padding-top: 14px; }
 .field { display: flex; flex-direction: column; gap: 4px; }
 input, textarea {
-  background: var(--panel); color: var(--text); border: 1px solid var(--line);
+  background: var(--bg); color: var(--text); border: 1px solid var(--line);
   border-radius: 8px; padding: 7px 10px; font: inherit; font-size: 13px; user-select: text;
 }
 textarea { resize: vertical; font-family: ui-monospace, monospace; }
@@ -183,11 +250,19 @@ button { font: inherit; cursor: pointer; }
 .ghost.small { padding: 2px 8px; }
 .ghost.danger:hover { border-color: var(--bad); color: var(--bad); }
 .primary {
-  align-self: flex-end; background: var(--accent); color: #fff; border: 0;
+  align-self: flex-end; background: var(--accent); color: var(--on-accent); border: 0;
   border-radius: 8px; padding: 8px 18px; font-weight: 500;
 }
 .primary:disabled { opacity: .5; cursor: default; }
 .muted { color: var(--muted); font-size: 12px; margin: 0; }
+.auto { font-style: normal; color: var(--accent); }
+.chips { display: flex; flex-wrap: wrap; gap: 6px; margin-top: 4px; }
+.chip {
+  background: transparent; color: var(--muted); border: 1px solid var(--line);
+  border-radius: 999px; padding: 2px 10px; font-size: 12px;
+}
+.chip:hover { color: var(--text); border-color: var(--accent); }
+.chip.active { color: var(--on-accent); background: var(--accent); border-color: var(--accent); }
 .error { color: var(--bad); font-size: 12px; margin: 0; }
 .ok { color: var(--ok); font-size: 12px; margin: 0; }
 </style>

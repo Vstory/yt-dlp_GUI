@@ -44,7 +44,9 @@
   },
   "log": {
     "title": "日志",
-    "empty": "暂无输出。"
+    "empty": "暂无输出。",
+    "copy": "复制",
+    "copied": "已复制"
   },
   "error": {
     "E_NO_YTDLP": "PATH 里没有找到 yt-dlp。",
@@ -89,6 +91,20 @@
     "fmtHeader": "请求头字符串",
     "saved": "已保存 {name}（{n} 条）",
     "confirmDelete": "删除 {name}？此操作不可撤销。",
-    "readFail": "读取剪贴板失败。"
+    "readFail": "读取剪贴板失败。",
+    "autoFilled": "已自动识别"
+  },
+  "config": {
+    "title": "yt-dlp 配置",
+    "none": "未发现配置文件，yt-dlp 按默认行为运行",
+    "empty": "文件存在，但没有生效的选项",
+    "checking": "读取中…",
+    "recheck": "重新读取",
+    "label": {
+      "portable": "便携",
+      "home": "当前目录",
+      "user": "用户",
+      "system": "系统"
+    }
   }
 }
