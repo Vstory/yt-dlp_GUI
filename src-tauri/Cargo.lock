@@ -4188,7 +4188,7 @@ dependencies = [
 
 [[package]]
 name = "yt-dlp-gui"
-version = "0.1.0"
+version = "0.1.0-alpha.2"
 dependencies = [
  "serde",
  "serde_json",
