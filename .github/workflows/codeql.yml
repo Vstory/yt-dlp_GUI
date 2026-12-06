@@ -22,7 +22,7 @@ permissions:
 # Newer run on the same ref cancels the older one, so rapid pushes never queue up scans.
 # Grouped by ref so one pull request can never cancel another's analysis.
 concurrency:
-  group: codeql-${{ github.ref }}
+  group: ${{ github.workflow }}-${{ github.ref }}
   cancel-in-progress: true
 
 jobs:
