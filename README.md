@@ -98,10 +98,12 @@ All Rust compilation, `cargo check` and `cargo test` happen in CI (`.github/work
 - `src/locales/en.json` is the single source of truth for UI strings; other locales must carry the same key set (`pnpm check:locales` enforces it).
 - Download progress is parsed only from yt-dlp's `%(progress)j` JSON lines and video info only from `-J`; human-readable output is never parsed.
 - The Rust side returns stable error codes, never sentences — all copy lives in the locale files.
-- The GUI owns its yt-dlp settings. They live in `Data/yt-dlp.conf` next to the executable (or under
-  the per-user config directory when that folder is not writable), are rewritten whole from the
-  option panel, and every download passes `--ignore-config` — so what the panel shows is exactly
-  what runs. Your own yt-dlp configs are read only, and only when you press **Import**.
+- The GUI owns its yt-dlp settings. They live in `Data/yt-dlp.conf` inside the GUI's own install
+  folder — the one holding the GUI executable, never the directory yt-dlp lives in, so a different
+  yt-dlp on `PATH` cannot move them — or under the per-user config directory when that folder is not
+  writable. They are rewritten whole from the option panel, and every download passes
+  `--ignore-config` — so what the panel shows is exactly what runs. Your own yt-dlp configs are read
+  only, and only when you press **Import**.
 - Cookies are plain files at `Data/Cookies/<host>_cookies.txt`, always normalised to Netscape format
   on import. They answer to the GUI, not to yt-dlp: pointing `PATH` at a different yt-dlp does not
   take your logins with it, and the panel works before yt-dlp is installed. The opt-in checkbox
