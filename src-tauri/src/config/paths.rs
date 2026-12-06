@@ -227,7 +227,7 @@ mod tests {
         assert!(layout.fell_back);
         assert_eq!(layout.data_dir, fallback.join("Data"));
         assert_eq!(layout.conf, fallback.join("Data").join("yt-dlp.conf"));
-        assert_eq!(layout.logs_dir, Some(local.join("Logs")));
+        assert_eq!(layout.logs_dir, Some(fallback.join("Logs")));
     }
 
     #[test]
@@ -239,7 +239,7 @@ mod tests {
 
         assert!(layout.fell_back);
         assert_eq!(layout.data_dir, fallback.join("Data"));
-        assert_eq!(layout.logs_dir, Some(local.join("Logs")));
+        assert_eq!(layout.logs_dir, Some(fallback.join("Logs")));
     }
 
     #[test]
