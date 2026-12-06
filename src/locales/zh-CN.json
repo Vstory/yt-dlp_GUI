@@ -57,7 +57,8 @@
     "noLogs": "这台机器上没有可用的日志目录。"
   },
   "task": {
-    "title": "下载任务"
+    "title": "下载任务",
+    "openFolder": "打开文件夹"
   },
   "download": {
     "start": "下载",

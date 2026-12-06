@@ -57,7 +57,8 @@
     "noLogs": "No log folder is available on this machine."
   },
   "task": {
-    "title": "Downloads"
+    "title": "Downloads",
+    "openFolder": "Open folder"
   },
   "download": {
     "start": "Download",

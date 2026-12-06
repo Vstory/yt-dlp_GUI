@@ -1,8 +1,9 @@
 <script setup lang="ts">
+import { onBeforeUnmount, onMounted } from 'vue'
 import { useI18n } from 'vue-i18n'
 import { readText } from '@tauri-apps/plugin-clipboard-manager'
 
-defineProps<{ modelValue: string; loading: boolean; disabled: boolean }>()
+const props = defineProps<{ modelValue: string; loading: boolean; disabled: boolean }>()
 const emit = defineEmits<{
   'update:modelValue': [string]
   probe: []
@@ -17,6 +18,32 @@ function extractUrl(text: string): string {
   const hit = text.match(/https?:\/\/[^\s"'<>]+/i)
   return hit ? hit[0].replace(/[),.;:\]]+$/, '') : ''
 }
+
+/**
+ * Offers what is on the clipboard when the window comes back to the front. Filling the field is all
+ * it does — probing stays a deliberate click, because a request the user never asked for is a bad
+ * surprise on every alt-tab.
+ */
+let offered = ''
+
+async function autofill() {
+  if (props.modelValue.trim()) return
+  try {
+    const url = extractUrl((await readText()) ?? '')
+    // Clearing the field on purpose must not bring the same text straight back.
+    if (!url || url === offered) return
+    offered = url
+    emit('update:modelValue', url)
+  } catch {
+    // No clipboard access: nothing to offer, and nothing worth telling the user.
+  }
+}
+
+onMounted(() => {
+  void autofill()
+  window.addEventListener('focus', autofill)
+})
+onBeforeUnmount(() => window.removeEventListener('focus', autofill))
 
 async function paste() {
   try {

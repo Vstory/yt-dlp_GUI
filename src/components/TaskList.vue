@@ -4,7 +4,7 @@ import type { Task } from '../composables/useDownload'
 import { formatBytes, formatDuration } from '../lib/format'
 
 defineProps<{ tasks: Task[] }>()
-const emit = defineEmits<{ cancel: [string] }>()
+const emit = defineEmits<{ cancel: [string]; 'open-folder': [string] }>()
 
 const { t } = useI18n()
 </script>
@@ -18,6 +18,13 @@ const { t } = useI18n()
         <span class="stat" :class="task.status">{{ t(`status.${task.status}`) }}</span>
         <button v-if="task.status === 'downloading'" class="ghost" @click="emit('cancel', task.id)">
           {{ t('download.cancel') }}
+        </button>
+        <button
+          v-else-if="task.status === 'done' && task.outPath"
+          class="ghost"
+          @click="emit('open-folder', task.outPath!)"
+        >
+          {{ t('task.openFolder') }}
         </button>
       </div>
       <div class="track">

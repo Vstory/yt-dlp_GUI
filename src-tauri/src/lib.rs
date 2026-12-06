@@ -21,6 +21,19 @@ fn logs_path(app: tauri::AppHandle) -> Option<String> {
     config::logs_dir(&app).map(|dir| dir.display().to_string())
 }
 
+/// Opens the folder a finished task landed in. Takes the file path the task reported: the folder
+/// is what the user wants to see, and the file itself may already be gone (moved, renamed).
+#[tauri::command]
+fn open_out_folder(path: String) -> Result<(), String> {
+    let target = std::path::PathBuf::from(&path);
+    let dir = match target.parent() {
+        Some(parent) if parent.is_dir() => parent.to_path_buf(),
+        _ if target.is_dir() => target,
+        _ => return Err("E_OPEN_DIR|nothing to open".to_string()),
+    };
+    ytdlp::open_folder(&dir)
+}
+
 #[tauri::command]
 fn open_logs_dir(app: tauri::AppHandle) -> Result<(), String> {
     let dir = config::logs_dir(&app).ok_or_else(|| "E_NO_LOGS|log folder unavailable".to_string())?;
@@ -79,6 +92,7 @@ pub fn run() {
             set_log_debug,
             logs_path,
             open_logs_dir,
+            open_out_folder,
             ytdlp::tools_status,
             ytdlp::probe,
             config::config_paths,

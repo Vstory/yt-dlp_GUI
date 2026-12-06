@@ -80,6 +80,15 @@ async function openLogs() {
   }
 }
 
+/** A finished task points at a file that may already be gone; the hint says so instead of a dead click. */
+async function openOutFolder(path: string) {
+  try {
+    await invoke('open_out_folder', { path })
+  } catch {
+    flashHint(localized('E_OPEN_DIR'))
+  }
+}
+
 watch(cookiesEnabled, (value) => localStorage.setItem('useCookies', value ? '1' : '0'))
 
 const toolMissing = computed(() => !!status.value && !status.value.ytdlp.found)
@@ -190,7 +199,7 @@ async function startDownload() {
       <p class="muted">{{ t('media.empty') }}</p>
     </section>
 
-    <TaskList v-if="tasks.length" :tasks="tasks" @cancel="cancel" />
+    <TaskList v-if="tasks.length" :tasks="tasks" @cancel="cancel" @open-folder="openOutFolder" />
     <LogPanel
       :lines="logLines"
       :debug="logDebug"

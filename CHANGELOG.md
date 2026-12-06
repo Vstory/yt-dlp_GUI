@@ -12,6 +12,9 @@ This project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0.htm
 - added daily log files: `Logs/gui/` records app-side events, `Logs/yt-dlp/` keeps the tool's own output verbatim, one file per day each with seven days kept and older ones pruned at startup
 - added a `Debug` switch to the log panel that takes effect on the running process at once, plus a shortcut that opens the log folder
 - added the requested and the actually used format to each download's log
+- added an `Open folder` button to finished downloads that opens the folder the file landed in
+- added a dark palette that follows the operating system's setting
+- added clipboard autofill: when the window regains focus and the URL field is empty, the link on the clipboard is offered
 
 ### Changed
 - moved the cookie folder to `Data/Cookies`, with a one-time migration out of the old `<yt-dlp dir>/Cookies` that copies, reads back and compares before removing the old files
