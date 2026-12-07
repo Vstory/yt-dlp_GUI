@@ -332,7 +332,10 @@
       "badge": "{n} setting(s) need fixing"
     },
     "reset": "Reset",
-    "advanced": "Advanced ({n})"
+    "groupSet": "{n} set",
+    "groupBad": "{n} to fix",
+    "expandAll": "Expand all",
+    "collapseAll": "Collapse all"
   },
   "theme": {
     "label": "Theme",

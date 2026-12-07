@@ -3,15 +3,18 @@ import { computed, nextTick, ref, watch } from 'vue'
 import { useI18n } from 'vue-i18n'
 import OptionRow from './OptionRow.vue'
 import DerivedRow from './DerivedRow.vue'
-import { groups, panel, rows } from '../lib/options'
+import { groups, isAdvanced, panel, rows } from '../lib/options'
+import { groupsWithProblems, tallyOf } from '../lib/groups'
 import { keyForFlag } from '../lib/invalid'
 import { checkOf, parseRule } from '../lib/validate'
 import { problemText } from '../lib/validateText'
-import type { Group, ManagedKey, OptionValue, PanelRow, YtdlpOptions } from '../lib/options'
+import type { Group, ManagedKey, OptionValue, PanelRow } from '../lib/options'
 import type { Derived } from '../lib/derive'
 import type { ConfigLayout, WriteState } from '../composables/useConfig'
 import type { DecodedError } from '../lib/errorCode'
+import type { InvalidOption } from '../lib/invalid'
 import type { Problem } from '../lib/validate'
+import type { YtdlpOptions } from '../lib/options'
 
 const props = defineProps<{
   layout: ConfigLayout | null
@@ -19,7 +22,8 @@ const props = defineProps<{
   derived: Derived
   state: WriteState
   error: DecodedError | null
-  /** A row the download gate asked for: the page opens it and scrolls to it. */
+  invalid: InvalidOption[]
+  /** A row the download gate asked for: the page opens its group and scrolls to it. */
   focus: string | null
 }>()
 const emit = defineEmits<{
@@ -76,31 +80,41 @@ const stateText = computed(() => {
   }
 })
 
-type ManagedRow = Extract<PanelRow, { kind: 'managed' }>
-
-/** Only a managed row can sit behind the disclosure; derived rows are always worth seeing. */
-const isFolded = (row: PanelRow): row is ManagedRow =>
-  row.kind === 'managed' && rows[row.key].advanced === true
-
-const grouped = computed(() =>
-  groups.map((group) => ({
-    group,
-    common: panel[group].filter((row): boolean => !isFolded(row)),
-    advanced: panel[group].filter((row): row is ManagedRow => isFolded(row)),
-  })),
-)
-
 function idOf(row: PanelRow): string {
   return row.kind === 'managed' ? row.key : `derived:${row.field}`
 }
 
-/** Which disclosures the user opened; a UI habit, so it lives beside the panel rather than in the conf. */
-const OPEN_KEY = 'configAdvancedGroups'
-const open = ref<Set<Group>>(loadOpen())
+/**
+ * One block per group, carrying its own tallies. Rows keep their declared order with the rarely
+ * used ones last: the group is already the fold, so nesting a second disclosure inside it would ask
+ * the user to open two things to reach one value.
+ */
+const grouped = computed(() =>
+  groups.map((group) => {
+    const tally = tallyOf(group, props.options, props.invalid)
+    return {
+      group,
+      rows: [...panel[group]].sort((a, b) => Number(isLongTail(a)) - Number(isLongTail(b))),
+      set: tally.set,
+      bad: tally.bad,
+    }
+  }),
+)
 
-function loadOpen(): Set<Group> {
+function isLongTail(row: PanelRow): boolean {
+  return row.kind === 'managed' && isAdvanced(row.key)
+}
+
+/**
+ * Which groups are shut. A view habit, not a setting: it lives in localStorage because anything
+ * written into the conf has to be something yt-dlp can read.
+ */
+const COLLAPSE_KEY = 'config.collapsed'
+const collapsed = ref<Set<Group>>(loadCollapsed())
+
+function loadCollapsed(): Set<Group> {
   try {
-    const parsed: unknown = JSON.parse(localStorage.getItem(OPEN_KEY) ?? '[]')
+    const parsed: unknown = JSON.parse(localStorage.getItem(COLLAPSE_KEY) ?? '[]')
     if (!Array.isArray(parsed)) return new Set()
     return new Set(parsed.filter((name): name is Group => groups.includes(name as Group)))
   } catch {
@@ -108,24 +122,57 @@ function loadOpen(): Set<Group> {
   }
 }
 
-function toggle(group: Group) {
-  const next = new Set(open.value)
+function persist(): void {
+  localStorage.setItem(COLLAPSE_KEY, JSON.stringify([...collapsed.value]))
+}
+
+const isShut = (group: Group): boolean => collapsed.value.has(group)
+
+function toggle(group: Group): void {
+  const next = new Set(collapsed.value)
   if (next.has(group)) next.delete(group)
   else next.add(group)
-  open.value = next
-  localStorage.setItem(OPEN_KEY, JSON.stringify([...next]))
+  collapsed.value = next
+  persist()
+}
+
+/**
+ * A shut group must not be able to hide a mistake: whenever the set of refused rows changes, the
+ * groups holding one open themselves. They stay open afterwards — re-closing is the user's call, not
+ * something the panel keeps undoing.
+ */
+watch(
+  () => props.invalid,
+  (list) => {
+    if (!list.length) return
+    const next = new Set(collapsed.value)
+    let opened = false
+    for (const group of groupsWithProblems(list)) opened = next.delete(group) || opened
+    if (opened) {
+      collapsed.value = next
+      persist()
+    }
+  },
+  { immediate: true },
+)
+
+const allShut = computed(() => groups.every(isShut))
+
+function toggleAll(): void {
+  collapsed.value = allShut.value ? new Set() : new Set(groups)
+  persist()
 }
 
 const card = ref<HTMLElement | null>(null)
 
 /** Opening the group is what puts the row into the DOM, hence the wait before scrolling to it. */
-async function reveal(key: string) {
+async function reveal(key: string): Promise<void> {
   const group = groups.find((name) => panel[name].some((row) => idOf(row) === key))
-  if (group && !open.value.has(group)) {
-    const next = new Set(open.value)
-    next.add(group)
-    open.value = next
-    localStorage.setItem(OPEN_KEY, JSON.stringify([...next]))
+  if (group && isShut(group)) {
+    const next = new Set(collapsed.value)
+    next.delete(group)
+    collapsed.value = next
+    persist()
   }
   await nextTick()
   card.value?.querySelector(`[data-key="${CSS.escape(key)}"]`)?.scrollIntoView({ block: 'center' })
@@ -134,6 +181,7 @@ async function reveal(key: string) {
 /** `immediate`, because the gate may have asked for a row before this card was ever shown. */
 watch(() => props.focus, (key) => { if (key) void reveal(key) }, { immediate: true })
 
+defineExpose({ allShut, toggleAll })
 </script>
 
 <template>
@@ -156,38 +204,34 @@ watch(() => props.focus, (key) => { if (key) void reveal(key) }, { immediate: tr
     <p v-if="errorText" class="warn">{{ errorText }}</p>
 
     <div v-for="entry in grouped" :key="entry.group" class="group">
-      <h3>{{ t(`config.group.${entry.group}`) }}</h3>
-      <template v-for="row in entry.common" :key="idOf(row)">
-        <DerivedRow
-          v-if="row.kind === 'derived'"
-          :field="row.field"
-          :state="derived"
-          @update="(patch) => emit('updateDerived', patch)"
-        />
-        <OptionRow
-          v-else
-          :option-key="row.key"
-          :spec="rows[row.key]"
-          :value="options[row.key]"
-          @update="(value) => emit('update', row.key, value)"
-        />
-      </template>
-      <template v-if="entry.advanced.length">
-        <button class="disclosure" @click="toggle(entry.group)">
-          <span class="caret" :class="{ open: open.has(entry.group) }">▸</span>
-          {{ t('config.advanced', { n: entry.advanced.length }) }}
-        </button>
-        <template v-if="open.has(entry.group)">
+      <button
+        class="group-head"
+        :aria-expanded="!isShut(entry.group)"
+        @click="toggle(entry.group)"
+      >
+        <span class="caret" :class="{ open: !isShut(entry.group) }">▸</span>
+        <span class="name">{{ t(`config.group.${entry.group}`) }}</span>
+        <span v-if="entry.set" class="pill">{{ t('config.groupSet', { n: entry.set }) }}</span>
+        <span v-if="entry.bad" class="pill bad">{{ t('config.groupBad', { n: entry.bad }) }}</span>
+      </button>
+
+      <div v-if="!isShut(entry.group)" class="rows">
+        <template v-for="row in entry.rows" :key="idOf(row)">
+          <DerivedRow
+            v-if="row.kind === 'derived'"
+            :field="row.field"
+            :state="derived"
+            @update="(patch) => emit('updateDerived', patch)"
+          />
           <OptionRow
-            v-for="row in entry.advanced"
-            :key="row.key"
+            v-else
             :option-key="row.key"
             :spec="rows[row.key]"
             :value="options[row.key]"
             @update="(value) => emit('update', row.key, value)"
           />
         </template>
-      </template>
+      </div>
     </div>
   </section>
 </template>
@@ -200,13 +244,6 @@ watch(() => props.focus, (key) => { if (key) void reveal(key) }, { immediate: tr
 .head { display: flex; align-items: center; justify-content: space-between; gap: 10px; }
 .title { display: flex; align-items: baseline; gap: 8px; min-width: 0; }
 h2 { margin: 0; font-size: 13px; font-weight: 600; }
-/* A section head, not a row label: the groups are the only navigation this panel has. */
-h3 {
-  margin: 0; font-size: 12px; font-weight: 700; text-transform: uppercase;
-  letter-spacing: .05em; color: var(--text);
-}
-.group { display: flex; flex-direction: column; gap: 6px; }
-.group + .group { margin-top: 8px; padding-top: 12px; border-top: 1px solid var(--line); }
 .state { font-size: 11px; color: var(--muted); }
 .state.failed { color: var(--bad); }
 .conf {
@@ -224,12 +261,29 @@ h3 {
   border-radius: 6px; padding: 2px 8px; font-size: 12px; cursor: pointer;
 }
 .ghost:hover { border-color: var(--accent); }
-.disclosure {
-  display: flex; align-items: center; gap: 6px; align-self: flex-start;
-  background: transparent; border: 0; padding: 2px 0; cursor: pointer;
-  color: var(--muted); font: inherit; font-size: 11px;
+
+.group { display: flex; flex-direction: column; }
+.group + .group { border-top: 1px solid var(--line); }
+/* Same height shut or open: only the caret turns and the rows below appear, so the header does not
+   move under the cursor that just clicked it. */
+.group-head {
+  display: flex; align-items: center; gap: 8px;
+  min-height: 40px; padding: 0;
+  background: transparent; border: 0; cursor: pointer;
+  color: var(--text); font: inherit; text-align: left;
 }
-.disclosure:hover { color: var(--text); }
-.caret { display: inline-block; transition: transform .12s ease; }
+.group-head:hover .name { color: var(--accent); }
+.caret {
+  display: inline-block; width: 10px; flex: 0 0 auto;
+  color: var(--muted); font-size: 10px;
+  transition: transform .12s ease;
+}
 .caret.open { transform: rotate(90deg); }
+.name { font-size: 13px; font-weight: 600; }
+.pill {
+  font-size: 10px; line-height: 1.6; padding: 0 6px; border-radius: 999px;
+  color: var(--accent); border: 1px solid var(--accent);
+}
+.pill.bad { color: var(--on-accent); background: var(--bad); border-color: var(--bad); }
+.rows { display: flex; flex-direction: column; padding-bottom: 8px; }
 </style>

@@ -332,7 +332,10 @@
       "badge": "{n} 项配置待修正"
     },
     "reset": "重置",
-    "advanced": "更多参数（{n}）"
+    "groupSet": "已设置 {n}",
+    "groupBad": "{n} 处待修正",
+    "expandAll": "全部展开",
+    "collapseAll": "全部收起"
   },
   "theme": {
     "label": "主题",
