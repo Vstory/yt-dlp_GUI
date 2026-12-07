@@ -230,11 +230,11 @@ mod tests {
     fn values_are_written_after_their_key() {
         let text = render(&opts(json!({
             "-f": "bv*[height<=1080]+ba/b",
-            "--proxy": "127.0.0.1:1080"
+            "--proxy": "http://127.0.0.1:1080"
         })))
         .unwrap();
         assert_eq!(line(&text, "--format"), Some("--format bv*[height<=1080]+ba/b"));
-        assert_eq!(line(&text, "--proxy"), Some("--proxy 127.0.0.1:1080"));
+        assert_eq!(line(&text, "--proxy"), Some("--proxy http://127.0.0.1:1080"));
     }
 
     #[test]
@@ -275,7 +275,7 @@ mod tests {
     #[test]
     fn order_follows_the_managed_list_not_the_map() {
         let text = render(&opts(json!({
-            "--proxy": "127.0.0.1:1080",
+            "--proxy": "http://127.0.0.1:1080",
             "-f": "bv*+ba",
             "--no-mtime": true
         })))
