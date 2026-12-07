@@ -218,7 +218,7 @@ defineExpose({ allShut, toggleAll })
    move under the cursor that just clicked it. */
 .group-head {
   display: flex; align-items: center; gap: 8px;
-  width: 100%; min-height: 40px; padding: 0 12px;
+  width: 100%; min-height: 44px; padding: 0 14px;
   background: transparent; border: 0; cursor: pointer;
   color: var(--text); font: inherit; text-align: left;
 }
@@ -229,13 +229,13 @@ defineExpose({ allShut, toggleAll })
   transition: transform .12s ease;
 }
 .caret.open { transform: rotate(90deg); }
-.name { font-size: 13px; font-weight: 600; }
+.name { font-size: 14px; font-weight: 600; }
 /* The tallies belong to the right edge, where they are found by a glance down the shut cards. */
 .name { margin-right: auto; }
 .pill {
-  font-size: 10px; font-weight: 400; line-height: 1.6; padding: 0 6px; border-radius: 999px;
+  font-size: 11px; font-weight: 400; line-height: 1.7; padding: 0 8px; border-radius: 999px;
   color: var(--accent); border: 1px solid var(--accent);
 }
 .pill.bad { color: var(--on-accent); background: var(--bad); border-color: var(--bad); }
-.rows { display: flex; flex-direction: column; padding: 0 12px 8px; }
+.rows { display: flex; flex-direction: column; padding: 0 14px 10px; }
 </style>

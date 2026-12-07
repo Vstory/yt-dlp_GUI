@@ -141,7 +141,7 @@ function onYtdlpLevel(event: Event): void {
 .segment.on { background: var(--panel); color: var(--text); }
 .count { font-size: 10px; color: var(--muted); }
 .segment.on .count { color: var(--accent); }
-.pick { display: inline-flex; align-items: center; gap: 6px; font-size: 11px; color: var(--muted); }
+.pick { display: inline-flex; align-items: center; gap: 6px; font-size: 12px; color: var(--muted); }
 .pick select,
 .date,
 .search {
@@ -152,13 +152,13 @@ function onYtdlpLevel(event: Event): void {
 .filters { display: flex; align-items: center; flex-wrap: wrap; gap: 6px; }
 .chip {
   background: transparent; border: 1px solid var(--line); border-radius: 999px;
-  padding: 0 9px; font: inherit; font-size: 11px; line-height: 1.7;
+  padding: 0 10px; font: inherit; font-size: 12px; line-height: 1.8;
   color: var(--muted); cursor: pointer;
 }
 .chip:hover { color: var(--text); border-color: var(--accent); }
 .chip.on { color: var(--on-accent); background: var(--accent); border-color: var(--accent); }
 .chip.on.error { background: var(--bad); border-color: var(--bad); }
 .search { flex: 1 1 160px; min-width: 120px; cursor: text; max-width: 320px; user-select: text; }
-.auto { display: inline-flex; align-items: center; gap: 5px; font-size: 11px; color: var(--muted); cursor: pointer; }
+.auto { display: inline-flex; align-items: center; gap: 5px; font-size: 12px; color: var(--muted); cursor: pointer; }
 .auto input { accent-color: var(--accent); margin: 0; cursor: pointer; }
 </style>

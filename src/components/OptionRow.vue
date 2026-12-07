@@ -202,8 +202,8 @@ function reset() {
 .row {
   display: flex;
   flex-direction: column;
-  gap: 3px;
-  padding: 7px 0;
+  gap: 5px;
+  padding: 10px 0;
 }
 .row:first-child { padding-top: 2px; }
 
@@ -214,19 +214,19 @@ function reset() {
   min-width: 0;
 }
 .key {
-  font: 600 12px/1.4 ui-monospace, Consolas, monospace; color: var(--text);
+  font: 600 14px/1.45 ui-monospace, Consolas, monospace; color: var(--text);
   overflow: hidden; text-overflow: ellipsis; white-space: nowrap; user-select: text;
 }
 .short {
-  font: 11px/1.4 ui-monospace, Consolas, monospace; color: var(--muted);
+  font: 12px/1.45 ui-monospace, Consolas, monospace; color: var(--muted);
   user-select: text;
 }
 /* Push the badge and reset to the right edge of the head line, whatever the name length. */
 .badge { margin-left: auto; }
 .badge,
 .reset {
-  font-size: 10px; letter-spacing: .02em; line-height: 1.6;
-  border: 1px solid var(--line); border-radius: 4px; padding: 0 5px;
+  font-size: 11px; letter-spacing: .02em; line-height: 1.7;
+  border: 1px solid var(--line); border-radius: 4px; padding: 0 7px;
   color: var(--muted); background: transparent; text-transform: uppercase;
   flex: 0 0 auto;
 }
@@ -238,7 +238,7 @@ function reset() {
 .reset:hover { color: var(--text); border-color: var(--accent); }
 
 .desc {
-  margin: 0; font-size: 11px; line-height: 1.45; color: var(--muted);
+  margin: 0; font-size: 13px; line-height: 1.5; color: var(--muted);
   user-select: text;
 }
 
@@ -249,12 +249,12 @@ function reset() {
 .field > input,
 .field > select {
   background: var(--bg); color: var(--text);
-  border: 1px solid var(--line); border-radius: 6px; padding: 5px 8px;
-  font: inherit; font-size: 12px; user-select: text;
+  border: 1px solid var(--line); border-radius: 6px; padding: 7px 10px;
+  font: inherit; font-size: 13px; user-select: text;
 }
 /* Inputs carry paths and templates and want the room; a select only ever shows a short word. */
-.field > input { width: 100%; max-width: 520px; }
-.field > select { width: 100%; max-width: 240px; cursor: pointer; }
+.field > input { width: 100%; max-width: 560px; }
+.field > select { width: 100%; max-width: 260px; cursor: pointer; }
 .field > input:focus,
 .field > select:focus { outline: none; border-color: var(--accent); }
 .field > input.bad { border-color: var(--bad); }
@@ -263,20 +263,20 @@ function reset() {
 /* The complaint sits between the paragraph and the box: the paragraph explains what the option
    does, the complaint explains why the value was refused. */
 .error {
-  margin: 0; font-size: 11px; line-height: 1.35; color: var(--bad);
+  margin: 0; font-size: 12px; line-height: 1.45; color: var(--bad);
   user-select: text;
 }
 /* A chip row scrolls sideways instead of wrapping: a wrapping row changes the height of the panel
    under the user's cursor while they are reading it. */
 .chips {
-  display: flex; gap: 4px; overflow-x: auto; max-width: 520px; padding: 1px 0 2px;
+  display: flex; gap: 5px; overflow-x: auto; max-width: 560px; padding: 1px 0 2px;
   scrollbar-width: thin;
 }
 .chip {
   flex: 0 0 auto; cursor: pointer; white-space: nowrap;
-  font: inherit; font-size: 11px; line-height: 1.6;
+  font: inherit; font-size: 12px; line-height: 1.7;
   color: var(--muted); background: transparent;
-  border: 1px solid var(--line); border-radius: 999px; padding: 0 8px;
+  border: 1px solid var(--line); border-radius: 999px; padding: 0 10px;
   transition: color .08s, border-color .08s, transform .08s, background .08s;
 }
 .chip:hover { color: var(--text); border-color: var(--accent); transform: translateY(-1px); }
@@ -284,7 +284,7 @@ function reset() {
 .switch {
   display: inline-flex; align-items: center; gap: 7px; cursor: pointer;
   align-self: flex-start; padding: 3px 0;
-  font-size: 12px; color: var(--text);
+  font-size: 13px; color: var(--text);
 }
 .switch input { cursor: pointer; accent-color: var(--accent); margin: 0; }
 </style>

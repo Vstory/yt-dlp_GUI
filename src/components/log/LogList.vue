@@ -42,13 +42,13 @@ watch(
 .list {
   flex: 1; min-height: 0; overflow: auto;
   background: var(--bg); border: 1px solid var(--line); border-radius: 8px;
-  padding: 6px 8px; font: 11px/1.6 ui-monospace, Consolas, monospace;
+  padding: 8px 10px; font: 12px/1.7 ui-monospace, Consolas, monospace;
 }
 .empty { margin: 8px; color: var(--muted); font-family: inherit; }
 .line {
   display: grid;
-  grid-template-columns: 58px 52px 46px minmax(0, 1fr);
-  gap: 8px;
+  grid-template-columns: 66px 60px 54px minmax(0, 1fr);
+  gap: 10px;
   white-space: pre;
   min-width: max-content;
 }
