@@ -6,6 +6,20 @@ This project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0.htm
 
 **English** · [简体中文](CHANGELOG.zh-CN.md)
 
+## [0.1.0-alpha.18] - 2026-12-08
+
+### Changed
+- changed each of the seven groups into its own card: bordered, spaced, and reduced to a single header line when shut, instead of a rule inside one long card
+- changed the group headers to carry their "N set" and "N to fix" counts on the right edge, so a shut page reads as two columns of numbers
+- raised the config page's type to the rest of the app's baseline: descriptions 11px to 13px, fields 12px to 13px, flag names 12px to 14px, group headers 40px to 44px; the two things one actually reads were two to three steps below every other page
+- raised the log list from 11px to 12px, widening the time, level and source columns to match
+- changed the seven rows the panel composes itself (content, max height, format expression, retry sleep, wait between downloads, SponsorBlock, categories) to the same three-line layout as an option row, with their note promoted to a normal description line; they were name / control / small print in three columns, a second layout sitting in the same list
+- added a default/set badge and a reset button to those seven rows
+
+### Fixed
+- fixed jumping to a refused row from the new-download page landing on the group header, not the row, when the row belonged to the panel
+- fixed the config page showing two "Config" titles; the config file path moved to the title line
+
 ## [0.1.0-alpha.17] - 2026-12-08
 
 ### Added

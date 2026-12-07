@@ -33,7 +33,7 @@ Four views behind a left sidebar. Switching keeps each view's state, so a downlo
 |---|---|
 | **New download** | URL box, cookie toggle, the info card, then the download button |
 | **Tasks** | every task, filtered into All / Running / Finished / Failed with live counts; retry, cancel and open-folder per row |
-| **Config** | seven foldable option groups — each row carries yt-dlp's own description, a default/set badge and a reset — plus import and the conf path |
+| **Config** | seven option groups, one card each and foldable — every row carries yt-dlp's own description, a default/set badge and a reset — plus import and the conf path |
 | **Log** | one timeline merged from `Logs/gui` and `Logs/yt-dlp`, filtered by source, level and text |
 
 The window carries no browser affordances: right-clicking shows no page menu outside text fields,
