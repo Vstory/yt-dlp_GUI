@@ -183,9 +183,13 @@
       ]
     },
     {
-      "key": "--user-agent",
+      "key": "--add-headers",
+      "legacy": [
+        "--user-agent"
+      ],
       "kind": "value",
-      "check": "free"
+      "check": "free",
+      "wrap": "User-Agent: "
     },
     {
       "key": "--force-ipv4",

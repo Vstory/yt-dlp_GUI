@@ -32,6 +32,14 @@ struct OptionSpec {
     /// The value rule from the same JSON the front end judges by; see `super::validate`.
     #[serde(default)]
     check: Option<String>,
+    /// A header line: what the GUI stores is the part after this prefix, what the file needs is the
+    /// whole `Name: value` pair. `--add-headers` is the only row built this way.
+    #[serde(default)]
+    wrap: Option<String>,
+    /// Spellings earlier releases wrote (`--user-agent`). Recognised on import so an upgraded conf
+    /// keeps its setting; never written, because the row moved to the documented flag.
+    #[serde(default)]
+    legacy: Vec<String>,
 }
 
 #[derive(Deserialize, PartialEq, Eq, Clone, Copy, Debug)]
@@ -48,18 +56,33 @@ pub struct Resolved {
     pub kind: Kind,
     /// The token was the `--no-…` spelling, so the value it stands for is `false`.
     pub off: bool,
+    /// The prefix the file needs in front of the stored value; `None` for `legacy` spellings, whose
+    /// value is already bare.
+    pub wrap: Option<&'static str>,
+    /// Matched a spelling this release no longer writes.
+    pub legacy: bool,
 }
 
 pub fn resolve(token: &str) -> Option<Resolved> {
     for spec in specs() {
-        let off = if spec.key == token || spec.aliases.iter().any(|alias| alias.as_str() == token) {
-            false
+        let (off, legacy) = if spec.key == token
+            || spec.aliases.iter().any(|alias| alias.as_str() == token)
+        {
+            (false, false)
+        } else if spec.legacy.iter().any(|old| old.as_str() == token) {
+            (false, true)
         } else if spec.off.as_deref() == Some(token) {
-            true
+            (true, false)
         } else {
             continue;
         };
-        return Some(Resolved { key: spec.key.as_str(), kind: spec.kind, off });
+        return Some(Resolved {
+            key: spec.key.as_str(),
+            kind: spec.kind,
+            off,
+            wrap: if legacy { None } else { spec.wrap.as_deref() },
+            legacy,
+        });
     }
     None
 }
@@ -133,7 +156,12 @@ pub fn render(options: &Map<String, Value>) -> Result<String, String> {
                     if let Some(rule) = super::validate::judge(spec.check.as_deref(), trimmed, cfg!(windows)) {
                         return Err(refusal(rule, written(spec)));
                     }
-                    push_value(&mut text, written(spec), trimmed)?;
+                    // The rule judges what the user typed; the file gets the whole header pair.
+                    let line = match &spec.wrap {
+                        Some(prefix) => format!("{prefix}{trimmed}"),
+                        None => trimmed.to_string(),
+                    };
+                    push_value(&mut text, written(spec), &line)?;
                 }
             }
         }
@@ -206,6 +234,23 @@ mod tests {
         assert_eq!(line(&text, "--extract-audio"), Some("--extract-audio"));
         assert_eq!(line(&text, "--no-mtime"), Some("--no-mtime"));
         assert!(!text.contains("-x"));
+    }
+
+    #[test]
+    fn a_header_row_writes_the_whole_pair() {
+        let text = render(&opts(json!({ "--add-headers": "Mozilla/5.0 (X11; Linux)" }))).unwrap();
+        assert_eq!(
+            line(&text, "--add-headers"),
+            Some("--add-headers \"User-Agent: Mozilla/5.0 (X11; Linux)\"")
+        );
+    }
+
+    /// The old spelling is read, never written: the row moved to the documented flag.
+    #[test]
+    fn the_old_user_agent_spelling_is_never_written() {
+        let text = render(&opts(json!({ "--add-headers": "Mozilla/5.0" }))).unwrap();
+        assert_eq!(line(&text, "--user-agent"), None);
+        assert_eq!(line(&text, "--add-headers"), Some("--add-headers \"User-Agent: Mozilla/5.0\""));
     }
 
     #[test]

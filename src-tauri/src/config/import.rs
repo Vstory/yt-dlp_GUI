@@ -159,8 +159,25 @@ fn collect(
                     }
                     Kind::Value => {
                         if let Some(value) = tokens.get(at + 1) {
-                            options.insert(hit.key.to_string(), Value::String(value.clone()));
-                            *taken += 1;
+                            // A header row stores only its value, so the header name has to come
+                            // off. A `--add-headers` line for some other header is not ours and
+                            // stays out of the panel — it would otherwise land in the User-Agent box.
+                            let stored = match hit.wrap {
+                                None => Some(value.clone()),
+                                Some(prefix) => strip_header(value, prefix).map(str::to_string),
+                            };
+                            match stored {
+                                Some(stored) => {
+                                    options.insert(hit.key.to_string(), Value::String(stored));
+                                    *taken += 1;
+                                }
+                                None => ignored.push(Ignored {
+                                    file: file.clone(),
+                                    line: index + 1,
+                                    text: format!("{token} {value}"),
+                                    note: None,
+                                }),
+                            }
                             at += 2;
                         } else {
                             at += 1;
@@ -189,6 +206,18 @@ fn collect(
             }
         }
     }
+}
+
+/// `User-Agent: Mozilla/5.0` against the row's `User-Agent: ` prefix. The name is compared without
+/// case and the space after the colon is optional: that half is typed by hand.
+fn strip_header<'a>(value: &'a str, prefix: &str) -> Option<&'a str> {
+    let colon = prefix.find(':')?;
+    let name = &prefix[..colon];
+    let rest = value.get(name.len()..)?;
+    if !rest.starts_with(':') || !value.get(..name.len())?.eq_ignore_ascii_case(name) {
+        return None;
+    }
+    Some(rest[1..].trim_start())
 }
 
 fn cookies_note(token: &str) -> Option<&'static str> {
@@ -250,6 +279,36 @@ mod tests {
         let (_, ignored) = parse("--cookies C:/a.txt\n");
         assert_eq!(ignored[0].note, Some("cookies"));
         assert_eq!(ignored[0].text, "--cookies C:/a.txt");
+    }
+
+    #[test]
+    fn a_header_line_keeps_only_its_value() {
+        let (options, ignored) = parse("--add-headers \"User-Agent: Mozilla/5.0 (X11)\"\n");
+        assert_eq!(options["--add-headers"], Value::String("Mozilla/5.0 (X11)".into()));
+        assert!(ignored.is_empty());
+    }
+
+    #[test]
+    fn the_header_name_is_matched_without_case_or_the_optional_space() {
+        let (options, _) = parse("--add-headers \"user-agent:Mozilla/5.0\"\n");
+        assert_eq!(options["--add-headers"], Value::String("Mozilla/5.0".into()));
+    }
+
+    /// The GUI owns the file, so a header it cannot represent is reported and dropped rather than
+    /// landing in the User-Agent box or being silently rewritten as a User-Agent.
+    #[test]
+    fn another_header_is_reported_and_left_out() {
+        let (options, ignored) = parse("--add-headers \"Referer: https://example.com\"\n");
+        assert!(options.is_empty());
+        assert_eq!(ignored.len(), 1);
+        assert_eq!(ignored[0].text, "--add-headers Referer: https://example.com");
+    }
+
+    /// alpha.16 wrote `--user-agent`, and the value there is bare.
+    #[test]
+    fn the_old_user_agent_line_still_loads() {
+        let (options, _) = parse("--user-agent Mozilla/5.0\n");
+        assert_eq!(options["--add-headers"], Value::String("Mozilla/5.0".into()));
     }
 
     #[test]

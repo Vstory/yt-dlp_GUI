@@ -221,7 +221,7 @@
       "embedChapters": "Write the chapter markers into the file.",
       "writeAutoSubs": "Also take the subtitles the platform generates, not only the uploaded ones.",
       "convertSubs": "Convert the downloaded subtitles into another format. Needs ffmpeg on PATH.",
-      "userAgent": "Browser identity to send with every request. yt-dlp hides this flag from its own --help.",
+      "userAgent": "Browser identity to send with every request. Written as an --add-headers line, because yt-dlp hides its own --user-agent flag.",
       "forceIpv4": "Resolve and connect over IPv4 only, for networks where IPv6 stalls.",
       "remoteComponents": "What yt-dlp may fetch from the network, for example ejs:github. Some JS challenges need it.",
       "jsRuntimes": "Which JavaScript runtime to use, for example node or deno. Empty lets yt-dlp pick one from PATH.",

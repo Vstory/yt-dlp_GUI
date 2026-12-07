@@ -221,7 +221,7 @@
       "embedChapters": "把章节标记写进文件。",
       "writeAutoSubs": "除了上传的字幕，把平台自动生成的字幕也一起下。",
       "convertSubs": "把下到的字幕转成别的格式，需要 PATH 上有 ffmpeg。",
-      "userAgent": "每个请求使用的浏览器标识。yt-dlp 把它从自己的 --help 里藏了起来。",
+      "userAgent": "每个请求使用的浏览器标识。yt-dlp 把自带的 --user-agent 藏了起来，所以写成 --add-headers 行。",
       "forceIpv4": "只用 IPv4 解析和连接，用在 IPv6 会卡住的网络。",
       "remoteComponents": "允许 yt-dlp 从网上取什么组件，例如 ejs:github；部分 JS 挑战需要它。",
       "jsRuntimes": "用哪个 JS 运行时，例如 node 或 deno。留空由 yt-dlp 自己在 PATH 上找一个。",

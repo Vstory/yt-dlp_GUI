@@ -44,7 +44,7 @@ export type ManagedKey =
   | '--embed-chapters'
   | '--write-auto-subs'
   | '--convert-subs'
-  | '--user-agent'
+  | '--add-headers'
   | '--force-ipv4'
   | '--remote-components'
   | '--js-runtimes'
@@ -247,7 +247,7 @@ export const rows: Record<ManagedKey, RowSpec> = {
     label: 'proxy',
     control: { type: 'text', placeholder: 'http://127.0.0.1:1080' },
   },
-  '--user-agent': {
+  '--add-headers': {
     group: 'network',
     label: 'userAgent',
     control: { type: 'text', placeholder: 'Mozilla/5.0 …' },
@@ -379,7 +379,7 @@ export const panel: Record<Group, PanelRow[]> = {
   ],
   network: [
     m('--proxy'),
-    m('--user-agent'),
+    m('--add-headers'),
     m('--force-ipv4'),
     m('-N'),
     m('-r'),
