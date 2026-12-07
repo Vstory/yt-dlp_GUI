@@ -117,6 +117,27 @@ function commitDraft(field: DraftField) {
   emit('update', { [field]: result.emit ?? '' } as Partial<Derived>)
 }
 
+/**
+ * What "back to the default" means per row. The rows are grouped differently from the state's own
+ * fields (`retry` owns three), so the table is spelled out rather than read off `defaults`.
+ */
+const RESET: Record<DerivedField, Partial<Derived>> = {
+  content: { content: 'both' },
+  maxHeight: { maxHeight: '' },
+  formatExpr: { formatExpr: '' },
+  retry: { retryMode: 'off' },
+  sleep: { sleepMin: '', sleepMax: '' },
+  sponsor: { sponsorMode: 'off' },
+  categories: { sponsorCategories: [] },
+}
+
+function resetRow() {
+  // A reset is also "stop arguing about this box": the value the user was told off about is gone, so
+  // the complaint goes with it — and the watcher above is then free to sync the drafts again.
+  for (const key of Object.keys(problems) as DraftField[]) problems[key] = null
+  emit('update', RESET[props.field])
+}
+
 function revertDraft(field: DraftField) {
   drafts[field] = props.state[field]
   problems[field] = null
@@ -130,12 +151,18 @@ function toggleCategory(name: string, on: boolean) {
 </script>
 
 <template>
-  <div class="row">
-    <code class="key" :class="{ derived: true }" :title="t('config.derived.note')">{{
-      t(`config.derived.${field}`)
-    }}</code>
+  <div class="row" :data-key="'derived:' + field">
+    <div class="head">
+      <code class="key" :title="t('config.derived.note')">{{ t(`config.derived.${field}`) }}</code>
+      <span class="badge" :class="{ on: active }">{{ active ? t('config.set') : t('config.default') }}</span>
+      <button v-if="active" type="button" class="reset" @click="resetRow">{{ t('config.reset') }}</button>
+    </div>
 
-    <div class="control">
+    <p class="desc">{{ t(`config.hint.${field}`) }}</p>
+
+    <p v-if="message" class="error">{{ t(message.key, message.params) }}</p>
+
+    <div class="field">
       <div v-if="field === 'content'" class="seg">
         <button
           v-for="choice in contentChoices"
@@ -275,51 +302,67 @@ function toggleCategory(name: string, on: boolean) {
           {{ name }}
         </label>
       </div>
-
-      <p v-if="message" class="error">{{ t(message.key, message.params) }}</p>
-      <p class="note">{{ t(`config.hint.${field}`) }}</p>
     </div>
-
-    <span class="badge" :class="{ on: active }">
-      {{ active ? t('config.set') : t('config.default') }}
-    </span>
   </div>
 </template>
 
 <style scoped>
+/* The same three lines as an option row — name, description, control — because these sit in the
+   same group as those and a second layout in the same list reads as a different kind of thing. */
 .row {
-  display: grid;
-  grid-template-columns: 176px minmax(0, 1fr) 44px;
-  align-items: start;
-  gap: 3px 12px;
-  padding: 8px 0;
+  display: flex;
+  flex-direction: column;
+  gap: 5px;
+  padding: 10px 0;
 }
-/* Dashed: these are the panel's own controls, not a yt-dlp option you could type at a shell. */
+.row:first-child { padding-top: 2px; }
+
+.head { display: flex; align-items: baseline; gap: 7px; min-width: 0; }
+/* Dotted underline: these are the panel's own controls, not a yt-dlp option you could type at a
+   shell. The name is Chinese prose rather than a flag, so it is set in the UI face, not monospace. */
 .key {
-  font: 13px/1.45 ui-monospace, Consolas, monospace; color: var(--muted);
-  border-bottom: 1px dotted var(--line); padding: 6px 0 1px;
-  overflow: hidden; text-overflow: ellipsis; white-space: nowrap;
+  font: 600 14px/1.45 "Segoe UI", "Microsoft YaHei UI", system-ui, sans-serif;
+  color: var(--text);
+  border-bottom: 1px dotted var(--line); padding-bottom: 1px;
+  overflow: hidden; text-overflow: ellipsis; white-space: nowrap; user-select: text;
 }
-.control { display: flex; align-items: center; gap: 6px; min-width: 0; flex-wrap: wrap; }
-/* `flex-basis: 100%` on the wrapped rows: the note and the complaint belong under the control. */
-.note, .error {
-  flex-basis: 100%; margin: 0; font-size: 12px; line-height: 1.45; max-width: 560px;
+.badge,
+.reset {
+  font-size: 11px; letter-spacing: .02em; line-height: 1.7;
+  border: 1px solid var(--line); border-radius: 4px; padding: 0 7px;
+  color: var(--muted); background: transparent; flex: 0 0 auto;
 }
-.note { color: var(--muted); }
-.error { color: var(--bad); }
-.control > input,
-.control > select {
+.badge { margin-left: auto; text-transform: uppercase; }
+.badge.on { color: var(--accent); border-color: var(--accent); }
+.reset { margin-left: -3px; cursor: pointer; }
+.reset:hover { color: var(--text); border-color: var(--accent); }
+
+.desc {
+  margin: 0; font-size: 13px; line-height: 1.5; color: var(--muted);
+  user-select: text;
+}
+.error {
+  margin: 0; font-size: 12px; line-height: 1.45; color: var(--bad);
+  user-select: text;
+}
+
+.field {
+  display: flex; align-items: center; gap: 6px; min-width: 0; flex-wrap: wrap;
+  padding-top: 1px;
+}
+.field > input,
+.field > select {
   flex: 1; min-width: 0; background: var(--bg); color: var(--text);
   border: 1px solid var(--line); border-radius: 6px; padding: 7px 10px;
   font: inherit; font-size: 13px; user-select: text;
 }
-.control > input:focus,
-.control > select:focus { outline: none; border-color: var(--accent); }
-.control > input.bad { border-color: var(--bad); }
-.control > input.bad:focus { border-color: var(--bad); }
-.control > select { cursor: pointer; }
-.control > select:disabled { opacity: .5; cursor: not-allowed; }
-.num { flex: none !important; width: 64px; }
+.field > input:focus,
+.field > select:focus { outline: none; border-color: var(--accent); }
+.field > input.bad { border-color: var(--bad); }
+.field > input.bad:focus { border-color: var(--bad); }
+.field > select { flex: 0 1 auto; max-width: 260px; cursor: pointer; }
+.field > select:disabled { opacity: .5; cursor: not-allowed; }
+.num { flex: none !important; width: 72px; }
 .dash { color: var(--muted); font-size: 13px; }
 .hint { font-size: 12px; color: var(--muted); flex: none; }
 .seg { display: inline-flex; border: 1px solid var(--line); border-radius: 6px; overflow: hidden; }
@@ -330,7 +373,7 @@ function toggleCategory(name: string, on: boolean) {
 .seg button + button { border-left: 1px solid var(--line); }
 .seg button:hover { color: var(--text); }
 .seg button.active { background: var(--accent); color: var(--on-accent); }
-.tags { display: flex; flex-wrap: wrap; gap: 4px; min-width: 0; }
+.tags { display: flex; flex-wrap: wrap; gap: 5px; min-width: 0; }
 .tags.inert { opacity: .5; }
 .tag {
   display: inline-flex; align-items: center; gap: 4px; cursor: pointer;
@@ -340,11 +383,4 @@ function toggleCategory(name: string, on: boolean) {
 .tag.on { color: var(--accent); border-color: var(--accent); }
 .tag input { cursor: pointer; accent-color: var(--accent); margin: 0; }
 .tag input:disabled { cursor: not-allowed; }
-.badge {
-  justify-self: end; align-self: start; margin-top: 6px;
-  font-size: 11px; letter-spacing: .02em; color: var(--muted);
-  border: 1px solid var(--line); border-radius: 4px; padding: 0 7px; line-height: 1.7;
-  text-transform: uppercase;
-}
-.badge.on { color: var(--accent); border-color: var(--accent); }
 </style>
