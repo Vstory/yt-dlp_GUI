@@ -30,4 +30,6 @@ windows-sys = { version = "0.61", features = [
   "Win32_Foundation",
   "Win32_Security",
   "Win32_System_JobObjects",
+  # The extended-limit struct is defined under Threading in this crate, not JobObjects.
+  "Win32_System_Threading",
 ] }
