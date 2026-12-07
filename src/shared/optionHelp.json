@@ -60,7 +60,7 @@
     "--file-access-retries": {
       "help": "Number of times to retry on file access error (default is 3), or \"infinite\"",
       "source": "help",
-      "default": "is 3"
+      "default": "3"
     },
     "--force-ipv4": {
       "help": "Make all connections via IPv4",
@@ -69,7 +69,7 @@
     "--fragment-retries": {
       "help": "Number of retries for a fragment (default is 10), or \"infinite\" (DASH, hlsnative and ISM)",
       "source": "help",
-      "default": "is 10"
+      "default": "10"
     },
     "--ignore-errors": {
       "help": "Ignore download and postprocessing errors. The download will be considered successful even if the postprocessing fails",
@@ -158,7 +158,7 @@
     "-N": {
       "help": "Number of fragments of a dash/hlsnative video that should be downloaded concurrently (default is 1)",
       "source": "help",
-      "default": "is 1"
+      "default": "1"
     },
     "-P": {
       "help": "The paths where the files should be downloaded. Specify the type of file and the path separated by a colon \":\". All the same TYPES as --output are supported. Additionally, you can also provide \"home\" (default) and \"temp\" paths. All intermediary files are first downloaded to the temp path and then the final files are moved over to the home path after download is finished. This option is ignored if --output is an absolute path",
@@ -167,7 +167,7 @@
     "-R": {
       "help": "Number of retries (default is 10), or \"infinite\"",
       "source": "help",
-      "default": "is 10"
+      "default": "10"
     },
     "-S": {
       "help": "Sort the formats by the fields given, see \"Sorting Formats\" for more details",

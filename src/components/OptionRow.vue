@@ -2,6 +2,7 @@
 import { computed, ref, watch } from 'vue'
 import { useI18n } from 'vue-i18n'
 import { isSet, suggestOf } from '../lib/options'
+import { defaultOf } from '../lib/optionHelp'
 import { settle } from '../lib/draft'
 import { checkOf } from '../lib/validate'
 import { problemText } from '../lib/validateText'
@@ -11,19 +12,39 @@ import type { ManagedKey, OptionValue, RowSpec } from '../lib/options'
 const props = defineProps<{ optionKey: ManagedKey; spec: RowSpec; value: OptionValue | undefined }>()
 const emit = defineEmits<{ update: [value: OptionValue | null] }>()
 
-const { t } = useI18n()
+const { t, te } = useI18n()
 
 const text = computed(() => (typeof props.value === 'string' ? props.value : ''))
 
 /**
- * The long spelling is what the panel shows, matching yt-dlp's own `--help`. The single-letter
- * keys (`-N`, `-r`, `-R`, `-f`, `-o`, `-P`, `-S`, `-k`, `-x`) are internal keys only.
+ * The long spelling leads, matching yt-dlp's own `--help`; the single-letter key follows as a grey
+ * suffix. Rows whose key is already the long one (`--proxy`) carry no suffix.
  */
-const displayName = computed(() => props.spec.alias ?? props.optionKey)
+const longName = computed(() => props.spec.alias ?? props.optionKey)
+const shortName = computed(() => (props.spec.alias ? props.optionKey : null))
 
 const check = computed(() => checkOf(props.optionKey))
 
 const suggestions = computed(() => suggestOf(props.optionKey))
+
+/**
+ * One paragraph: what yt-dlp says this flag is, plus the sentence the panel needs to add (what an
+ * empty box means, how the two inputs above are combined). `config.hint` only holds that second
+ * half now — anything that merely repeated the help was removed.
+ */
+const description = computed(() => {
+  const help = t(`config.desc.${props.spec.label}`)
+  const extra = te(`config.hint.${props.spec.label}`) ? t(`config.hint.${props.spec.label}`) : ''
+  return extra ? `${help} ${extra}` : help
+})
+
+/** yt-dlp's documented default first, the control's own example second, nothing third. */
+const placeholder = computed(() => {
+  if (props.spec.control?.type === 'switch' || props.spec.control?.type === 'select') return undefined
+  return defaultOf(props.optionKey) ?? props.spec.control?.placeholder
+})
+
+const set = computed(() => isSet(props.value))
 
 /**
  * Typing updates only this draft. The value reaches `useConfig` when the field is left, because a
@@ -85,13 +106,32 @@ function onSelect(event: Event) {
   const next = (event.target as HTMLSelectElement).value
   emit('update', next === '' ? null : next)
 }
+
+/**
+ * Reset is the same move whichever control the row has: clear it, and the conf line disappears
+ * rather than taking yt-dlp's default as a written value.
+ */
+function reset() {
+  draft.value = ''
+  problem.value = null
+  emit('update', null)
+}
 </script>
 
 <template>
-  <div class="row" :data-key="optionKey">
-    <code class="key">{{ displayName }}</code>
+  <div class="row" :data-key="optionKey" :class="{ set }">
+    <div class="head">
+      <code class="key">{{ longName }}</code>
+      <code v-if="shortName" class="short">{{ shortName }}</code>
+      <span class="badge" :class="{ on: set }">{{ set ? t('config.set') : t('config.default') }}</span>
+      <button v-if="set" type="button" class="reset" @click="reset">{{ t('config.reset') }}</button>
+    </div>
 
-    <div class="control">
+    <p class="desc">{{ description }}</p>
+
+    <p v-if="message" class="error">{{ t(message.key, message.params) }}</p>
+
+    <div class="field">
       <label v-if="spec.control?.type === 'switch'" class="switch">
         <input type="checkbox" :checked="value === true" @change="onSwitch" />
         <span>{{ t(`config.opt.${spec.label}`) }}</span>
@@ -115,7 +155,7 @@ function onSelect(event: Event) {
         inputmode="numeric"
         :class="{ bad: problem }"
         :value="draft"
-        :placeholder="spec.control.placeholder"
+        :placeholder="placeholder"
         :aria-label="t(`config.opt.${spec.label}`)"
         :aria-invalid="problem ? 'true' : undefined"
         @input="onInput"
@@ -129,7 +169,7 @@ function onSelect(event: Event) {
         :class="{ bad: problem }"
         :value="draft"
         spellcheck="false"
-        :placeholder="spec.control?.type === 'text' ? spec.control.placeholder : undefined"
+        :placeholder="placeholder"
         :aria-label="t(`config.opt.${spec.label}`)"
         :aria-invalid="problem ? 'true' : undefined"
         @input="onInput"
@@ -138,7 +178,6 @@ function onSelect(event: Event) {
         @keydown.esc.prevent="revert"
       />
 
-      <p v-if="message" class="error">{{ t(message.key, message.params) }}</p>
       <div v-if="suggestions.length" class="chips">
         <button
           v-for="choice in suggestions"
@@ -152,53 +191,82 @@ function onSelect(event: Event) {
           {{ choice }}
         </button>
       </div>
-      <p class="note">{{ t(`config.hint.${spec.label}`) }}</p>
     </div>
-
-    <span class="badge" :class="{ on: isSet(value) }">
-      {{ isSet(value) ? t('config.set') : t('config.default') }}
-    </span>
   </div>
 </template>
 
 <style scoped>
-/* Three columns: flag, control, state. `start` rather than `center`, because a row is up to three
-   lines tall now (control + note) and centring pushed the flag away from its own value. */
+/* Layout A from the design: name, then the full-width paragraph, then the value. The paragraph gets
+   the whole width because it is the longest thing in the row (up to 555 characters) and halving it
+   costs more height than stacking it does. */
 .row {
-  display: grid;
-  grid-template-columns: 196px minmax(0, 1fr) 44px;
-  align-items: start;
-  gap: 2px 12px;
-  padding: 4px 0;
-}
-/* One rule only. Two `.control` blocks used to exist here and the second one set
-   `align-items: center`, which shrank every control to its content width and centred it — the wide
-   empty gutter in the middle column was that. */
-.control {
   display: flex;
   flex-direction: column;
-  align-items: stretch;
-  gap: 2px;
+  gap: 3px;
+  padding: 7px 0;
+  border-top: 1px solid transparent;
+}
+.row.set { border-top-color: var(--line); }
+.row:first-child { padding-top: 2px; }
+
+.head {
+  display: flex;
+  align-items: baseline;
+  gap: 7px;
   min-width: 0;
 }
-.control > input,
-.control > select {
+.key {
+  font: 600 12px/1.4 ui-monospace, Consolas, monospace; color: var(--text);
+  overflow: hidden; text-overflow: ellipsis; white-space: nowrap; user-select: text;
+}
+.short {
+  font: 11px/1.4 ui-monospace, Consolas, monospace; color: var(--muted);
+  user-select: text;
+}
+/* Push the badge and reset to the right edge of the head line, whatever the name length. */
+.badge { margin-left: auto; }
+.badge,
+.reset {
+  font-size: 10px; letter-spacing: .02em; line-height: 1.6;
+  border: 1px solid var(--line); border-radius: 4px; padding: 0 5px;
+  color: var(--muted); background: transparent; text-transform: uppercase;
+  flex: 0 0 auto;
+}
+.badge.on { color: var(--accent); border-color: var(--accent); }
+.reset {
+  cursor: pointer; text-transform: none; letter-spacing: 0;
+  margin-left: -3px;
+}
+.reset:hover { color: var(--text); border-color: var(--accent); }
+
+.desc {
+  margin: 0; font-size: 11px; line-height: 1.45; color: var(--muted);
+  user-select: text;
+}
+
+.field {
+  display: flex; flex-direction: column; align-items: stretch; gap: 3px;
+  min-width: 0; padding-top: 1px;
+}
+.field > input,
+.field > select {
   background: var(--bg); color: var(--text);
   border: 1px solid var(--line); border-radius: 6px; padding: 5px 8px;
   font: inherit; font-size: 12px; user-select: text;
 }
 /* Inputs carry paths and templates and want the room; a select only ever shows a short word. */
-.control > input { width: 100%; max-width: 520px; }
-.control > select { width: 100%; max-width: 240px; cursor: pointer; }
-.control > input:focus,
-.control > select:focus { outline: none; border-color: var(--accent); }
-.control > input.bad { border-color: var(--bad); }
-.control > input.bad:focus { border-color: var(--bad); }
-/* The complaint sits above the hint: the hint explains what the option does, the error explains
-   why the value in the box was refused. */
+.field > input { width: 100%; max-width: 520px; }
+.field > select { width: 100%; max-width: 240px; cursor: pointer; }
+.field > input:focus,
+.field > select:focus { outline: none; border-color: var(--accent); }
+.field > input.bad { border-color: var(--bad); }
+.field > input.bad:focus { border-color: var(--bad); }
+
+/* The complaint sits between the paragraph and the box: the paragraph explains what the option
+   does, the complaint explains why the value was refused. */
 .error {
   margin: 0; font-size: 11px; line-height: 1.35; color: var(--bad);
-  max-width: 560px; user-select: text;
+  user-select: text;
 }
 /* A chip row scrolls sideways instead of wrapping: a wrapping row changes the height of the panel
    under the user's cursor while they are reading it. */
@@ -215,27 +283,10 @@ function onSelect(event: Event) {
 }
 .chip:hover { color: var(--text); border-color: var(--accent); transform: translateY(-1px); }
 .chip.on { color: var(--on-accent); background: var(--accent); border-color: var(--accent); }
-/* One sentence per row: the flag name alone does not say what most of them do. */
-.note {
-  margin: 0; font-size: 11px; line-height: 1.35; color: var(--muted);
-  max-width: 560px; user-select: text;
-}
-.key {
-  font: 600 12px/1.4 ui-monospace, Consolas, monospace; color: var(--text);
-  padding-top: 6px;
-  overflow: hidden; text-overflow: ellipsis; white-space: nowrap; user-select: text;
-}
 .switch {
   display: inline-flex; align-items: center; gap: 7px; cursor: pointer;
   align-self: flex-start; padding: 3px 0;
   font-size: 12px; color: var(--text);
 }
 .switch input { cursor: pointer; accent-color: var(--accent); margin: 0; }
-.badge {
-  justify-self: end; align-self: start; margin-top: 6px;
-  font-size: 10px; letter-spacing: .02em; color: var(--muted);
-  border: 1px solid var(--line); border-radius: 4px; padding: 0 5px; line-height: 1.6;
-  text-transform: uppercase;
-}
-.badge.on { color: var(--accent); border-color: var(--accent); }
 </style>

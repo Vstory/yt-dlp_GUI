@@ -36,7 +36,8 @@ FOOTNOTE = re.compile(r"^\[\d+\]")
 # yt-dlp folds its footnotes into the paragraph they belong to: `… all,-preview [1] https://…`, with
 # the URL hard-wrapped mid-word. Nothing after `[n] http` is prose, so the tail is dropped.
 FOOTNOTE_TAIL = re.compile(r"\s*\[\d+\]\s+https?://.*$")
-DEFAULT = re.compile(r"\(default:?\s*([^)]*)\)", re.IGNORECASE)
+# `(default: 10)`, `(default 5)` and `(default is 10)` all say the same thing.
+DEFAULT = re.compile(r"\(default(?::|\s+is)?\s*([^)]*)\)", re.IGNORECASE)
 
 
 def managed_specs():
