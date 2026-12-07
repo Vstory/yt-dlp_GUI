@@ -46,7 +46,7 @@ impl Log for FileLogger {
     }
 
     fn log(&self, record: &Record) {
-        if !self.enabled(record.metadata()) {
+        if !self.enabled(record.metadata()) || is_event_loop_noise(record) {
             return;
         }
         let now = now();
@@ -74,6 +74,15 @@ fn label(level: Level) -> &'static str {
         Level::Debug => "DEBUG",
         Level::Trace => "TRACE",
     }
+}
+
+/// tao's Windows event loop corrects its own state machine every time the window regains focus and
+/// narrates it in two debug lines. Upstream (tauri#8494, fixed by winit#2767) calls them harmless;
+/// they only add noise at the debug level, which is exactly the level someone turns on to
+/// investigate something else. Matched on target *and* level so a real tao error still lands.
+fn is_event_loop_noise(record: &Record<'_>) -> bool {
+    record.level() == Level::Debug
+        && record.target() == "tao::platform_impl::platform::event_loop::runner"
 }
 
 static ROOT: OnceLock<PathBuf> = OnceLock::new();
@@ -394,6 +403,27 @@ mod tests {
         assert_eq!(filter_for("info"), LevelFilter::Info);
         assert_eq!(filter_for("debug"), LevelFilter::Debug);
         assert_eq!(filter_for("trace"), LevelFilter::Info);
+    }
+
+    #[test]
+    fn only_tao_event_loop_debug_lines_are_dropped() {
+        const RUNNER: &str = "tao::platform_impl::platform::event_loop::runner";
+        macro_rules! dropped {
+            ($target:expr, $level:expr) => {{
+                let record = Record::builder()
+                    .args(format_args!("NewEvents emitted without explicit RedrawEventsCleared"))
+                    .level($level)
+                    .target($target)
+                    .build();
+                is_event_loop_noise(&record)
+            }};
+        }
+
+        assert!(dropped!(RUNNER, Level::Debug));
+        // A real failure from the same module still has to reach the file.
+        assert!(!dropped!(RUNNER, Level::Error));
+        assert!(!dropped!("tao::window", Level::Debug));
+        assert!(!dropped!("app", Level::Debug));
     }
 
     #[test]

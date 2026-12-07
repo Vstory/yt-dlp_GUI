@@ -6,7 +6,7 @@ use std::env;
 use std::path::Path;
 use std::process::Command;
 
-use crate::cookies;
+use crate::{cookies, logging};
 
 #[cfg(windows)]
 const CREATE_NO_WINDOW: u32 = 0x0800_0000;
@@ -144,28 +144,48 @@ impl ToolInfo {
     }
 }
 
-/// `yt-dlp -J --no-warnings --no-playlist <url>`; metadata comes from JSON only, never from
+/// `yt-dlp -J --no-playlist <url>`; metadata comes from JSON only, never from
 /// `--list-formats`. The user's own yt-dlp config is honoured as-is (cookies, proxy, everything);
 /// we only add `--cookies` when the caller opted in and a matching file exists.
+///
+/// `--no-warnings` is deliberately *not* passed: a probe that fails over cookies or signatures
+/// usually says so at warning level, and this is the only place that output can be read. Everything
+/// yt-dlp says therefore goes to `Logs/yt-dlp` under the `probe` task, and the failure detail
+/// carries the same lines back to the page.
 pub fn probe_url(url: &str, use_cookies: bool) -> Result<MediaInfo, String> {
     let exe = find_tool("yt-dlp").ok_or_else(|| "E_NO_YTDLP".to_string())?;
     let mut cmd = Command::new(exe);
     // `--encoding` pins the JSON as UTF-8; a zh-CN Windows would otherwise emit cp936 and every
     // non-ASCII title would arrive as replacement characters.
-    cmd.args(["-J", "--no-warnings", "--no-playlist", "--encoding", "utf-8"]);
+    cmd.args(["-J", "--no-playlist", "--encoding", "utf-8"]);
     if let Some(file) = cookies::cookie_file_for(url, use_cookies) {
         cmd.arg("--cookies").arg(file);
     }
     cmd.arg(url);
+    log::info!(target: "probe", "yt-dlp -J {}", logging::redact_query(url));
     hide_window(&mut cmd);
     let out = cmd.output().map_err(|e| format!("E_SPAWN_FAILED|{e}"))?;
+    log_stream(&out.stderr);
     if !out.status.success() {
+        log_stream(&out.stdout);
         return Err(format!("E_PROBE_FAILED|{}", exit_detail(&out)));
     }
     let stdout = String::from_utf8_lossy(&out.stdout);
     // The head of stdout is what tells the failure shapes apart, so it travels with the error.
     parse_probe_json(&stdout).map_err(|e| format!("{e}|stdout started with: {}", head(&stdout, 300)))
 }
+
+/// yt-dlp writes its own diagnostics to stderr, including on the runs that succeed. Verbatim, one
+/// line each, so the log page shows the same text a user would get from a shell.
+fn log_stream(raw: &[u8]) {
+    let text = String::from_utf8_lossy(raw);
+    for line in text.lines() {
+        if !line.trim().is_empty() {
+            logging::ytdlp_line("probe", line);
+        }
+    }
+}
+
 
 /// yt-dlp explains itself on stderr; when it stays silent the stdout tail is all that is left.
 fn exit_detail(out: &std::process::Output) -> String {

@@ -118,7 +118,9 @@ async function startDownload() {
       </button>
     </div>
 
-    <p v-if="errorText" class="error">{{ errorText }} <span class="muted">{{ t('error.detailHint') }}</span></p>
+    <p v-if="errorText" class="error">{{ errorText }}</p>
+    <pre v-if="errorText && errorDetail" class="detail">{{ errorDetail }}</pre>
+    <p v-if="errorText && !errorDetail" class="hint">{{ t('error.detailHint') }}</p>
     <p v-if="needsCookie" class="hint">
       {{ t('cookies.needHint') }}
       <button class="linkish" @click="cookiePanel = true">{{ t('cookies.manage') }}</button>
@@ -157,6 +159,13 @@ h1 { margin: 0; font-size: 16px; font-weight: 600; }
 .card.empty { align-items: center; justify-content: center; min-height: 160px; }
 .muted { color: var(--muted); margin: 0; }
 .error { margin: 0; color: var(--bad); font-size: 13px; }
+/* yt-dlp's own words, verbatim: the sentence above says what broke, this says why. */
+.detail {
+  margin: 0; padding: 8px 10px; max-height: 140px; overflow: auto;
+  background: var(--bg); border: 1px solid var(--line); border-radius: 8px;
+  color: var(--muted); font-size: 12px; line-height: 1.5;
+  font-family: ui-monospace, Consolas, monospace; white-space: pre-wrap; word-break: break-word;
+}
 .hint { margin: 0; color: var(--muted); font-size: 12px; display: flex; align-items: center; gap: 8px; }
 .cookieRow { display: flex; align-items: center; gap: 10px; font-size: 12px; }
 .check { display: inline-flex; align-items: center; gap: 6px; cursor: pointer; }
