@@ -1,7 +1,7 @@
 import { ref, watch } from 'vue'
 import { invoke } from '@tauri-apps/api/core'
 import { listen } from '@tauri-apps/api/event'
-import { logLines, pushLog } from './useLog'
+import { readYtdlpLevel } from '../lib/logLevels'
 
 export type TaskStatus = 'downloading' | 'done' | 'failed' | 'cancelled' | 'interrupted'
 
@@ -98,8 +98,6 @@ async function subscribe() {
     task.totalBytes = payload.totalBytes
   })
 
-  await listen<{ taskId: string; line: string }>('dl://log', ({ payload }) => pushLog(payload.line))
-
   await listen<DonePayload>('dl://done', ({ payload }) => {
     const task = find(payload.taskId)
     if (!task) return
@@ -145,6 +143,7 @@ export function useDownload() {
         taskId: id,
         url: opts.url,
         useCookies: opts.useCookies,
+        logLevel: readYtdlpLevel(),
       })
     } catch (err) {
       const task = find(id)
@@ -183,6 +182,7 @@ export function useDownload() {
       taskId: task.id,
       url: task.url,
       useCookies: task.useCookies ?? false,
+      logLevel: readYtdlpLevel(),
     })
   }
 
@@ -194,5 +194,5 @@ export function useDownload() {
     tasks.value = tasks.value.filter((t) => t.id !== id)
   }
 
-  return { tasks, logLines, starting, start, cancel, retry, clearFinished, clearDone, remove }
+  return { tasks, starting, start, cancel, retry, clearFinished, clearDone, remove }
 }

@@ -36,14 +36,32 @@
   },
   "log": {
     "title": "Log",
-    "empty": "No output yet.",
+    "empty": "No log lines for this day yet.",
     "copy": "Copy",
     "copied": "Copied",
     "copyFail": "Copy failed",
-    "debug": "Debug",
-    "debugHint": "Write debug detail to the log files. Takes effect immediately.",
     "folder": "Log files",
-    "downloads": "Downloads folder"
+    "emptyFiltered": "Nothing matches these filters.",
+    "filter": "Filter lines",
+    "date": "Day",
+    "today": "Today",
+    "autoScroll": "Follow",
+    "guiLevel": "GUI level",
+    "guiLevelHint": "Decides what this app writes to its log file. Lines below this level are never written, so turning it back up cannot bring the past back. Takes effect immediately.",
+    "ytdlpLevel": "yt-dlp level",
+    "ytdlpLevelHint": "Passed to yt-dlp as -v / -q / --no-warnings. Applies to the next download and works around a -v or -q you wrote into the config file yourself.",
+    "source": {
+      "all": "All",
+      "gui": "GUI",
+      "ytdlp": "yt-dlp"
+    },
+    "level": {
+      "error": "Error",
+      "warn": "Warning",
+      "info": "Info",
+      "debug": "Debug",
+      "other": "—"
+    }
   },
   "error": {
     "E_NO_YTDLP": "yt-dlp was not found in PATH.",

@@ -92,7 +92,12 @@ struct DoneEvent {
 /// Kept out of `start_download` so a test can assert on it without an `AppHandle`. `-P`, `-f` and
 /// `-x` are deliberately absent: they belong to the option panel, reach yt-dlp through the config
 /// file, and repeating them here is exactly what used to make the panel's format choice ineffective.
-pub fn download_args(config: Option<&Path>, url: &str, cookie: Option<&Path>) -> Vec<String> {
+pub fn download_args(
+    config: Option<&Path>,
+    url: &str,
+    cookie: Option<&Path>,
+    level: &str,
+) -> Vec<String> {
     // Always ignored: a config the user maintains for their own `yt-dlp` runs must not leak into a
     // download the GUI configured. What the GUI writes is then the only source of preferences, and
     // the option panel is a complete picture of them.
@@ -112,12 +117,27 @@ pub fn download_args(config: Option<&Path>, url: &str, cookie: Option<&Path>) ->
         "--progress-template".to_string(),
         "download:PROGRESS %(progress)j".to_string(),
     ]);
+    args.extend(verbosity(level).iter().map(|flag| flag.to_string()));
     if let Some(file) = cookie {
         args.push("--cookies".into());
         args.push(file.display().to_string());
     }
     args.push(url.to_string());
     args
+}
+
+/// yt-dlp has no `--log-level`, so the four steps the log page offers are these flags.
+///
+/// Both quiet steps ask for `--progress` back: `-q` sets `noprogress` (`__init__.py:854`), and the
+/// progress the GUI draws comes from the `PROGRESS {...}` line that switch turns off. Without the
+/// extra flag a quiet download would look stuck and log nothing.
+fn verbosity(level: &str) -> &'static [&'static str] {
+    match level {
+        "debug" => &["-v"],
+        "warn" => &["-q", "--progress"],
+        "error" => &["-q", "--no-warnings", "--progress"],
+        _ => &[],
+    }
 }
 
 /// What yt-dlp's own output says about the run, collected so the `used` line can be written when
@@ -182,12 +202,13 @@ pub fn start_download(
     task_id: String,
     url: String,
     use_cookies: bool,
+    log_level: String,
 ) -> Result<(), String> {
     let exe = ytdlp::find_tool("yt-dlp").ok_or_else(|| "E_NO_YTDLP".to_string())?;
 
     let config = config::config_location(&app);
     let cookie = cookies::cookie_file_for(&url, use_cookies);
-    let args = download_args(config.as_deref(), &url, cookie.as_deref());
+    let args = download_args(config.as_deref(), &url, cookie.as_deref(), &log_level);
 
     log::info!(target: "task", "{task_id} start {}", logging::redact_query(&url));
     if let Some(expr) = format_option(config.as_deref()) {

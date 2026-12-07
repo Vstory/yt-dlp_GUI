@@ -36,14 +36,32 @@
   },
   "log": {
     "title": "日志",
-    "empty": "暂无输出。",
+    "empty": "这一天还没有日志。",
     "copy": "复制",
     "copied": "已复制",
     "copyFail": "复制失败",
-    "debug": "调试",
-    "debugHint": "把调试细节写入日志文件，立即生效。",
     "folder": "日志目录",
-    "downloads": "下载目录"
+    "emptyFiltered": "当前筛选下没有记录。",
+    "filter": "过滤日志",
+    "date": "日期",
+    "today": "今天",
+    "autoScroll": "跟随最新",
+    "guiLevel": "GUI 记录级别",
+    "guiLevelHint": "决定本程序往日志文件里写什么。低于该级别的行根本不会落盘，之后调回来也看不到这段时间的记录。立即生效。",
+    "ytdlpLevel": "yt-dlp 记录级别",
+    "ytdlpLevelHint": "以 -v / -q / --no-warnings 传给 yt-dlp，对下一个下载任务生效；你在配置里自己写的 -v 或 -q 会影响实际效果。",
+    "source": {
+      "all": "全部",
+      "gui": "GUI",
+      "ytdlp": "yt-dlp"
+    },
+    "level": {
+      "error": "错误",
+      "warn": "警告",
+      "info": "信息",
+      "debug": "调试",
+      "other": "—"
+    }
   },
   "error": {
     "E_NO_YTDLP": "PATH 里没有找到 yt-dlp。",

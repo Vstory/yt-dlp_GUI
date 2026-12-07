@@ -1,6 +1,5 @@
 import { ref } from 'vue'
 import { invoke } from '@tauri-apps/api/core'
-import { pushLog } from './useLog'
 
 export interface CookieFile {
   domain: string
@@ -34,10 +33,9 @@ export function useCookies() {
     try {
       directory.value = await invoke<string>('cookies_dir')
       files.value = await invoke<CookieFile[]>('cookies_list')
-    } catch (err) {
+    } catch {
       directory.value = ''
       files.value = []
-      pushLog(`cookies: ${String(err)}`)
     } finally {
       loading.value = false
     }

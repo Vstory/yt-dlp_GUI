@@ -10,10 +10,33 @@ fn app_version() -> String {
     env!("CARGO_PKG_VERSION").to_string()
 }
 
-/// The Debug switch. Takes effect immediately: the logger reads `log::max_level()` per record.
+/// The four steps the log page offers: `error`, `warn`, `info`, `debug`. Takes effect immediately:
+/// the logger reads `log::max_level()` per record.
 #[tauri::command]
-fn set_log_debug(enabled: bool) {
-    logging::set_debug(enabled);
+fn set_log_level(level: String) {
+    logging::set_level(&level);
+}
+
+/// The tail of one day's file, oldest line first. `kind` is `gui` or `yt-dlp`; an unknown one or a
+/// malformed date yields nothing rather than an error — an empty page is the honest answer.
+#[tauri::command]
+fn log_tail(app: tauri::AppHandle, kind: String, date: Option<String>, lines: usize) -> Vec<String> {
+    let Some(root) = config::logs_dir(&app) else {
+        return Vec::new();
+    };
+    let day = date.unwrap_or_else(logging::today);
+    let Some(path) = logging::path_of(&root, &kind, &day) else {
+        return Vec::new();
+    };
+    logging::tail(&path, lines.min(5000))
+}
+
+/// Days that still have a file, newest first.
+#[tauri::command]
+fn log_dates(app: tauri::AppHandle, kind: String) -> Vec<String> {
+    config::logs_dir(&app)
+        .map(|root| logging::dates(&root, &kind))
+        .unwrap_or_default()
 }
 
 /// `None` when this machine took no log folder; the UI then hides the button instead of failing.
@@ -90,7 +113,9 @@ pub fn run() {
         })
         .invoke_handler(tauri::generate_handler![
             app_version,
-            set_log_debug,
+            set_log_level,
+            log_tail,
+            log_dates,
             logs_path,
             open_logs_dir,
             open_out_folder,

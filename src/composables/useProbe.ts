@@ -1,7 +1,6 @@
 import { ref } from 'vue'
 import { invoke } from '@tauri-apps/api/core'
 import type { MediaInfo } from '../types'
-import { pushLog } from './useLog'
 
 const media = ref<MediaInfo | null>(null)
 const loading = ref(false)
@@ -33,7 +32,6 @@ export function useProbe() {
       const { code, detail } = splitError(err)
       errorCode.value = code
       errorDetail.value = detail
-      pushLog(`probe: ${detail || code}`)
     } finally {
       loading.value = false
     }

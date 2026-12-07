@@ -7,7 +7,7 @@
 
 use log::{Level, LevelFilter, Log, Metadata, Record};
 use std::fs::{self, File, OpenOptions};
-use std::io::Write;
+use std::io::{Read, Seek, SeekFrom, Write};
 use std::path::{Path, PathBuf};
 use std::sync::{Mutex, OnceLock};
 use time::format_description::FormatItem;
@@ -168,14 +168,115 @@ pub fn init(root: Option<PathBuf>) -> bool {
     true
 }
 
-/// The Debug switch. Takes effect on the next record: `set_max_level` writes the atomic that
-/// `enabled()` reads.
-pub fn set_debug(on: bool) {
-    log::set_max_level(if on {
-        LevelFilter::Debug
-    } else {
-        LevelFilter::Info
-    });
+/// The four steps the log page offers. Takes effect on the next record: `set_max_level` writes the
+/// atomic that `enabled()` reads, so no restart and no reopened file.
+///
+/// The level decides what gets *written*, not what gets shown: at `error`, info lines never reach
+/// the file, and turning the level back up cannot bring that window back.
+pub fn set_level(name: &str) {
+    log::set_max_level(filter_for(name));
+}
+
+/// Trace is deliberately unreachable: nothing logs at it, and offering a fifth step that shows the
+/// same lines as `debug` would be a lie. An unknown name falls back to `info`, which is the default.
+fn filter_for(name: &str) -> LevelFilter {
+    match name {
+        "error" => LevelFilter::Error,
+        "warn" => LevelFilter::Warn,
+        "debug" => LevelFilter::Debug,
+        _ => LevelFilter::Info,
+    }
+}
+
+/// Today, in the same `YYYY-MM-DD` the file names carry.
+pub fn today() -> String {
+    now().format(DAY).unwrap_or_default()
+}
+
+/// `gui` / `yt-dlp` -> the stem their files use. `None` for anything else, so a command cannot walk
+/// out of `Logs/` by naming its own directory.
+fn stem_of(kind: &str) -> Option<&'static str> {
+    match kind {
+        GUI_DIR => Some(GUI_STEM),
+        YTDLP_DIR => Some(YTDLP_STEM),
+        _ => None,
+    }
+}
+
+/// The file for one kind and one day. The date is re-parsed rather than trusted: it arrives from the
+/// front end, and `..` is a valid directory name.
+pub fn path_of(root: &Path, kind: &str, date: &str) -> Option<PathBuf> {
+    let stem = stem_of(kind)?;
+    Date::parse(date, DAY).ok()?;
+    Some(root.join(kind).join(format!("{stem}-{date}.log")))
+}
+
+/// Days that still have a file, newest first. Same source as `purge`, so the dropdown cannot offer a
+/// day whose file is already gone.
+pub fn dates(root: &Path, kind: &str) -> Vec<String> {
+    let Some(stem) = stem_of(kind) else {
+        return Vec::new();
+    };
+    let Ok(entries) = fs::read_dir(root.join(kind)) else {
+        return Vec::new();
+    };
+    let mut found: Vec<Date> = entries
+        .flatten()
+        .filter_map(|entry| {
+            entry
+                .file_name()
+                .to_str()
+                .and_then(|name| date_of(name, stem))
+        })
+        .collect();
+    found.sort_unstable_by(|a, b| b.cmp(a));
+    found
+        .iter()
+        .filter_map(|date| date.format(DAY).ok())
+        .collect()
+}
+
+/// The last `lines` lines of one file, oldest first.
+///
+/// Read backwards in blocks instead of loading the file: a busy day is a few megabytes, and the
+/// page wants the bottom of it once a second. A fragment at the cut is dropped rather than shown as
+/// a line — it is not one.
+pub fn tail(path: &Path, lines: usize) -> Vec<String> {
+    if lines == 0 {
+        return Vec::new();
+    }
+    let Ok(mut file) = File::open(path) else {
+        return Vec::new();
+    };
+    let Ok(end) = file.seek(SeekFrom::End(0)) else {
+        return Vec::new();
+    };
+    let mut buffer: Vec<u8> = Vec::new();
+    let mut chunk = vec![0u8; 8192];
+    let mut offset = end;
+    while offset > 0 {
+        let take = offset.min(chunk.len() as u64) as usize;
+        offset -= take as u64;
+        if file.seek(SeekFrom::Start(offset)).is_err() || file.read_exact(&mut chunk[..take]).is_err() {
+            return Vec::new();
+        }
+        let mut piece = Vec::with_capacity(take + buffer.len());
+        piece.extend_from_slice(&chunk[..take]);
+        piece.extend_from_slice(&buffer);
+        buffer = piece;
+        // One newline more than asked for, so the line at the cut is known to be whole.
+        if buffer.iter().filter(|byte| **byte == b'\n').count() > lines {
+            break;
+        }
+    }
+    let text = String::from_utf8_lossy(&buffer);
+    let mut out: Vec<String> = text.lines().map(str::to_string).collect();
+    if offset > 0 && !out.is_empty() {
+        out.remove(0);
+    }
+    let excess = out.len().saturating_sub(lines);
+    out.drain(..excess);
+    out
 }
 
 /// Drops files older than `KEEP_DAYS`. A name that does not parse is left alone — it is not ours.
@@ -285,6 +386,73 @@ fn quote_if_spaced(value: &str) -> String {
 mod tests {
     use super::*;
     use time::macros::date;
+
+    #[test]
+    fn the_four_steps_map_to_filters_and_anything_else_is_info() {
+        assert_eq!(filter_for("error"), LevelFilter::Error);
+        assert_eq!(filter_for("warn"), LevelFilter::Warn);
+        assert_eq!(filter_for("info"), LevelFilter::Info);
+        assert_eq!(filter_for("debug"), LevelFilter::Debug);
+        assert_eq!(filter_for("trace"), LevelFilter::Info);
+    }
+
+    #[test]
+    fn the_tail_is_the_last_lines_in_order() {
+        let dir = tempfile::tempdir().unwrap();
+        let path = dir.path().join("gui-2026-12-06.log");
+        let text: String = (1..=100).map(|n| format!("line {n}\n")).collect();
+        fs::write(&path, text).unwrap();
+
+        assert_eq!(tail(&path, 3), vec!["line 98", "line 99", "line 100"]);
+        // More than the file holds: the whole file, not an error.
+        assert_eq!(tail(&path, 500).len(), 100);
+        assert_eq!(tail(&path, 500)[0], "line 1");
+        assert!(tail(&path, 0).is_empty());
+    }
+
+    #[test]
+    fn a_tail_wider_than_one_block_starts_on_a_whole_line() {
+        let dir = tempfile::tempdir().unwrap();
+        let path = dir.path().join("gui-2026-12-06.log");
+        // Every line is long enough that 200 of them overflow the 8 KiB block.
+        let text: String = (0..200).map(|n| format!("{n:0>200}\n")).collect();
+        fs::write(&path, text).unwrap();
+
+        let out = tail(&path, 5);
+        assert_eq!(out.len(), 5);
+        assert_eq!(out[4], format!("{:0>200}", 199));
+        assert_eq!(out[0], format!("{:0>200}", 195));
+    }
+
+    #[test]
+    fn a_missing_file_has_no_tail() {
+        let dir = tempfile::tempdir().unwrap();
+        assert!(tail(&dir.path().join("nope.log"), 10).is_empty());
+    }
+
+    #[test]
+    fn the_date_list_is_newest_first_and_ignores_foreign_names() {
+        let dir = tempfile::tempdir().unwrap();
+        let gui = dir.path().join(GUI_DIR);
+        fs::create_dir_all(&gui).unwrap();
+        for name in ["gui-2026-12-05.log", "gui-2026-12-07.log", "gui.log"] {
+            fs::write(gui.join(name), b"x").unwrap();
+        }
+
+        assert_eq!(dates(dir.path(), GUI_DIR), vec!["2026-12-07", "2026-12-05"]);
+        assert!(dates(dir.path(), "elsewhere").is_empty());
+    }
+
+    #[test]
+    fn a_date_from_the_front_end_cannot_point_outside_the_logs() {
+        let root = Path::new("/logs");
+        assert_eq!(
+            path_of(root, YTDLP_DIR, "2026-12-06"),
+            Some(root.join(YTDLP_DIR).join("yt-dlp-2026-12-06.log"))
+        );
+        assert_eq!(path_of(root, GUI_DIR, "../../etc/passwd"), None);
+        assert_eq!(path_of(root, "..", "2026-12-06"), None);
+    }
 
     #[test]
     fn a_log_name_parses_back_to_its_date() {

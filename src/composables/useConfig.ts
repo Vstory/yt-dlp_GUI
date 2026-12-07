@@ -1,7 +1,6 @@
 import { computed, ref, watch } from 'vue'
 import { invoke } from '@tauri-apps/api/core'
 import { downloadDir } from '@tauri-apps/api/path'
-import { pushLog } from './useLog'
 import { apply, defaults, fromOptions } from '../lib/derive'
 import { derivedKeys } from '../lib/options'
 import { invalidOptions } from '../lib/invalid'
@@ -130,7 +129,6 @@ async function flush() {
   } catch (err) {
     state.value = 'failed'
     recordError(err)
-    pushLog(`config: ${String(err)}`)
   }
 }
 
@@ -173,7 +171,6 @@ async function previewImport(): Promise<ImportPreview | null> {
     return await invoke<ImportPreview>('config_import')
   } catch (err) {
     importError.value = String(err).split('|')[0]
-    pushLog(`import: ${String(err)}`)
     return null
   }
 }
@@ -204,7 +201,6 @@ async function adoptConf() {
   try {
     stored = await invoke<YtdlpOptions>('config_load')
   } catch (err) {
-    pushLog(`config: ${String(err)}`)
     return
   }
   derived.value = { ...defaults, ...fromOptions(stored) }
@@ -217,7 +213,6 @@ async function refreshPaths() {
   } catch (err) {
     layout.value = null
     recordError(err)
-    pushLog(`config: ${String(err)}`)
     return
   }
   // Only when nothing was ever stored. Once the panel has written options of its own they stay the

@@ -45,7 +45,7 @@ onMounted(() => {
       <NewTaskView v-show="page === 'new'" @started="page = 'all'" @fix-config="page = 'config'" />
       <TasksView v-show="showingTasks" :tab="taskTab" />
       <ConfigView v-show="page === 'config'" />
-      <LogView v-show="page === 'logs'" />
+      <LogView v-show="page === 'logs'" :active="page === 'logs'" />
     </main>
   </div>
 </template>
