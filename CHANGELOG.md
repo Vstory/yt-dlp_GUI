@@ -6,6 +6,16 @@ This project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0.htm
 
 **English** · [简体中文](CHANGELOG.zh-CN.md)
 
+## [0.1.0-alpha.15] - 2026-12-07
+
+### Changed
+- changed the window to drop the browser context menu: right-clicking outside a text field does nothing, while copy, cut and paste keep working inside one
+- changed every browser accelerator key to do nothing: F5, Ctrl+R, Ctrl+P, Ctrl+F and F12 - Ctrl+R would reload the WebView, orphan the running downloads and leave the queue reporting them as interrupted
+
+### Fixed
+- fixed the `ffmpeg` yt-dlp spawns outliving the app when the window closes or the process is ended from Task Manager: each task now owns a job object holding its whole process tree, and closing the handle ends all of it; cancelling a task does the same
+- fixed the release page body, which was written by hand in the workflow and had stopped at alpha.9: it now comes from the current section of `CHANGELOG.zh-CN.md`, and publishing aborts when that section is missing, still dated with a placeholder, or empty
+
 ## [0.1.0-alpha.14] - 2026-12-07
 
 ### Added
