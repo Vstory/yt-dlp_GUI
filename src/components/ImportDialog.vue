@@ -35,6 +35,11 @@ function show(value: OptionValue): string {
   return String(value)
 }
 
+/** Same long spelling the panel uses: an imported `-f` is listed as `--format`. */
+function nameOf(key: string): string {
+  return rows[key as keyof typeof rows]?.alias ?? key
+}
+
 /** Only the rows the imported config actually sets, in the panel's own order. */
 const changes = computed(() => {
   const imported = preview.value?.options
@@ -103,7 +108,7 @@ function apply() {
           <h3>{{ t('config.import.changes') }}</h3>
           <p v-if="!changes.length" class="muted">{{ t('config.import.empty') }}</p>
           <div v-for="change in changes" :key="change.key" class="change">
-            <code class="key">{{ change.key }}</code>
+            <code class="key">{{ nameOf(change.key) }}</code>
             <span class="value">{{ change.next }}</span>
             <span v-if="change.same" class="note">{{ t('config.import.same') }}</span>
             <span v-else-if="change.previous === null" class="note new">{{ t('config.import.new') }}</span>

@@ -101,6 +101,12 @@ fn as_flag(value: &Value) -> Option<bool> {
     }
 }
 
+/// The spelling that goes into the conf: the long name when the key has one, so the file reads the
+/// way yt-dlp's own `--help` and docs do. The short key stays the GUI's internal identity.
+fn written(spec: &OptionSpec) -> &str {
+    spec.aliases.first().map(String::as_str).unwrap_or(&spec.key)
+}
+
 /// An absent key, an empty string and a `null` all mean "do not write that line", which is what
 /// makes "unset" and "yt-dlp default" the same thing in the UI.
 pub fn render(options: &Map<String, Value>) -> Result<String, String> {
@@ -109,7 +115,7 @@ pub fn render(options: &Map<String, Value>) -> Result<String, String> {
         let Some(value) = lookup(options, spec) else { continue };
         match spec.kind {
             Kind::Flag => match as_flag(value) {
-                Some(true) => push_flag(&mut text, &spec.key),
+                Some(true) => push_flag(&mut text, written(spec)),
                 Some(false) => {
                     if let Some(off) = &spec.off {
                         push_flag(&mut text, off);
@@ -121,7 +127,7 @@ pub fn render(options: &Map<String, Value>) -> Result<String, String> {
                 let Some(raw) = as_text(value) else { continue };
                 let trimmed = raw.trim();
                 if !trimmed.is_empty() {
-                    push_value(&mut text, &spec.key, trimmed)?;
+                    push_value(&mut text, written(spec), trimmed)?;
                 }
             }
         }
@@ -182,9 +188,9 @@ mod tests {
     #[test]
     fn a_true_flag_writes_its_own_line() {
         let text = render(&opts(json!({ "-x": true, "--no-mtime": true }))).unwrap();
-        assert_eq!(line(&text, "-x"), Some("-x"));
+        assert_eq!(line(&text, "--extract-audio"), Some("--extract-audio"));
         assert_eq!(line(&text, "--no-mtime"), Some("--no-mtime"));
-        assert!(!text.contains("-x --no-mtime"));
+        assert!(!text.contains("-x"));
     }
 
     #[test]
@@ -212,7 +218,7 @@ mod tests {
             "--proxy": "127.0.0.1:1080"
         })))
         .unwrap();
-        assert_eq!(line(&text, "-f"), Some("-f bv*[height<=1080]+ba/b"));
+        assert_eq!(line(&text, "--format"), Some("--format bv*[height<=1080]+ba/b"));
         assert_eq!(line(&text, "--proxy"), Some("--proxy 127.0.0.1:1080"));
     }
 
@@ -227,13 +233,13 @@ mod tests {
     #[test]
     fn a_value_with_spaces_is_quoted() {
         let text = render(&opts(json!({ "-P": r"D:\My Downloads" }))).unwrap();
-        assert_eq!(line(&text, "-P"), Some(r#"-P "D:\My Downloads""#));
+        assert_eq!(line(&text, "--paths"), Some(r#"--paths "D:\My Downloads""#));
     }
 
     #[test]
     fn numbers_survive_as_text() {
         let text = render(&opts(json!({ "-N": 4 }))).unwrap();
-        assert_eq!(line(&text, "-N"), Some("-N 4"));
+        assert_eq!(line(&text, "--concurrent-fragments"), Some("--concurrent-fragments 4"));
     }
 
     #[test]
@@ -241,13 +247,13 @@ mod tests {
         let err = render(&opts(json!({ "--proxy": "safe\n--ignore-config" }))).unwrap_err();
         assert!(err.starts_with("E_CONFIG_BAD_VALUE|--proxy"), "{err}");
         let err = render(&opts(json!({ "-o": "a\rb" }))).unwrap_err();
-        assert!(err.starts_with("E_CONFIG_BAD_VALUE|-o"), "{err}");
+        assert!(err.starts_with("E_CONFIG_BAD_VALUE|--output"), "{err}");
     }
 
     #[test]
     fn a_double_quote_is_refused_rather_than_escaped() {
         let err = render(&opts(json!({ "-o": "a\"b" }))).unwrap_err();
-        assert!(err.starts_with("E_CONFIG_BAD_VALUE|-o"), "{err}");
+        assert!(err.starts_with("E_CONFIG_BAD_VALUE|--output"), "{err}");
     }
 
     /// Output order is the managed list, so adding a setting cannot shuffle the rest of the file.
@@ -259,20 +265,22 @@ mod tests {
             "--no-mtime": true
         })))
         .unwrap();
-        let format = text.find("-f bv*+ba").unwrap();
+        let format = text.find("--format bv*+ba").unwrap();
         let mtime = text.find("--no-mtime").unwrap();
         let proxy = text.find("--proxy ").unwrap();
         assert!(format < mtime, "{text}");
         assert!(mtime < proxy, "{text}");
     }
 
-    /// The alias exists so an imported `--format` lands on the `-f` line rather than adding a
-    /// second, conflicting one.
+    /// A short key and an imported long alias are the same setting, and the file keeps the long
+    /// spelling - the same one the panel shows.
     #[test]
-    fn an_alias_is_written_under_the_canonical_key() {
-        let text = render(&opts(json!({ "--format": "ba" }))).unwrap();
-        assert_eq!(line(&text, "-f"), Some("-f ba"));
-        assert_eq!(line(&text, "--format"), None);
+    fn a_short_key_is_written_under_its_long_name() {
+        let text = render(&opts(json!({ "--format": "ba", "-N": 4 }))).unwrap();
+        assert_eq!(line(&text, "--format"), Some("--format ba"));
+        assert_eq!(line(&text, "--concurrent-fragments"), Some("--concurrent-fragments 4"));
+        assert!(!text.contains("-f "));
+        assert!(!text.contains("-N "));
     }
 
     #[test]

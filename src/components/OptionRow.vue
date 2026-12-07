@@ -11,6 +11,12 @@ const { t } = useI18n()
 
 const text = computed(() => (typeof props.value === 'string' ? props.value : ''))
 
+/**
+ * The long spelling is what the panel shows, matching yt-dlp's own `--help`. The single-letter
+ * keys (`-N`, `-r`, `-R`, `-f`, `-o`, `-P`, `-S`, `-k`, `-x`) are internal keys only.
+ */
+const displayName = computed(() => props.spec.alias ?? props.optionKey)
+
 function onText(event: Event) {
   const next = (event.target as HTMLInputElement).value
   emit('update', next === '' ? null : next)
@@ -29,7 +35,7 @@ function onSelect(event: Event) {
 
 <template>
   <div class="row">
-    <code class="key">{{ optionKey }}</code>
+    <code class="key">{{ displayName }}</code>
 
     <div class="control">
       <label v-if="spec.control?.type === 'switch'" class="switch">
@@ -114,12 +120,10 @@ function onSelect(event: Event) {
   max-width: 560px; user-select: text;
 }
 .key {
-  font: 12px/1.4 ui-monospace, Consolas, monospace; color: var(--muted);
+  font: 600 12px/1.4 ui-monospace, Consolas, monospace; color: var(--text);
   padding-top: 6px;
   overflow: hidden; text-overflow: ellipsis; white-space: nowrap; user-select: text;
 }
-/* The long name leads, the single letter trails: the panel should read like yt-dlp's own help. */
-.key .short { margin-left: 6px; font-size: 10px; color: var(--muted); opacity: .75; }
 .switch {
   display: inline-flex; align-items: center; gap: 7px; cursor: pointer;
   align-self: flex-start; padding: 3px 0;
