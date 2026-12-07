@@ -37,6 +37,7 @@ jobs:
       - run: pnpm test
       - run: pnpm build
       - run: pnpm check:locales
+      - run: python3 scripts/write-option-desc.py --check
 
   rust:
     runs-on: windows-2025

@@ -77,7 +77,13 @@ def parse_help(text):
                 break
             paragraph.append(line.strip())
             index += 1
-        body = " ".join(part.strip() for part in paragraph).strip()
+        # A line ending in `-` is a flag cut in half by the help formatter (`--sub-` / `langs`), not
+        # a hyphenated word: joining with a space would invent `--sub- langs`.
+        body = paragraph[0].strip()
+        for part in paragraph[1:]:
+            part = part.strip()
+            body = body + part if body.endswith("-") else body + " " + part
+        body = body.strip()
         body = FOOTNOTE_TAIL.sub("", body).strip()
         for token in tokens:
             out.setdefault(token.split(" ")[0], body)
