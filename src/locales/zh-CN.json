@@ -123,8 +123,6 @@
     "cancelEdit": "取消编辑"
   },
   "config": {
-    "title": "yt-dlp 选项",
-    "conf": "配置文件",
     "fellBack": "安装目录不可写，配置已存放在 {dir}",
     "probe": {
       "createDir": "创建 {path} 失败",

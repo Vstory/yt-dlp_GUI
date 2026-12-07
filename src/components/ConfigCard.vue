@@ -8,19 +8,17 @@ import { groupsWithProblems, tallyOf } from '../lib/groups'
 import { keyForFlag } from '../lib/invalid'
 import { checkOf, parseRule } from '../lib/validate'
 import { problemText } from '../lib/validateText'
-import type { Group, ManagedKey, OptionValue, PanelRow } from '../lib/options'
+import type { Group, ManagedKey, OptionValue, PanelRow, YtdlpOptions } from '../lib/options'
 import type { Derived } from '../lib/derive'
-import type { ConfigLayout, WriteState } from '../composables/useConfig'
+import type { ConfigLayout } from '../composables/useConfig'
 import type { DecodedError } from '../lib/errorCode'
 import type { InvalidOption } from '../lib/invalid'
 import type { Problem } from '../lib/validate'
-import type { YtdlpOptions } from '../lib/options'
 
 const props = defineProps<{
   layout: ConfigLayout | null
   options: YtdlpOptions
   derived: Derived
-  state: WriteState
   error: DecodedError | null
   invalid: InvalidOption[]
   /** A row the download gate asked for: the page opens its group and scrolls to it. */
@@ -29,7 +27,6 @@ const props = defineProps<{
 const emit = defineEmits<{
   update: [key: ManagedKey, value: OptionValue | null]
   updateDerived: [patch: Partial<Derived>]
-  import: []
 }>()
 
 const { t } = useI18n()
@@ -65,29 +62,14 @@ const errorText = computed(() => {
   return t('error.E_OPTION_INVALID', { flag: failure.flag ?? '', why })
 })
 
-const stateText = computed(() => {
-  if (!props.layout) return ''
-  switch (props.state) {
-    case 'pending':
-    case 'saving':
-      return t('config.state.saving')
-    case 'saved':
-      return t('config.state.saved')
-    case 'failed':
-      return t('config.state.failed')
-    default:
-      return ''
-  }
-})
-
 function idOf(row: PanelRow): string {
   return row.kind === 'managed' ? row.key : `derived:${row.field}`
 }
 
 /**
- * One block per group, carrying its own tallies. Rows keep their declared order with the rarely
- * used ones last: the group is already the fold, so nesting a second disclosure inside it would ask
- * the user to open two things to reach one value.
+ * One card per group, carrying its own tallies. Rows keep their declared order with the rarely used
+ * ones last: the group is already the fold, so nesting a second disclosure inside it would ask the
+ * user to open two things to reach one value.
  */
 const grouped = computed(() =>
   groups.map((group) => {
@@ -163,7 +145,7 @@ function toggleAll(): void {
   persist()
 }
 
-const card = ref<HTMLElement | null>(null)
+const root = ref<HTMLElement | null>(null)
 
 /** Opening the group is what puts the row into the DOM, hence the wait before scrolling to it. */
 async function reveal(key: string): Promise<void> {
@@ -175,7 +157,7 @@ async function reveal(key: string): Promise<void> {
     persist()
   }
   await nextTick()
-  card.value?.querySelector(`[data-key="${CSS.escape(key)}"]`)?.scrollIntoView({ block: 'center' })
+  root.value?.querySelector(`[data-key="${CSS.escape(key)}"]`)?.scrollIntoView({ block: 'center' })
 }
 
 /** `immediate`, because the gate may have asked for a row before this card was ever shown. */
@@ -185,31 +167,18 @@ defineExpose({ allShut, toggleAll })
 </script>
 
 <template>
-  <section ref="card" class="card">
-    <header class="head">
-      <div class="title">
-        <h2>{{ t('config.title') }}</h2>
-        <span v-if="stateText" class="state" :class="state">{{ stateText }}</span>
-      </div>
-      <button class="ghost small" @click="emit('import')">{{ t('config.import.open') }}</button>
-    </header>
-
-    <p v-if="layout" class="conf" :title="layout.confPath">
-      {{ t('config.conf') }}<code>{{ layout.confPath }}</code>
-    </p>
+  <div ref="root" class="groups">
     <p v-if="layout?.fellBack" class="warn">
       {{ t('config.fellBack', { dir: layout.dataDir }) }}
     </p>
     <p v-if="probeText" class="probe">{{ probeText }}</p>
     <p v-if="errorText" class="warn">{{ errorText }}</p>
 
-    <div v-for="entry in grouped" :key="entry.group" class="group">
-      <button
-        class="group-head"
-        :aria-expanded="!isShut(entry.group)"
-        @click="toggle(entry.group)"
-      >
-        <span class="caret" :class="{ open: !isShut(entry.group) }">▸</span>
+    <!-- One card per group: the border is what makes a shut group read as one shut thing rather than
+         as a heading the list happens to be missing below. -->
+    <section v-for="entry in grouped" :key="entry.group" class="group">
+      <button class="group-head" :aria-expanded="!isShut(entry.group)" @click="toggle(entry.group)">
+        <span class="caret" :class="{ open: !isShut(entry.group) }" aria-hidden="true">▸</span>
         <span class="name">{{ t(`config.group.${entry.group}`) }}</span>
         <span v-if="entry.set" class="pill">{{ t('config.groupSet', { n: entry.set }) }}</span>
         <span v-if="entry.bad" class="pill bad">{{ t('config.groupBad', { n: entry.bad }) }}</span>
@@ -232,43 +201,24 @@ defineExpose({ allShut, toggleAll })
           />
         </template>
       </div>
-    </div>
-  </section>
+    </section>
+  </div>
 </template>
 
 <style scoped>
-.card {
-  background: var(--panel); border: 1px solid var(--line); border-radius: 10px;
-  padding: 14px 16px; display: flex; flex-direction: column; gap: 10px;
-}
-.head { display: flex; align-items: center; justify-content: space-between; gap: 10px; }
-.title { display: flex; align-items: baseline; gap: 8px; min-width: 0; }
-h2 { margin: 0; font-size: 13px; font-weight: 600; }
-.state { font-size: 11px; color: var(--muted); }
-.state.failed { color: var(--bad); }
-.conf {
-  margin: 0; font-size: 12px; color: var(--muted); display: flex; gap: 6px;
-  min-width: 0; overflow: hidden;
-}
-.conf code {
-  font: 12px/1.4 ui-monospace, Consolas, monospace; color: var(--text);
-  overflow: hidden; text-overflow: ellipsis; white-space: nowrap; user-select: text;
-}
+.groups { display: flex; flex-direction: column; gap: 8px; }
 .warn { margin: 0; font-size: 12px; color: var(--accent); }
-.probe { margin: 2px 0 0; font-size: 11px; color: var(--muted); }
-.ghost {
-  background: transparent; color: var(--text); border: 1px solid var(--line);
-  border-radius: 6px; padding: 2px 8px; font-size: 12px; cursor: pointer;
-}
-.ghost:hover { border-color: var(--accent); }
+.probe { margin: 0; font-size: 11px; color: var(--muted); }
 
-.group { display: flex; flex-direction: column; }
-.group + .group { border-top: 1px solid var(--line); }
+.group {
+  background: var(--panel); border: 1px solid var(--line); border-radius: 10px;
+  overflow: hidden;
+}
 /* Same height shut or open: only the caret turns and the rows below appear, so the header does not
    move under the cursor that just clicked it. */
 .group-head {
   display: flex; align-items: center; gap: 8px;
-  min-height: 40px; padding: 0;
+  width: 100%; min-height: 40px; padding: 0 12px;
   background: transparent; border: 0; cursor: pointer;
   color: var(--text); font: inherit; text-align: left;
 }
@@ -280,10 +230,12 @@ h2 { margin: 0; font-size: 13px; font-weight: 600; }
 }
 .caret.open { transform: rotate(90deg); }
 .name { font-size: 13px; font-weight: 600; }
+/* The tallies belong to the right edge, where they are found by a glance down the shut cards. */
+.name { margin-right: auto; }
 .pill {
-  font-size: 10px; line-height: 1.6; padding: 0 6px; border-radius: 999px;
+  font-size: 10px; font-weight: 400; line-height: 1.6; padding: 0 6px; border-radius: 999px;
   color: var(--accent); border: 1px solid var(--accent);
 }
 .pill.bad { color: var(--on-accent); background: var(--bad); border-color: var(--bad); }
-.rows { display: flex; flex-direction: column; padding-bottom: 8px; }
+.rows { display: flex; flex-direction: column; padding: 0 12px 8px; }
 </style>

@@ -123,8 +123,6 @@
     "cancelEdit": "Cancel edit"
   },
   "config": {
-    "title": "yt-dlp options",
-    "conf": "Config",
     "fellBack": "The install folder is not writable — settings are written to {dir}",
     "probe": {
       "createDir": "creating {path} failed",

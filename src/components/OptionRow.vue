@@ -119,7 +119,7 @@ function reset() {
 </script>
 
 <template>
-  <div class="row" :data-key="optionKey" :class="{ set }">
+  <div class="row" :data-key="optionKey">
     <div class="head">
       <code class="key">{{ longName }}</code>
       <code v-if="shortName" class="short">{{ shortName }}</code>
@@ -204,9 +204,7 @@ function reset() {
   flex-direction: column;
   gap: 3px;
   padding: 7px 0;
-  border-top: 1px solid transparent;
 }
-.row.set { border-top-color: var(--line); }
 .row:first-child { padding-top: 2px; }
 
 .head {
