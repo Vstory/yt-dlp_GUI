@@ -33,8 +33,8 @@ Four views behind a left sidebar. Switching keeps each view's state, so a downlo
 |---|---|
 | **New download** | URL box, cookie toggle, the info card, then the download button |
 | **Tasks** | every task, filtered into All / Running / Finished / Failed with live counts; retry, cancel and open-folder per row |
-| **Config** | the option groups below, plus import and the resolved command preview |
-| **Log** | tails of `Logs/gui` and `Logs/yt-dlp` |
+| **Config** | seven foldable option groups — each row carries yt-dlp's own description, a default/set badge and a reset — plus import and the conf path |
+| **Log** | one timeline merged from `Logs/gui` and `Logs/yt-dlp`, filtered by source, level and text |
 
 The window carries no browser affordances: right-clicking shows no page menu outside text fields,
 and F5 / Ctrl+R / Ctrl+P / Ctrl+F / F12 do nothing. Ctrl+R matters most — it would reload the
@@ -50,11 +50,16 @@ file is a valid `yt-dlp` command-line argument as written.
 | Group | What it holds |
 |---|---|
 | **Format** | what to download, audio format and quality, container, sorting, multistreams |
-| **Output** | folder, filename template, thumbnail / metadata / subtitle handling, archive |
-| **Network** | proxy, connections, rate limit, retries, delays, timeouts |
-| **Extras** | SponsorBlock, chapters |
+| **Download** | folder, filename template, overwriting, the download archive, resuming |
+| **Subtitles** | writing, language selection, converting and embedding |
+| **Metadata** | thumbnail, metadata, modification time, `.info.json` |
+| **Network** | proxy, headers, connections, rate limit, retries, delays, timeouts |
+| **Post-processing** | keeping the source video, SponsorBlock, chapters |
+| **Extras** | JS runtimes, remote components, error handling, stopping rules |
 
-Each group hides its long tail behind **Advanced**.
+Groups fold, and each header keeps its own two tallies — how many rows carry a value, how many hold
+one the rules refuse — so a shut group cannot hide a mistake. A group holding a refused value opens
+itself, and the badge on the sidebar counts the same rows.
 
 ### What each row writes
 
@@ -152,7 +157,10 @@ P2 shipped in four batches:
   decides whether `--cookies` is passed.
 - Logs live in `Logs/` beside `Data/`: `Logs/gui/` records app-side events, `Logs/yt-dlp/` keeps
   yt-dlp's own output verbatim. One file per day each, seven days kept.
-- **Debug** in the log panel raises the level for the running process at once — no restart. Credentials
+- The log page sets two levels. The GUI's own four steps decide what the app writes to `Logs/gui` and
+  take effect at once — below that level nothing reaches the file, so turning it back up cannot
+  recover the gap. The yt-dlp steps are the flags that exist (`-v`, `-q`, `-q --no-warnings`), apply to
+  the next download, and add `--progress` back so a quiet run still reports progress. Credentials
   never reach disk: `--proxy` passwords and URL query values are masked before a line is written.
 - Uninstalling leaves `Data/` in place (the NSIS uninstaller only removes an empty install folder),
   so reinstalling picks the settings back up. The panel's stored copy lives in the WebView profile;

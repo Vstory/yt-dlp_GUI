@@ -6,6 +6,27 @@ This project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0.htm
 
 **English** · [简体中文](CHANGELOG.zh-CN.md)
 
+## [0.1.0-alpha.17] - 2026-12-08
+
+### Added
+- added a description to every option row, taken from yt-dlp's own `--help` and generated into `src/shared/optionHelp.json` by `scripts/extract-option-help.py`; nothing about the fifty flags is hand-written prose any more
+- added the three-line row layout: flag name with its short key, then the description at full width, then the field
+- added a default/set badge per row and a reset button that clears the line, so "yt-dlp default" is a state the row can be returned to
+- added yt-dlp's documented default as the placeholder when the help text names one (`-N`, `-R`, `--fragment-retries`, `--file-access-retries`, `--audio-quality`)
+- added folding to the seven option groups; each header keeps its own counts of rows carrying a value and rows the rules refuse, so a shut group cannot hide a mistake, a group holding a refused value opens itself, and one Expand all / Collapse all switch sits on the page's title line
+- added a log page built from the two log files: one merged timeline, a source segment (All / GUI / yt-dlp), level chips, a literal text filter, a day picker over the seven kept days, and follow-tail
+- added a four-step GUI log level (error / warn / info / debug) that takes effect immediately, and a four-step yt-dlp level that is turned into the flags yt-dlp actually has (`-v`, `-q`, `-q --no-warnings`, with `--progress` added back so a quiet run still reports progress)
+
+### Changed
+- changed the config file to `Data/Config/yt-dlp.conf`; the flat `Data/yt-dlp.conf` is moved there once on first start
+- changed `--user-agent` to the documented `--add-headers "User-Agent: …"`: the row stores the plain value, the file gets the whole header pair, and an old `--user-agent` line is still read and rewritten under the new name
+- changed the panel's own hints to cover only what the help text does not — what an empty box means, what the panel composes from the rows above; the ones that merely repeated the help are gone
+- changed the log page's data source from an in-memory buffer to the files themselves
+
+### Removed
+- removed the in-memory log buffer and the panel that showed it: two data sources drift apart, and the files already keep seven days
+- removed the per-group **Advanced** disclosure, which would now be a fold inside a fold
+
 ## [0.1.0-alpha.16] - 2026-12-07
 
 ### Added
