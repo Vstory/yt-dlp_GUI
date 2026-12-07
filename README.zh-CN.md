@@ -79,6 +79,22 @@ Windows 10/11 x64。需要 WebView2 运行时（Win11 自带；Win10 由安装�
 
 `-f` 是唯一由多个控件合成的参数：**内容**和**最高高度**拼出一个表达式，**自定义表达式**非空时接管，另外两个变灰。
 
+### 哪些值会被校验
+
+一个值会被拦两次：离开输入框时一次，写进文件前在 Rust 里再一次。第二遍拦的是没走第一遍的那些路径——旧版本留下的 conf、手工编辑、导入。它返回 `E_OPTION_INVALID:<flag>:<rule>`，文件原样不动。
+
+取值只有几种常见写法的行，输入框下面有一排建议值；点一下填入，再点一下已选中的那个即清空该行。
+
+| 按什么判 | 哪些行 | 理由 |
+|---|---|---|
+| 不判 | `-f`、`-S`、`--user-agent` | 格式选择器和 UA 无法用规则覆盖 |
+| 固定取值集 | `--audio-format`、`--merge-output-format`、`--remux-video`、`--convert-thumbnails`、`--convert-subs`、`--sponsorblock-remove`、`--sponsorblock-mark` | yt-dlp 取的是固定列表，含 `aac>m4a/mkv` 与 `all,-filler` 这类写法 |
+| 计数，有时带上下界 | `-N`、`-R`、`--fragment-retries`、`--file-access-retries`、`--sleep-interval`、`--max-sleep-interval`、`--socket-timeout` | 形状错了不是偏好问题，是这次下载必然失败 |
+| 看着不像语法但其实有语法 | `--audio-quality`、`-r`、`--throttled-rate`、`--retry-sleep`、`--proxy`、`--sub-langs`、`--js-runtimes`、`--remote-components` | `128K`、`exp=1:20`、`en.*` 都是合法值 |
+| 路径或模板 | `-P`、`-o`、`--download-archive` | Windows 拒 `< > : " \| ? *`，盘符是唯一豁免的冒号 |
+
+有三处是故意留的空子，每一处都对应一种不该发生的误拦。`-f` 与 `-S` 不校验：格式表达式用规则盖不住，猜错就会把能用的值判红。Linux 与 macOS 上的路径只拦 NUL 字节——`:` 与 `?` 在那儿是普通字符，`-P /home/me/Downloads:1` 必须保持合法。`--user-agent` 完全不判。
+
 ## 开发
 
 ```sh

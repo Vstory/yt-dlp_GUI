@@ -15,6 +15,8 @@
 - 同一套规则落到 Rust 侧：`config_write` 拒绝面板本会拦下的值，返回 `E_OPTION_INVALID:<flag>:<rule>`，文件原样不动
 - 侧栏「配置」项显示红色计数；新建下载页在存在待修正项时拦下开始下载，并直接跳到第一个出错行
 - 新增 `src/shared/validateSamples.json`：一份样本由 `validate.samples.test.ts` 与 `option_validate.rs` 共同断言，两端实现无法各说各话
+- 取值只有几种常见写法的行，输入框下面加了一排建议值；点一下填入，再点一下同一个即清空该行
+- README 新增「哪些值会被校验」，列出被判的行与三处故意不判的行
 - 八条只判形状的规则搬进 `src/shared/validatePatterns.json`，两端编译同一串正则；Rust 侧那份手写正则已删除
 
 ### 修复

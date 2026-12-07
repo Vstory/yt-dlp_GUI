@@ -109,6 +109,20 @@ export const derivedKeys: ManagedKey[] = [
   '--sponsorblock-mark',
 ]
 
+/**
+ * The chips under a field. Stored beside `check` in the same manifest, so a suggestion cannot be a
+ * value its own rule would refuse (a test asserts exactly that).
+ */
+const SUGGESTIONS = new Map<string, string[]>(
+  (manifest as { managed: { key: string; suggest?: string[] }[] }).managed
+    .filter((entry) => entry.suggest !== undefined)
+    .map((entry) => [entry.key, entry.suggest as string[]]),
+)
+
+export function suggestOf(key: ManagedKey): string[] {
+  return SUGGESTIONS.get(key) ?? []
+}
+
 export const rows: Record<ManagedKey, RowSpec> = {
   '-f': { group: 'format', alias: '--format', label: 'formatExpr' },
   '-x': { group: 'format', alias: '--extract-audio', label: 'audioOnly' },

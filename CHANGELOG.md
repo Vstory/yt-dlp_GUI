@@ -15,6 +15,8 @@ This project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0.htm
 - added the same rules to the Rust side: `config_write` now refuses a value the panel would have stopped, answers `E_OPTION_INVALID:<flag>:<rule>` and leaves the file untouched
 - added a red count on the sidebar's Config entry and a gate on the download page that names how many settings need fixing and jumps straight to the first broken row
 - added `src/shared/validateSamples.json`, one set of cases asserted by both `validate.samples.test.ts` and `option_validate.rs`, so the two implementations cannot drift
+- added chips under the rows that have a handful of common spellings; a click fills the value, a second click on the same chip clears the row
+- added a "What gets checked" section to the README, naming the rows that are judged and the three that are deliberately left alone
 - moved the eight shape-only rules into `src/shared/validatePatterns.json`, compiled by both sides; the Rust copy of those patterns is gone
 
 ### Fixed

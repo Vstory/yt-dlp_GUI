@@ -6,7 +6,12 @@
         "--format"
       ],
       "kind": "value",
-      "check": "free"
+      "check": "free",
+      "suggest": [
+        "bv*+ba/b",
+        "bv*[height<=1080]+ba/b",
+        "bestvideo+bestaudio/best"
+      ]
     },
     {
       "key": "-x",
@@ -23,7 +28,12 @@
     {
       "key": "--audio-quality",
       "kind": "value",
-      "check": "quality"
+      "check": "quality",
+      "suggest": [
+        "0",
+        "5",
+        "9"
+      ]
     },
     {
       "key": "--merge-output-format",
@@ -41,7 +51,13 @@
         "--format-sort"
       ],
       "kind": "value",
-      "check": "free"
+      "check": "free",
+      "suggest": [
+        "res:1080",
+        "res:720,fps",
+        "ext",
+        "codec:h264"
+      ]
     },
     {
       "key": "--video-multistreams",
@@ -67,7 +83,11 @@
         "--output"
       ],
       "kind": "value",
-      "check": "template"
+      "check": "template",
+      "suggest": [
+        "%(title)s [%(id)s].%(ext)s",
+        "%(uploader)s/%(title)s.%(ext)s"
+      ]
     },
     {
       "key": "--write-thumbnail",
@@ -113,7 +133,12 @@
         "--srt-langs",
         "--sub-lang"
       ],
-      "check": "langs"
+      "check": "langs",
+      "suggest": [
+        "zh-Hans",
+        "zh-Hans,en",
+        "all,-live_chat"
+      ]
     },
     {
       "key": "--convert-subs",
@@ -143,12 +168,19 @@
     {
       "key": "--download-archive",
       "kind": "value",
-      "check": "path"
+      "check": "path",
+      "suggest": [
+        "archive.txt"
+      ]
     },
     {
       "key": "--proxy",
       "kind": "value",
-      "check": "proxy"
+      "check": "proxy",
+      "suggest": [
+        "http://127.0.0.1:7890",
+        "socks5://127.0.0.1:1080"
+      ]
     },
     {
       "key": "--user-agent",
@@ -168,7 +200,13 @@
         "--concurrent-fragments"
       ],
       "kind": "value",
-      "check": "int:1..inf"
+      "check": "int:1..inf",
+      "suggest": [
+        "1",
+        "4",
+        "8",
+        "16"
+      ]
     },
     {
       "key": "-r",
@@ -176,7 +214,13 @@
         "--limit-rate"
       ],
       "kind": "value",
-      "check": "rate"
+      "check": "rate",
+      "suggest": [
+        "500K",
+        "1M",
+        "5M",
+        "10M"
+      ]
     },
     {
       "key": "-R",
@@ -184,17 +228,32 @@
         "--retries"
       ],
       "kind": "value",
-      "check": "retries"
+      "check": "retries",
+      "suggest": [
+        "3",
+        "10",
+        "infinite"
+      ]
     },
     {
       "key": "--fragment-retries",
       "kind": "value",
-      "check": "retries"
+      "check": "retries",
+      "suggest": [
+        "3",
+        "10",
+        "infinite"
+      ]
     },
     {
       "key": "--retry-sleep",
       "kind": "value",
-      "check": "sleep"
+      "check": "sleep",
+      "suggest": [
+        "1",
+        "exp=1:20",
+        "linear=1::2"
+      ]
     },
     {
       "key": "--sleep-interval",
@@ -202,42 +261,73 @@
       "aliases": [
         "--min-sleep-interval"
       ],
-      "check": "num:0..inf"
+      "check": "num:0..inf",
+      "suggest": [
+        "10"
+      ]
     },
     {
       "key": "--max-sleep-interval",
       "kind": "value",
-      "check": "num:0..inf"
+      "check": "num:0..inf",
+      "suggest": [
+        "20"
+      ]
     },
     {
       "key": "--file-access-retries",
       "kind": "value",
-      "check": "retries"
+      "check": "retries",
+      "suggest": [
+        "3",
+        "infinite"
+      ]
     },
     {
       "key": "--throttled-rate",
       "kind": "value",
-      "check": "rate"
+      "check": "rate",
+      "suggest": [
+        "100K",
+        "1M"
+      ]
     },
     {
       "key": "--socket-timeout",
       "kind": "value",
-      "check": "num:0..inf"
+      "check": "num:0..inf",
+      "suggest": [
+        "10",
+        "20",
+        "30"
+      ]
     },
     {
       "key": "--remote-components",
       "kind": "value",
-      "check": "remote"
+      "check": "remote",
+      "suggest": [
+        "ejs:github",
+        "ejs:npm"
+      ]
     },
     {
       "key": "--sponsorblock-remove",
       "kind": "value",
-      "check": "sponsor"
+      "check": "sponsor",
+      "suggest": [
+        "sponsor",
+        "sponsor,selfpromo"
+      ]
     },
     {
       "key": "--sponsorblock-mark",
       "kind": "value",
-      "check": "sponsor"
+      "check": "sponsor",
+      "suggest": [
+        "all",
+        "sponsor"
+      ]
     },
     {
       "key": "--embed-chapters",
@@ -246,7 +336,11 @@
     {
       "key": "--js-runtimes",
       "kind": "value",
-      "check": "runtime"
+      "check": "runtime",
+      "suggest": [
+        "node",
+        "deno"
+      ]
     },
     {
       "key": "--ignore-errors",

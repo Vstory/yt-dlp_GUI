@@ -85,6 +85,28 @@ Each group hides its long tail behind **Advanced**.
 `-f` is the only flag built from more than one control: **Content** and **Max height** compose an
 expression, and a non-empty **Custom expression** takes over while those two grey out.
 
+### What gets checked
+
+A value is refused twice: when the field is left, and again in Rust before the line is written. The
+second pass exists for what never goes through the first — a conf from an older build, a hand edit,
+an import. It answers `E_OPTION_INVALID:<flag>:<rule>` and leaves the file untouched.
+
+Rows whose values have a handful of common spellings carry chips underneath; clicking one fills it,
+clicking the one already set clears the row.
+
+| Judged as | Rows | Why |
+|---|---|---|
+| free text | `-f`, `-S`, `--user-agent` | a format selector or a user agent cannot be covered by a rule |
+| a closed set | `--audio-format`, `--merge-output-format`, `--remux-video`, `--convert-thumbnails`, `--convert-subs`, `--sponsorblock-remove`, `--sponsorblock-mark` | yt-dlp accepts a fixed list, `aac>m4a/mkv` and `all,-filler` included |
+| a count, sometimes bounded | `-N`, `-R`, `--fragment-retries`, `--file-access-retries`, `--sleep-interval`, `--max-sleep-interval`, `--socket-timeout` | a wrong shape is a failed run, not a preference |
+| a syntax that does not look like one | `--audio-quality`, `-r`, `--throttled-rate`, `--retry-sleep`, `--proxy`, `--sub-langs`, `--js-runtimes`, `--remote-components` | `128K`, `exp=1:20` and `en.*` are all legal |
+| a path or a template | `-P`, `-o`, `--download-archive` | Windows refuses `< > : " \| ? *`; the drive letter is the one legal colon |
+
+Three holes, each bought with a rejection we did not want. `-f` and `-S` are never judged, because a
+format expression cannot be covered by a rule and guessing wrong would refuse a value that works. On
+Linux and macOS a path is only refused for a NUL byte — `:` and `?` are ordinary characters there, and
+`-P /home/me/Downloads:1` has to stay legal. `--user-agent` is never judged at all.
+
 ## Development
 
 ```sh

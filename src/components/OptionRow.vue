@@ -1,7 +1,7 @@
 <script setup lang="ts">
 import { computed, ref, watch } from 'vue'
 import { useI18n } from 'vue-i18n'
-import { isSet } from '../lib/options'
+import { isSet, suggestOf } from '../lib/options'
 import { settle } from '../lib/draft'
 import { checkOf } from '../lib/validate'
 import { problemText } from '../lib/validateText'
@@ -22,6 +22,8 @@ const text = computed(() => (typeof props.value === 'string' ? props.value : '')
 const displayName = computed(() => props.spec.alias ?? props.optionKey)
 
 const check = computed(() => checkOf(props.optionKey))
+
+const suggestions = computed(() => suggestOf(props.optionKey))
 
 /**
  * Typing updates only this draft. The value reaches `useConfig` when the field is left, because a
@@ -48,6 +50,24 @@ function commit() {
   if (result.problem) return
   draft.value = result.emit ?? ''
   emit('update', result.emit)
+}
+
+/**
+ * A chip is a whole value, not text to be edited in: it commits at once. Clicking the one already in
+ * force clears the row instead, which is the only way back to "yt-dlp default" from a chip.
+ *
+ * The click is taken on `mousedown` too, because leaving the field first would commit whatever
+ * half-typed draft is in the box.
+ */
+function applyChip(choice: string) {
+  problem.value = null
+  if (text.value === choice) {
+    draft.value = ''
+    emit('update', null)
+    return
+  }
+  draft.value = choice
+  emit('update', choice)
 }
 
 /** Esc abandons the draft: the row goes back to what the conf actually says. */
@@ -119,6 +139,19 @@ function onSelect(event: Event) {
       />
 
       <p v-if="message" class="error">{{ t(message.key, message.params) }}</p>
+      <div v-if="suggestions.length" class="chips">
+        <button
+          v-for="choice in suggestions"
+          :key="choice"
+          type="button"
+          class="chip"
+          :class="{ on: choice === text }"
+          @mousedown.prevent
+          @click="applyChip(choice)"
+        >
+          {{ choice }}
+        </button>
+      </div>
       <p class="note">{{ t(`config.hint.${spec.label}`) }}</p>
     </div>
 
@@ -167,6 +200,21 @@ function onSelect(event: Event) {
   margin: 0; font-size: 11px; line-height: 1.35; color: var(--bad);
   max-width: 560px; user-select: text;
 }
+/* A chip row scrolls sideways instead of wrapping: a wrapping row changes the height of the panel
+   under the user's cursor while they are reading it. */
+.chips {
+  display: flex; gap: 4px; overflow-x: auto; max-width: 520px; padding: 1px 0 2px;
+  scrollbar-width: thin;
+}
+.chip {
+  flex: 0 0 auto; cursor: pointer; white-space: nowrap;
+  font: inherit; font-size: 11px; line-height: 1.6;
+  color: var(--muted); background: transparent;
+  border: 1px solid var(--line); border-radius: 999px; padding: 0 8px;
+  transition: color .08s, border-color .08s, transform .08s, background .08s;
+}
+.chip:hover { color: var(--text); border-color: var(--accent); transform: translateY(-1px); }
+.chip.on { color: var(--on-accent); background: var(--accent); border-color: var(--accent); }
 /* One sentence per row: the flag name alone does not say what most of them do. */
 .note {
   margin: 0; font-size: 11px; line-height: 1.35; color: var(--muted);
