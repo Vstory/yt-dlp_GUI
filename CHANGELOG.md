@@ -6,6 +6,15 @@ This project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0.htm
 
 **English** · [简体中文](CHANGELOG.zh-CN.md)
 
+## [0.1.0-alpha.16] - 2026-12-??
+
+### Added
+- added option validation: a value yt-dlp itself would refuse is stopped at the field, kept in the box with a sentence saying which shape is expected, and never written to the config
+- added each row's long yt-dlp name beside its short key (`--concurrent-fragments` for `-N`), and the config now carries that long name too
+
+### Changed
+- changed the panel's text and number fields to commit on blur or Enter instead of on every keystroke, so a half-typed rate or template no longer reaches the conf
+
 ## [0.1.0-alpha.15] - 2026-12-07
 
 ### Changed

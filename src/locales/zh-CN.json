@@ -284,6 +284,26 @@
       "copied": "已复制",
       "apply": "应用",
       "cancel": "取消"
+    },
+    "invalid": {
+      "linebreak": "只能一行 —— 换行会写出第二条 conf",
+      "quote": "不能包含双引号",
+      "enum": "只能是：{list}",
+      "enumlist": "只能是：{list}，可用 / 连写，如 mp4/mkv",
+      "enumrules": "只能是容器，或 aac>m4a 这样的规则链；可用：{list}",
+      "int": "需要不小于 {min} 的整数",
+      "num": "需要不小于 {min} 的数字",
+      "quality": "0（最好）–10（最差）的整数，或码率如 128K",
+      "rate": "需要速率，如 500K、2M、50K-2M",
+      "retries": "需要次数，或 infinite",
+      "sleep": "需要秒数、exp=START:END 或 linear=START[:END[:STEP]]",
+      "proxy": "需要带协议前缀，如 http://127.0.0.1:7890、socks5://127.0.0.1:1080",
+      "path": "路径不能包含 < > : \" | ? *",
+      "template": "输出模板在 %(...)s 字段之外不能包含 < > : \" | ? *",
+      "langs": "逗号分隔的语言码，可写正则如 en.*、all，或用 - 排除",
+      "sponsor": "只能是：{list}",
+      "runtime": "只能是：{list}",
+      "remote": "只能是：{list}"
     }
   },
   "theme": {

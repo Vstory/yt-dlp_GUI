@@ -1,7 +1,11 @@
 <script setup lang="ts">
-import { computed } from 'vue'
+import { computed, ref, watch } from 'vue'
 import { useI18n } from 'vue-i18n'
 import { isSet } from '../lib/options'
+import { settle } from '../lib/draft'
+import { checkOf } from '../lib/validate'
+import { problemText } from '../lib/validateText'
+import type { Problem } from '../lib/validate'
 import type { ManagedKey, OptionValue, RowSpec } from '../lib/options'
 
 const props = defineProps<{ optionKey: ManagedKey; spec: RowSpec; value: OptionValue | undefined }>()
@@ -17,9 +21,39 @@ const text = computed(() => (typeof props.value === 'string' ? props.value : '')
  */
 const displayName = computed(() => props.spec.alias ?? props.optionKey)
 
-function onText(event: Event) {
-  const next = (event.target as HTMLInputElement).value
-  emit('update', next === '' ? null : next)
+const check = computed(() => checkOf(props.optionKey))
+
+/**
+ * Typing updates only this draft. The value reaches `useConfig` when the field is left, because a
+ * half-typed rate or template would otherwise be written, flagged and rewritten on every keystroke.
+ */
+const draft = ref(text.value)
+const problem = ref<Problem | null>(null)
+const message = computed(() => (problem.value ? problemText(problem.value) : null))
+
+watch(text, (next) => {
+  draft.value = next
+  problem.value = null
+})
+
+function onInput(event: Event) {
+  draft.value = (event.target as HTMLInputElement).value
+  // The old complaint is about a value that is no longer in the box.
+  problem.value = null
+}
+
+function commit() {
+  const result = settle(check.value, draft.value)
+  problem.value = result.problem
+  if (result.problem) return
+  draft.value = result.emit ?? ''
+  emit('update', result.emit)
+}
+
+/** Esc abandons the draft: the row goes back to what the conf actually says. */
+function revert() {
+  draft.value = text.value
+  problem.value = null
 }
 
 /** Ticking writes the flag; unticking clears the row, so the file goes back to "not set". */
@@ -57,23 +91,34 @@ function onSelect(event: Event) {
 
       <input
         v-else-if="spec.control?.type === 'number'"
-        type="number"
-        min="1"
-        :value="text"
+        type="text"
+        inputmode="numeric"
+        :class="{ bad: problem }"
+        :value="draft"
         :placeholder="spec.control.placeholder"
         :aria-label="t(`config.opt.${spec.label}`)"
-        @input="onText"
+        :aria-invalid="problem ? 'true' : undefined"
+        @input="onInput"
+        @blur="commit"
+        @keydown.enter.prevent="commit"
+        @keydown.esc.prevent="revert"
       />
 
       <input
         v-else
-        :value="text"
+        :class="{ bad: problem }"
+        :value="draft"
         spellcheck="false"
         :placeholder="spec.control?.type === 'text' ? spec.control.placeholder : undefined"
         :aria-label="t(`config.opt.${spec.label}`)"
-        @input="onText"
+        :aria-invalid="problem ? 'true' : undefined"
+        @input="onInput"
+        @blur="commit"
+        @keydown.enter.prevent="commit"
+        @keydown.esc.prevent="revert"
       />
 
+      <p v-if="message" class="error">{{ t(message.key, message.params) }}</p>
       <p class="note">{{ t(`config.hint.${spec.label}`) }}</p>
     </div>
 
@@ -114,6 +159,14 @@ function onSelect(event: Event) {
 .control > select { width: 100%; max-width: 240px; cursor: pointer; }
 .control > input:focus,
 .control > select:focus { outline: none; border-color: var(--accent); }
+.control > input.bad { border-color: var(--bad); }
+.control > input.bad:focus { border-color: var(--bad); }
+/* The complaint sits above the hint: the hint explains what the option does, the error explains
+   why the value in the box was refused. */
+.error {
+  margin: 0; font-size: 11px; line-height: 1.35; color: var(--bad);
+  max-width: 560px; user-select: text;
+}
 /* One sentence per row: the flag name alone does not say what most of them do. */
 .note {
   margin: 0; font-size: 11px; line-height: 1.35; color: var(--muted);

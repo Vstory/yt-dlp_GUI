@@ -284,6 +284,26 @@
       "copied": "Copied",
       "apply": "Apply",
       "cancel": "Cancel"
+    },
+    "invalid": {
+      "linebreak": "One line only - a line break would start a second conf line",
+      "quote": "Cannot contain a double quote",
+      "enum": "Must be one of: {list}",
+      "enumlist": "Must be one of: {list} - combine with /, e.g. mp4/mkv",
+      "enumrules": "Must be a container or a chain like aac>m4a/mov>mp4/mkv; allowed: {list}",
+      "int": "Needs a whole number no smaller than {min}",
+      "num": "Needs a number no smaller than {min}",
+      "quality": "Integer 0 (best) to 10 (worst), or a bitrate like 128K",
+      "rate": "Needs a rate, e.g. 500K, 2M or 50K-2M",
+      "retries": "Needs a count, or infinite",
+      "sleep": "Needs seconds, exp=START:END, or linear=START[:END[:STEP]]",
+      "proxy": "Needs a scheme, e.g. http://127.0.0.1:7890 or socks5://127.0.0.1:1080",
+      "path": "Path cannot contain < > : \" | ? *",
+      "template": "Output template cannot contain < > : \" | ? * outside a %(...)s field",
+      "langs": "Comma-separated codes, a regex like en.*, all, or - to exclude",
+      "sponsor": "Must be one of: {list}",
+      "runtime": "Must be one of: {list}",
+      "remote": "Must be one of: {list}"
     }
   },
   "theme": {

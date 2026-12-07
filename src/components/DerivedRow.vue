@@ -1,8 +1,12 @@
 <script setup lang="ts">
-import { computed } from 'vue'
+import { computed, reactive, watch } from 'vue'
 import { useI18n } from 'vue-i18n'
 import { heightDisabled, heights, sponsorCategories } from '../lib/derive'
+import { settle } from '../lib/draft'
+import { checkOf } from '../lib/validate'
+import { problemText } from '../lib/validateText'
 import type { Derived } from '../lib/derive'
+import type { Problem } from '../lib/validate'
 import type { DerivedField } from '../lib/options'
 
 const props = defineProps<{ field: DerivedField; state: Derived }>()
@@ -18,6 +22,58 @@ const contentChoices = [
 
 const retryModes = ['off', 'fixed', 'linear', 'exp'] as const
 const sponsorModes = ['off', 'mark', 'remove'] as const
+
+type DraftField = 'retryStart' | 'retryEnd' | 'sleepMin' | 'sleepMax' | 'formatExpr'
+
+/** Same seconds rule the two conf keys carry, so a typed `-1` is refused here too. */
+const SECONDS = 'num:0..inf'
+
+/**
+ * The four numeric boxes keep their own draft for the same reason `OptionRow` does: writing while
+ * the user is still typing would push `retry-sleep=exp=1:` into the conf on the way to `exp=1:20`.
+ */
+/** Each box carries the rule its key declares, so the derived rows never invent a second opinion. */
+const CHECKS: Record<DraftField, string | undefined> = {
+  retryStart: SECONDS,
+  retryEnd: SECONDS,
+  sleepMin: SECONDS,
+  sleepMax: SECONDS,
+  formatExpr: checkOf('-f'),
+}
+
+const drafts = reactive<Record<DraftField, string>>({
+  retryStart: props.state.retryStart,
+  retryEnd: props.state.retryEnd,
+  sleepMin: props.state.sleepMin,
+  sleepMax: props.state.sleepMax,
+  formatExpr: props.state.formatExpr,
+})
+const problems = reactive<Record<DraftField, Problem | null>>({
+  retryStart: null,
+  retryEnd: null,
+  sleepMin: null,
+  sleepMax: null,
+  formatExpr: null,
+})
+
+// An outside change (the profile loading, a reset) wins over the draft, but never over a box the
+// user is currently being told off about — that value came from them, not from the state.
+watch(
+  () => props.state,
+  (next) => {
+    if (!problems.retryStart) drafts.retryStart = next.retryStart
+    if (!problems.retryEnd) drafts.retryEnd = next.retryEnd
+    if (!problems.sleepMin) drafts.sleepMin = next.sleepMin
+    if (!problems.sleepMax) drafts.sleepMax = next.sleepMax
+    if (!problems.formatExpr) drafts.formatExpr = next.formatExpr
+  },
+  { deep: true },
+)
+
+const message = computed(() => {
+  const first = (Object.keys(problems) as DraftField[]).find((field) => problems[field])
+  return first ? problemText(problems[first] as Problem) : null
+})
 
 /** Matches `apply()`: a row is "set" when it is actually going to produce a conf line. */
 const active = computed(() => {
@@ -46,6 +102,24 @@ const inertCategories = computed(() => props.state.sponsorMode === 'off')
 
 function value(event: Event): string {
   return (event.target as HTMLInputElement | HTMLSelectElement).value
+}
+
+function onDraftInput(field: DraftField, event: Event) {
+  drafts[field] = value(event)
+  problems[field] = null
+}
+
+function commitDraft(field: DraftField) {
+  const result = settle(CHECKS[field], drafts[field])
+  problems[field] = result.problem
+  if (result.problem) return
+  drafts[field] = result.emit ?? ''
+  emit('update', { [field]: result.emit ?? '' } as Partial<Derived>)
+}
+
+function revertDraft(field: DraftField) {
+  drafts[field] = props.state[field]
+  problems[field] = null
 }
 
 function toggleCategory(name: string, on: boolean) {
@@ -92,11 +166,15 @@ function toggleCategory(name: string, on: boolean) {
 
       <input
         v-else-if="field === 'formatExpr'"
-        :value="state.formatExpr"
+        :class="{ bad: problems.formatExpr }"
+        :value="drafts.formatExpr"
         spellcheck="false"
         placeholder="bv*[height<=1080]+ba/b"
         :aria-label="t('config.derived.formatExpr')"
-        @input="emit('update', { formatExpr: value($event) })"
+        @input="onDraftInput('formatExpr', $event)"
+        @blur="commitDraft('formatExpr')"
+        @keydown.enter.prevent="commitDraft('formatExpr')"
+        @keydown.esc.prevent="revertDraft('formatExpr')"
       />
 
       <template v-else-if="field === 'retry'">
@@ -112,21 +190,29 @@ function toggleCategory(name: string, on: boolean) {
         <template v-if="state.retryMode !== 'off'">
           <input
             class="num"
-            type="number"
-            min="0"
-            :value="state.retryStart"
+            :class="{ bad: problems.retryStart }"
+            type="text"
+            inputmode="numeric"
+            :value="drafts.retryStart"
             :aria-label="t('config.derived.retryStart')"
-            @input="emit('update', { retryStart: value($event) })"
+            @input="onDraftInput('retryStart', $event)"
+            @blur="commitDraft('retryStart')"
+            @keydown.enter.prevent="commitDraft('retryStart')"
+            @keydown.esc.prevent="revertDraft('retryStart')"
           />
           <template v-if="state.retryMode !== 'fixed'">
             <span class="dash">–</span>
             <input
               class="num"
-              type="number"
-              min="0"
-              :value="state.retryEnd"
+              :class="{ bad: problems.retryEnd }"
+              type="text"
+              inputmode="numeric"
+              :value="drafts.retryEnd"
               :aria-label="t('config.derived.retryEnd')"
-              @input="emit('update', { retryEnd: value($event) })"
+              @input="onDraftInput('retryEnd', $event)"
+              @blur="commitDraft('retryEnd')"
+              @keydown.enter.prevent="commitDraft('retryEnd')"
+              @keydown.esc.prevent="revertDraft('retryEnd')"
             />
           </template>
           <span class="hint">{{ t('config.derived.seconds') }}</span>
@@ -136,20 +222,28 @@ function toggleCategory(name: string, on: boolean) {
       <template v-else-if="field === 'sleep'">
         <input
           class="num"
-          type="number"
-          min="0"
-          :value="state.sleepMin"
+          :class="{ bad: problems.sleepMin }"
+          type="text"
+          inputmode="numeric"
+          :value="drafts.sleepMin"
           :aria-label="t('config.derived.sleepMin')"
-          @input="emit('update', { sleepMin: value($event) })"
+          @input="onDraftInput('sleepMin', $event)"
+          @blur="commitDraft('sleepMin')"
+          @keydown.enter.prevent="commitDraft('sleepMin')"
+          @keydown.esc.prevent="revertDraft('sleepMin')"
         />
         <span class="dash">–</span>
         <input
           class="num"
-          type="number"
-          min="0"
-          :value="state.sleepMax"
+          :class="{ bad: problems.sleepMax }"
+          type="text"
+          inputmode="numeric"
+          :value="drafts.sleepMax"
           :aria-label="t('config.derived.sleepMax')"
-          @input="emit('update', { sleepMax: value($event) })"
+          @input="onDraftInput('sleepMax', $event)"
+          @blur="commitDraft('sleepMax')"
+          @keydown.enter.prevent="commitDraft('sleepMax')"
+          @keydown.esc.prevent="revertDraft('sleepMax')"
         />
         <span class="hint">{{ t('config.derived.randomBetween') }}</span>
       </template>
@@ -182,6 +276,7 @@ function toggleCategory(name: string, on: boolean) {
         </label>
       </div>
 
+      <p v-if="message" class="error">{{ t(message.key, message.params) }}</p>
       <p class="note">{{ t(`config.hint.${field}`) }}</p>
     </div>
 
@@ -206,8 +301,12 @@ function toggleCategory(name: string, on: boolean) {
   overflow: hidden; text-overflow: ellipsis; white-space: nowrap;
 }
 .control { display: flex; align-items: center; gap: 6px; min-width: 0; flex-wrap: wrap; }
-/* `flex-basis: 100%` on the wrapped row: the note belongs under the control, not beside it. */
-.note { flex-basis: 100%; margin: 0; font-size: 11px; line-height: 1.35; color: var(--muted); max-width: 560px; }
+/* `flex-basis: 100%` on the wrapped rows: the note and the complaint belong under the control. */
+.note, .error {
+  flex-basis: 100%; margin: 0; font-size: 11px; line-height: 1.35; max-width: 560px;
+}
+.note { color: var(--muted); }
+.error { color: var(--bad); }
 .control > input,
 .control > select {
   flex: 1; min-width: 0; background: var(--bg); color: var(--text);
@@ -216,6 +315,8 @@ function toggleCategory(name: string, on: boolean) {
 }
 .control > input:focus,
 .control > select:focus { outline: none; border-color: var(--accent); }
+.control > input.bad { border-color: var(--bad); }
+.control > input.bad:focus { border-color: var(--bad); }
 .control > select { cursor: pointer; }
 .control > select:disabled { opacity: .5; cursor: not-allowed; }
 .num { flex: none !important; width: 64px; }
