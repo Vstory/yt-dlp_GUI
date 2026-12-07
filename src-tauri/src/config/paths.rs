@@ -15,6 +15,9 @@ use std::fs;
 use std::path::{Path, PathBuf};
 
 const DATA_DIR: &str = "Data";
+/// The conf gets a folder of its own: `Data/` also holds `Cookies/`, and a bare `yt-dlp.conf`
+/// sitting next to a directory reads like a misfiled file rather than the app's settings.
+const CONFIG_DIR: &str = "Config";
 const CONF_FILE: &str = "yt-dlp.conf";
 const LOGS_DIR: &str = "Logs";
 const PROBE_FILE: &str = ".write-probe";
@@ -22,6 +25,12 @@ const PROBE_FILE: &str = ".write-probe";
 /// Where the conf sits under a given root. The per-user root is probed through this when deciding
 /// whether an earlier release left the user's settings somewhere else.
 pub fn conf_path_under(root: &Path) -> PathBuf {
+    root.join(DATA_DIR).join(CONFIG_DIR).join(CONF_FILE)
+}
+
+/// The flat `Data/yt-dlp.conf` that releases up to alpha.16 wrote. Only a migration source now — the
+/// lookup keeps it so an upgraded portable install does not look like a settings reset.
+pub fn flat_conf_under(root: &Path) -> PathBuf {
     root.join(DATA_DIR).join(CONF_FILE)
 }
 
@@ -133,7 +142,7 @@ impl Layout {
         fell_back: bool,
         fallback_reason: Option<ProbeFailure>,
     ) -> Self {
-        let conf = data_dir.join(CONF_FILE);
+        let conf = data_dir.join(CONFIG_DIR).join(CONF_FILE);
         Self {
             data_dir,
             conf,
@@ -173,7 +182,8 @@ mod tests {
 
         assert!(!layout.fell_back);
         assert_eq!(layout.data_dir, exe.join("Data"));
-        assert_eq!(layout.conf, exe.join("Data").join("yt-dlp.conf"));
+        assert_eq!(layout.conf, conf_path_under(&exe));
+        assert_eq!(layout.conf, exe.join("Data").join("Config").join("yt-dlp.conf"));
         assert_eq!(layout.logs_dir, Some(exe.join("Logs")));
         assert!(layout.data_dir.is_dir());
     }
@@ -226,7 +236,7 @@ mod tests {
 
         assert!(layout.fell_back);
         assert_eq!(layout.data_dir, fallback.join("Data"));
-        assert_eq!(layout.conf, fallback.join("Data").join("yt-dlp.conf"));
+        assert_eq!(layout.conf, conf_path_under(&fallback));
         assert_eq!(layout.logs_dir, Some(fallback.join("Logs")));
     }
 

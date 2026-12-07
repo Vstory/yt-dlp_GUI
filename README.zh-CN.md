@@ -40,7 +40,7 @@ Windows 10/11 x64。需要 WebView2 运行时（Win11 自带；Win10 由安装�
 
 ## 选项
 
-下载页不再有格式选择器，也没有保存路径框——它们都在**选项**里，只有一个地方；每一行都把自己的 yt-dlp 参数写进 `Data/yt-dlp.conf`，参数名与实际开关同名。文件里的一行可直接作为 `yt-dlp` 命令行参数使用。
+下载页不再有格式选择器，也没有保存路径框——它们都在**选项**里，只有一个地方；每一行都把自己的 yt-dlp 参数写进 `Data/Config/yt-dlp.conf`，参数名与实际开关同名。文件里的一行可直接作为 `yt-dlp` 命令行参数使用。
 
 | 分组 | 里面有什么 |
 |---|---|
@@ -121,7 +121,7 @@ P2 分四批做完：
 
 - 下载链路：`start_download`、进度事件、任务列表、日志面板。
 - Cookie 管理器：Netscape / JSON / 请求头导入，目录后迁入 `Data/Cookies`。
-- 配置与选项：GUI 自有的 `Data/yt-dlp.conf`、单向导入；37 个受管键；下载页不含格式选择器与保存框。
+- 配置与选项：GUI 自有的 `Data/Config/yt-dlp.conf`、单向导入；37 个受管键；下载页不含格式选择器与保存框。
 - 每日日志：`Logs/gui` 与 `Logs/yt-dlp` 每天一个文件、保留七天。
 
 ## 设计
@@ -130,7 +130,7 @@ P2 分四批做完：
 - `src/locales/en.json` 是界面文案的唯一真源；其他语言必须携带同一套键（`pnpm check:locales` 强制）。
 - 下载进度只从 yt-dlp 的 `%(progress)j` JSON 行解析，视频信息只从 `-J` 解析；永不解析面向人的输出。
 - Rust 侧只返回稳定的错误码，从不返回句子——所有文案都在语言文件里。
-- 配置归 GUI 所有，位于 GUI 安装目录下的 `Data/yt-dlp.conf`（与 GUI 可执行文件同层，与 yt-dlp 所在目录无关）；该目录不可写时落在用户配置目录。每次从选项面板整份重写，每次下载都带 `--ignore-config`。用户自己的 yt-dlp 配置只读，仅在按**导入**时读取。
+- 配置归 GUI 所有，位于 GUI 安装目录下的 `Data/Config/yt-dlp.conf`（与 GUI 可执行文件同层，与 yt-dlp 所在目录无关）；该目录不可写时落在用户配置目录。每次从选项面板整份重写，每次下载都带 `--ignore-config`。用户自己的 yt-dlp 配置只读，仅在按**导入**时读取。
 - Cookie 是 `Data/Cookies/<host>_cookies.txt` 纯文件，导入时统一规整为 Netscape 格式。Cookie 由 GUI 保管，与 `PATH` 上的 yt-dlp 无关；`--cookies` 是否传入由对应勾选框决定。
 - 日志与 `Data/` 平级，住在 `Logs/`：`Logs/gui/` 记录应用侧事件，`Logs/yt-dlp/` 原样保留 yt-dlp 的输出。两边都是每天一个文件、保留七天。
 - 日志面板里的 **调试** 开关对当前进程立即生效，不用重启。凭据不落盘：`--proxy` 的密码和 URL 的查询参数在写行之前就被掩掉。

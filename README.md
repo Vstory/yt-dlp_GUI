@@ -44,7 +44,7 @@ interrupted.
 ## Options
 
 There is no format picker and no save-to box on the download page; both live in **Options**. Each
-row writes its own yt-dlp flag into `Data/yt-dlp.conf` under the same name, and a line from that
+row writes its own yt-dlp flag into `Data/Config/yt-dlp.conf` under the same name, and a line from that
 file is a valid `yt-dlp` command-line argument as written.
 
 | Group | What it holds |
@@ -133,7 +133,7 @@ P2 shipped in four batches:
 
 - Download path: `start_download`, progress events, task list, log panel.
 - Cookie manager: Netscape/JSON/header import, the folder later moved into `Data/Cookies`.
-- Config and options: GUI-owned `Data/yt-dlp.conf`, one-way import; 37 managed keys; the download page has no format picker or save box.
+- Config and options: GUI-owned `Data/Config/yt-dlp.conf`, one-way import; 37 managed keys; the download page has no format picker or save box.
 - Daily logs: `Logs/gui` and `Logs/yt-dlp`, one file per day with seven kept.
 
 ## Design
@@ -142,7 +142,7 @@ P2 shipped in four batches:
 - `src/locales/en.json` is the single source of truth for UI strings; other locales must carry the same key set (`pnpm check:locales` enforces it).
 - Download progress is parsed only from yt-dlp's `%(progress)j` JSON lines and video info only from `-J`; human-readable output is never parsed.
 - The Rust side returns stable error codes, never sentences — all copy lives in the locale files.
-- The GUI owns its yt-dlp settings, which live in `Data/yt-dlp.conf` in the GUI's install folder
+- The GUI owns its yt-dlp settings, which live in `Data/Config/yt-dlp.conf` in the GUI's install folder
   (beside the GUI executable, independent of where yt-dlp lives), falling back to the per-user config
   directory when that folder is not writable. They are rewritten whole from the option panel, and
   every download passes `--ignore-config`. The user's own yt-dlp configs are read-only and are read
