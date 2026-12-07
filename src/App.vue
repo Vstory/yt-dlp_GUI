@@ -15,7 +15,7 @@ import type { Page } from './lib/pages'
 const { tasks } = useDownload()
 const { refresh } = useTools()
 const { refresh: refreshCookies } = useCookies()
-const { refreshPaths: refreshConfig } = useConfig()
+const { refreshPaths: refreshConfig, invalid } = useConfig()
 
 /** Land on the task list when there is history to look at, otherwise on the one page that can do
  *  something useful with an empty window. */
@@ -38,7 +38,7 @@ onMounted(() => {
 
 <template>
   <div class="app">
-    <AppSidebar :active="page" :counts="tabCounts" @select="page = $event" />
+    <AppSidebar :active="page" :counts="tabCounts" :invalid="invalid.length" @select="page = $event" />
     <main class="body">
       <!-- v-show, not v-if: log scroll position, folded config groups and the list's own state all
            have to survive a page switch. -->

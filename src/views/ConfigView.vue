@@ -11,7 +11,8 @@ const {
   derived: configDerived,
   layout: configLayout,
   state: configState,
-  errorCode: configError,
+  error: configError,
+  focusKey: configFocus,
   setOption,
   setDerived,
 } = useConfig()
@@ -30,7 +31,8 @@ const importOpen = ref(false)
       :options="ytdlpOptions"
       :derived="configDerived"
       :state="configState"
-      :error-code="configError"
+      :error="configError"
+      :focus="configFocus"
       @update="setOption"
       @update-derived="setDerived"
       @import="importOpen = true"

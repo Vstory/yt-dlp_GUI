@@ -56,7 +56,9 @@
     "E_IMPORT_FAILED": "No yt-dlp config file could be read.",
     "unknown": "Something went wrong.",
     "detailHint": "See the log for details.",
-    "noLogs": "No log folder is available on this machine."
+    "noLogs": "No log folder is available on this machine.",
+    "E_OPTION_INVALID": "The config file holds a value the GUI will not write for {flag}: {why}",
+    "E_OPTION_INVALID_UNKNOWN": "its value does not match the rule \"{rule}\""
   },
   "task": {
     "title": "Downloads",
@@ -303,7 +305,10 @@
       "langs": "Comma-separated codes, a regex like en.*, all, or - to exclude",
       "sponsor": "Must be one of: {list}",
       "runtime": "Must be one of: {list}",
-      "remote": "Must be one of: {list}"
+      "remote": "Must be one of: {list}",
+      "blocked": "{n} setting(s) still need fixing - sort them out before starting a download",
+      "fix": "Fix them",
+      "badge": "{n} setting(s) need fixing"
     }
   },
   "theme": {

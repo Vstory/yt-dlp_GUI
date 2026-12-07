@@ -279,7 +279,8 @@ describe('path and template differ by platform', () => {
   })
 
   it('still refuses a character the template cannot carry', () => {
-    expect(judge('template', '%(title)s|bad', win)?.rule).toBe('path')
+    // The row the user edited names the complaint: a template is not a path.
+    expect(judge('template', '%(title)s|bad', win)?.rule).toBe('template')
   })
 })
 

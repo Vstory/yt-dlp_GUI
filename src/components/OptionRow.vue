@@ -68,7 +68,7 @@ function onSelect(event: Event) {
 </script>
 
 <template>
-  <div class="row">
+  <div class="row" :data-key="optionKey">
     <code class="key">{{ displayName }}</code>
 
     <div class="control">

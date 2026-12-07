@@ -1,3 +1,4 @@
+import { SPONSOR_CATEGORIES } from './validate'
 import type { ManagedKey, OptionValue } from './options'
 
 /**
@@ -40,18 +41,8 @@ export const defaults: Derived = {
 
 export const heights = ['2160', '1440', '1080', '720', '480']
 
-/** https://github.com/yt-dlp/yt-dlp#sponsorblock-options — `default` is `all,-filler`, not all. */
-export const sponsorCategories = [
-  'sponsor',
-  'intro',
-  'outro',
-  'selfpromo',
-  'preview',
-  'filler',
-  'interaction',
-  'music_offtopic',
-  'poi_highlight',
-]
+/** One list, shared with the rules that judge the two SponsorBlock keys. */
+export const sponsorCategories = SPONSOR_CATEGORIES
 
 /** Table from §3.1: three inputs become one `-f`, and `-x` follows "audio only". */
 function formatOf(state: Derived): string | null {

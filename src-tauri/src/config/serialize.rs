@@ -29,6 +29,9 @@ struct OptionSpec {
     /// The `--no-…` spelling, written when the value is explicitly false.
     #[serde(default)]
     off: Option<String>,
+    /// The value rule from the same JSON the front end judges by; see `super::validate`.
+    #[serde(default)]
+    check: Option<String>,
 }
 
 #[derive(Deserialize, PartialEq, Eq, Clone, Copy, Debug)]
@@ -127,12 +130,24 @@ pub fn render(options: &Map<String, Value>) -> Result<String, String> {
                 let Some(raw) = as_text(value) else { continue };
                 let trimmed = raw.trim();
                 if !trimmed.is_empty() {
+                    if let Some(rule) = super::validate::judge(spec.check.as_deref(), trimmed, cfg!(windows)) {
+                        return Err(refusal(rule, written(spec)));
+                    }
                     push_value(&mut text, written(spec), trimmed)?;
                 }
             }
         }
     }
     Ok(text)
+}
+
+/// Line breaks and quotes predate the rule table: nothing about the value is wrong, it just cannot
+/// be written as one unescaped conf line, so they keep the code and the message they always had.
+fn refusal(rule: &str, key: &str) -> String {
+    match rule {
+        "linebreak" | "quote" => format!("E_CONFIG_BAD_VALUE|{key}"),
+        _ => format!("E_OPTION_INVALID:{key}:{rule}"),
+    }
 }
 
 fn push_flag(out: &mut String, key: &str) {

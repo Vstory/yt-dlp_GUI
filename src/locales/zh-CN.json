@@ -56,7 +56,9 @@
     "E_IMPORT_FAILED": "没有读到任何 yt-dlp 配置文件。",
     "unknown": "出现未知错误。",
     "detailHint": "详情见日志。",
-    "noLogs": "这台机器上没有可用的日志目录。"
+    "noLogs": "这台机器上没有可用的日志目录。",
+    "E_OPTION_INVALID": "配置文件里 {flag} 的值不合法，已拒绝写入：{why}",
+    "E_OPTION_INVALID_UNKNOWN": "该值不符合规则「{rule}」"
   },
   "task": {
     "title": "下载任务",
@@ -303,7 +305,10 @@
       "langs": "逗号分隔的语言码，可写正则如 en.*、all，或用 - 排除",
       "sponsor": "只能是：{list}",
       "runtime": "只能是：{list}",
-      "remote": "只能是：{list}"
+      "remote": "只能是：{list}",
+      "blocked": "配置里有 {n} 项待修正，先修好再下载",
+      "fix": "去修正",
+      "badge": "{n} 项配置待修正"
     }
   },
   "theme": {

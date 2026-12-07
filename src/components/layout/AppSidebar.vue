@@ -9,7 +9,7 @@ import type { ThemeChoice } from '../../composables/useTheme'
 import type { TaskTab } from '../../lib/tasks'
 import type { Page } from '../../lib/pages'
 
-defineProps<{ active: Page; counts: Record<TaskTab, number> }>()
+defineProps<{ active: Page; counts: Record<TaskTab, number>; invalid: number }>()
 const emit = defineEmits<{ select: [Page] }>()
 
 const { t, locale } = useI18n()
@@ -75,9 +75,15 @@ function dotClass(found: boolean | undefined): string {
     <div class="divider" />
 
     <nav class="items">
-      <button class="item" :class="{ on: active === 'config' }" @click="emit('select', 'config')">
+      <button
+        class="item"
+        :class="{ on: active === 'config' }"
+        :title="invalid ? t('config.invalid.badge', { n: invalid }) : undefined"
+        @click="emit('select', 'config')"
+      >
         <NavIcon name="gear" />
         <span class="label">{{ t('nav.config') }}</span>
+        <span v-if="invalid" class="count bad">{{ invalid }}</span>
       </button>
       <button class="item" :class="{ on: active === 'logs' }" @click="emit('select', 'logs')">
         <NavIcon name="doc" />
@@ -145,6 +151,9 @@ function dotClass(found: boolean | undefined): string {
   padding: 0 6px; min-width: 20px; text-align: center; font-variant-numeric: tabular-nums;
 }
 .item.on .count { background: var(--panel); }
+/* The one place red appears in the shell: rows the rules would refuse, which block a download. */
+.count.bad { color: var(--on-accent); background: var(--bad); }
+.item.on .count.bad { background: var(--bad); }
 .divider { height: 1px; background: var(--line); margin: 10px 4px; }
 .foot { margin-top: auto; display: flex; flex-direction: column; gap: 8px; padding-top: 12px; border-top: 1px solid var(--line); }
 .prefs { display: flex; gap: 6px; }

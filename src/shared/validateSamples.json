@@ -1,0 +1,371 @@
+[
+  {
+    "check": null,
+    "value": "bv*[height<=1080]+ba/b",
+    "windows": null,
+    "posix": null,
+    "note": "no rule means any value is fine"
+  },
+  {
+    "check": "free",
+    "value": "a\nb",
+    "windows": "linebreak",
+    "posix": "linebreak",
+    "note": "a newline would write a second conf line"
+  },
+  {
+    "check": "free",
+    "value": "say \"hi\"",
+    "windows": "quote",
+    "posix": "quote",
+    "note": "values are never escaped, so a quote is refused"
+  },
+  {
+    "check": "free",
+    "value": "",
+    "windows": null,
+    "posix": null,
+    "note": "empty means unset"
+  },
+  {
+    "check": "enum:best|aac|alac|flac|m4a|mp3|opus|vorbis|wav",
+    "value": "mp3",
+    "windows": null,
+    "posix": null
+  },
+  {
+    "check": "enum:best|aac|alac|flac|m4a|mp3|opus|vorbis|wav",
+    "value": "MP3",
+    "windows": "enum",
+    "posix": "enum",
+    "note": "yt-dlp's own choices are lowercase"
+  },
+  {
+    "check": "enumlist:avi|flv|mkv|mov|mp4|webm",
+    "value": "mp4/mkv",
+    "windows": null,
+    "posix": null
+  },
+  {
+    "check": "enumlist:avi|flv|mkv|mov|mp4|webm",
+    "value": "mp4+mkv",
+    "windows": "enumlist",
+    "posix": "enumlist"
+  },
+  {
+    "check": "enumrules:avi|flv|gif|mkv|mov|mp4|webm|aac|m4a|mp3|opus",
+    "value": "aac>m4a/mkv",
+    "windows": null,
+    "posix": null,
+    "note": "--remux-video takes source>target rules"
+  },
+  {
+    "check": "enumrules:avi|flv|gif|mkv|mov|mp4|webm|aac|m4a|mp3|opus",
+    "value": "mkv>mp4>webm",
+    "windows": null,
+    "posix": null,
+    "note": "yt-dlp ignores the extra segment, so both sides must accept it"
+  },
+  {
+    "check": "enumrules:avi|flv|gif|mkv|mov|mp4|webm|aac|m4a|mp3|opus",
+    "value": "mkv>xyz",
+    "windows": "enumrules",
+    "posix": "enumrules"
+  },
+  {
+    "check": "int:1..inf",
+    "value": "32",
+    "windows": null,
+    "posix": null,
+    "note": "-N has no upper bound in yt-dlp"
+  },
+  {
+    "check": "int:1..inf",
+    "value": "0",
+    "windows": "int",
+    "posix": "int"
+  },
+  {
+    "check": "int:1..inf",
+    "value": "1.5",
+    "windows": "int",
+    "posix": "int"
+  },
+  {
+    "check": "int:1..inf",
+    "value": "abc",
+    "windows": "int",
+    "posix": "int"
+  },
+  {
+    "check": "num:0..inf",
+    "value": "10.5",
+    "windows": null,
+    "posix": null
+  },
+  {
+    "check": "num:0..inf",
+    "value": "-1",
+    "windows": "num",
+    "posix": "num"
+  },
+  {
+    "check": "quality",
+    "value": "128K",
+    "windows": null,
+    "posix": null,
+    "note": "--audio-quality also takes a bitrate"
+  },
+  {
+    "check": "quality",
+    "value": "10",
+    "windows": null,
+    "posix": null
+  },
+  {
+    "check": "quality",
+    "value": "11",
+    "windows": "quality",
+    "posix": "quality"
+  },
+  {
+    "check": "quality",
+    "value": "128k",
+    "windows": null,
+    "posix": null
+  },
+  {
+    "check": "rate",
+    "value": "500K",
+    "windows": null,
+    "posix": null
+  },
+  {
+    "check": "rate",
+    "value": "2M",
+    "windows": null,
+    "posix": null
+  },
+  {
+    "check": "rate",
+    "value": "50K-2M",
+    "windows": null,
+    "posix": null
+  },
+  {
+    "check": "rate",
+    "value": "fast",
+    "windows": "rate",
+    "posix": "rate"
+  },
+  {
+    "check": "retries",
+    "value": "infinite",
+    "windows": null,
+    "posix": null
+  },
+  {
+    "check": "retries",
+    "value": "5",
+    "windows": null,
+    "posix": null
+  },
+  {
+    "check": "retries",
+    "value": "-1",
+    "windows": "retries",
+    "posix": "retries"
+  },
+  {
+    "check": "sleep",
+    "value": "1",
+    "windows": null,
+    "posix": null
+  },
+  {
+    "check": "sleep",
+    "value": "exp=1:20",
+    "windows": null,
+    "posix": null
+  },
+  {
+    "check": "sleep",
+    "value": "linear=1::2",
+    "windows": null,
+    "posix": null,
+    "note": "the middle bound may stay empty"
+  },
+  {
+    "check": "sleep",
+    "value": "exp=1:20:30:40",
+    "windows": "sleep",
+    "posix": "sleep"
+  },
+  {
+    "check": "proxy",
+    "value": "socks5://127.0.0.1:1080",
+    "windows": null,
+    "posix": null
+  },
+  {
+    "check": "proxy",
+    "value": "127.0.0.1:7890",
+    "windows": "proxy",
+    "posix": "proxy",
+    "note": "the scheme is not optional"
+  },
+  {
+    "check": "path",
+    "value": "C:\\Users\\me\\Downloads",
+    "windows": null,
+    "posix": null,
+    "note": "the drive letter is the one legal colon"
+  },
+  {
+    "check": "path",
+    "value": "temp:D:\\tmp",
+    "windows": null,
+    "posix": null,
+    "note": "a file-type prefix is peeled off first"
+  },
+  {
+    "check": "path",
+    "value": "D:\\a:b",
+    "windows": "path",
+    "posix": null
+  },
+  {
+    "check": "path",
+    "value": "/home/me/Downloads:1",
+    "windows": "path",
+    "posix": null,
+    "note": "legal on posix, illegal on windows"
+  },
+  {
+    "check": "template",
+    "value": "%(title)s.%(ext)s",
+    "windows": null,
+    "posix": null
+  },
+  {
+    "check": "template",
+    "value": "C:\\out\\%(title)s.mkv",
+    "windows": null,
+    "posix": null
+  },
+  {
+    "check": "template",
+    "value": "%(title)s?.mkv",
+    "windows": "template",
+    "posix": null,
+    "note": "only the illegal characters outside a field count"
+  },
+  {
+    "check": "langs",
+    "value": "en.*,ja",
+    "windows": null,
+    "posix": null,
+    "note": "a regex is a language selector"
+  },
+  {
+    "check": "langs",
+    "value": "all,-live_chat",
+    "windows": null,
+    "posix": null
+  },
+  {
+    "check": "langs",
+    "value": "zh-Hans,en",
+    "windows": null,
+    "posix": null
+  },
+  {
+    "check": "langs",
+    "value": "en:us",
+    "windows": "langs",
+    "posix": "langs"
+  },
+  {
+    "check": "sponsor",
+    "value": "sponsor,selfpromo",
+    "windows": null,
+    "posix": null
+  },
+  {
+    "check": "sponsor",
+    "value": "all,-filler",
+    "windows": null,
+    "posix": null,
+    "note": "a bare sponsor rule means the category list, and all is a value"
+  },
+  {
+    "check": "sponsor",
+    "value": "hello",
+    "windows": "sponsor",
+    "posix": "sponsor"
+  },
+  {
+    "check": "runtime",
+    "value": "deno",
+    "windows": null,
+    "posix": null
+  },
+  {
+    "check": "runtime",
+    "value": "node:/usr/bin/node",
+    "windows": null,
+    "posix": null
+  },
+  {
+    "check": "runtime",
+    "value": "python",
+    "windows": "runtime",
+    "posix": "runtime"
+  },
+  {
+    "check": "remote",
+    "value": "ejs:github",
+    "windows": null,
+    "posix": null
+  },
+  {
+    "check": "remote",
+    "value": "ejs:gitlab",
+    "windows": "remote",
+    "posix": "remote"
+  },
+  {
+    "check": "path",
+    "value": "a\u0000b",
+    "windows": "path",
+    "posix": "path",
+    "note": "a NUL byte truncates the value everywhere"
+  },
+  {
+    "check": "template",
+    "value": "%(title)s:retry.mkv",
+    "windows": "template",
+    "posix": null,
+    "note": "a colon outside a format field is still illegal on windows"
+  },
+  {
+    "check": "sponsor",
+    "value": "hook,chapter",
+    "windows": null,
+    "posix": null,
+    "note": "the two categories added after poi_highlight"
+  },
+  {
+    "check": "sponsor",
+    "value": "default,-filler",
+    "windows": null,
+    "posix": null,
+    "note": "default is all,-filler, and both spellings are values"
+  },
+  {
+    "check": "sponsor",
+    "value": "bogus",
+    "windows": "sponsor",
+    "posix": "sponsor"
+  }
+]

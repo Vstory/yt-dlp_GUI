@@ -8,6 +8,7 @@ pub mod encoding;
 pub mod import;
 pub mod paths;
 pub mod serialize;
+pub mod validate;
 
 use serde::Serialize;
 use std::fs;

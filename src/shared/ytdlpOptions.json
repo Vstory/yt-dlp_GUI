@@ -1,275 +1,275 @@
 {
- "managed": [
-  {
-   "key": "-f",
-   "aliases": [
-    "--format"
-   ],
-   "kind": "value",
-   "check": "free"
-  },
-  {
-   "key": "-x",
-   "aliases": [
-    "--extract-audio"
-   ],
-   "kind": "flag"
-  },
-  {
-   "key": "--audio-format",
-   "kind": "value",
-   "check": "enum:best|aac|alac|flac|m4a|mp3|opus|vorbis|wav"
-  },
-  {
-   "key": "--audio-quality",
-   "kind": "value",
-   "check": "quality"
-  },
-  {
-   "key": "--merge-output-format",
-   "kind": "value",
-   "check": "enumlist:avi|flv|mkv|mov|mp4|webm"
-  },
-  {
-   "key": "--remux-video",
-   "kind": "value",
-   "check": "enumrules:avi|flv|gif|mkv|mov|mp4|webm|aac|aiff|alac|flac|m4a|mka|mp3|ogg|opus|vorbis|wav"
-  },
-  {
-   "key": "-S",
-   "aliases": [
-    "--format-sort"
-   ],
-   "kind": "value",
-   "check": "free"
-  },
-  {
-   "key": "--video-multistreams",
-   "off": "--no-video-multistreams",
-   "kind": "flag"
-  },
-  {
-   "key": "--audio-multistreams",
-   "off": "--no-audio-multistreams",
-   "kind": "flag"
-  },
-  {
-   "key": "-P",
-   "aliases": [
-    "--paths"
-   ],
-   "kind": "value",
-   "check": "path"
-  },
-  {
-   "key": "-o",
-   "aliases": [
-    "--output"
-   ],
-   "kind": "value",
-   "check": "template"
-  },
-  {
-   "key": "--write-thumbnail",
-   "off": "--no-write-thumbnail",
-   "kind": "flag"
-  },
-  {
-   "key": "--embed-thumbnail",
-   "kind": "flag"
-  },
-  {
-   "key": "--embed-metadata",
-   "kind": "flag"
-  },
-  {
-   "key": "--no-mtime",
-   "kind": "flag"
-  },
-  {
-   "key": "--convert-thumbnails",
-   "kind": "value",
-   "check": "enum:jpg|png|webp|none"
-  },
-  {
-   "key": "--write-info-json",
-   "off": "--no-write-info-json",
-   "kind": "flag"
-  },
-  {
-   "key": "--write-subs",
-   "off": "--no-write-subs",
-   "kind": "flag"
-  },
-  {
-   "key": "--write-auto-subs",
-   "kind": "flag",
-   "off": "--no-write-auto-subs"
-  },
-  {
-   "key": "--sub-langs",
-   "kind": "value",
-   "aliases": [
-    "--srt-langs",
-    "--sub-lang"
-   ],
-   "check": "langs"
-  },
-  {
-   "key": "--convert-subs",
-   "aliases": [
-    "--convert-sub",
-    "--convert-subtitles"
-   ],
-   "kind": "value",
-   "check": "enum:ass|lrc|srt|vtt|none"
-  },
-  {
-   "key": "--embed-subs",
-   "kind": "flag"
-  },
-  {
-   "key": "-k",
-   "aliases": [
-    "--keep-video"
-   ],
-   "off": "--no-keep-video",
-   "kind": "flag"
-  },
-  {
-   "key": "--no-overwrites",
-   "kind": "flag"
-  },
-  {
-   "key": "--download-archive",
-   "kind": "value",
-   "check": "path"
-  },
-  {
-   "key": "--proxy",
-   "kind": "value",
-   "check": "proxy"
-  },
-  {
-   "key": "--user-agent",
-   "kind": "value",
-   "check": "free"
-  },
-  {
-   "key": "--force-ipv4",
-   "aliases": [
-    "-4"
-   ],
-   "kind": "flag"
-  },
-  {
-   "key": "-N",
-   "aliases": [
-    "--concurrent-fragments"
-   ],
-   "kind": "value",
-   "check": "int:1..inf"
-  },
-  {
-   "key": "-r",
-   "aliases": [
-    "--limit-rate"
-   ],
-   "kind": "value",
-   "check": "rate"
-  },
-  {
-   "key": "-R",
-   "aliases": [
-    "--retries"
-   ],
-   "kind": "value",
-   "check": "retries"
-  },
-  {
-   "key": "--fragment-retries",
-   "kind": "value",
-   "check": "retries"
-  },
-  {
-   "key": "--retry-sleep",
-   "kind": "value",
-   "check": "sleep"
-  },
-  {
-   "key": "--sleep-interval",
-   "kind": "value",
-   "aliases": [
-    "--min-sleep-interval"
-   ],
-   "check": "num:0..inf"
-  },
-  {
-   "key": "--max-sleep-interval",
-   "kind": "value",
-   "check": "num:0..inf"
-  },
-  {
-   "key": "--file-access-retries",
-   "kind": "value",
-   "check": "retries"
-  },
-  {
-   "key": "--throttled-rate",
-   "kind": "value",
-   "check": "rate"
-  },
-  {
-   "key": "--socket-timeout",
-   "kind": "value",
-   "check": "num:0..inf"
-  },
-  {
-   "key": "--remote-components",
-   "kind": "value",
-   "check": "remote"
-  },
-  {
-   "key": "--sponsorblock-remove",
-   "kind": "value",
-   "check": "sponsor:remove"
-  },
-  {
-   "key": "--sponsorblock-mark",
-   "kind": "value",
-   "check": "sponsor"
-  },
-  {
-   "key": "--embed-chapters",
-   "kind": "flag"
-  },
-  {
-   "key": "--js-runtimes",
-   "kind": "value",
-   "check": "runtime"
-  },
-  {
-   "key": "--ignore-errors",
-   "aliases": [
-    "-i"
-   ],
-   "kind": "flag"
-  },
-  {
-   "key": "--break-on-existing",
-   "kind": "flag"
-  },
-  {
-   "key": "--break-per-input",
-   "kind": "flag"
-  },
-  {
-   "key": "--continue",
-   "aliases": [
-    "-c"
-   ],
-   "kind": "flag",
-   "off": "--no-continue"
-  }
- ]
+  "managed": [
+    {
+      "key": "-f",
+      "aliases": [
+        "--format"
+      ],
+      "kind": "value",
+      "check": "free"
+    },
+    {
+      "key": "-x",
+      "aliases": [
+        "--extract-audio"
+      ],
+      "kind": "flag"
+    },
+    {
+      "key": "--audio-format",
+      "kind": "value",
+      "check": "enum:best|aac|alac|flac|m4a|mp3|opus|vorbis|wav"
+    },
+    {
+      "key": "--audio-quality",
+      "kind": "value",
+      "check": "quality"
+    },
+    {
+      "key": "--merge-output-format",
+      "kind": "value",
+      "check": "enumlist:avi|flv|mkv|mov|mp4|webm"
+    },
+    {
+      "key": "--remux-video",
+      "kind": "value",
+      "check": "enumrules:avi|flv|gif|mkv|mov|mp4|webm|aac|aiff|alac|flac|m4a|mka|mp3|ogg|opus|vorbis|wav"
+    },
+    {
+      "key": "-S",
+      "aliases": [
+        "--format-sort"
+      ],
+      "kind": "value",
+      "check": "free"
+    },
+    {
+      "key": "--video-multistreams",
+      "off": "--no-video-multistreams",
+      "kind": "flag"
+    },
+    {
+      "key": "--audio-multistreams",
+      "off": "--no-audio-multistreams",
+      "kind": "flag"
+    },
+    {
+      "key": "-P",
+      "aliases": [
+        "--paths"
+      ],
+      "kind": "value",
+      "check": "path"
+    },
+    {
+      "key": "-o",
+      "aliases": [
+        "--output"
+      ],
+      "kind": "value",
+      "check": "template"
+    },
+    {
+      "key": "--write-thumbnail",
+      "off": "--no-write-thumbnail",
+      "kind": "flag"
+    },
+    {
+      "key": "--embed-thumbnail",
+      "kind": "flag"
+    },
+    {
+      "key": "--embed-metadata",
+      "kind": "flag"
+    },
+    {
+      "key": "--no-mtime",
+      "kind": "flag"
+    },
+    {
+      "key": "--convert-thumbnails",
+      "kind": "value",
+      "check": "enum:jpg|png|webp|none"
+    },
+    {
+      "key": "--write-info-json",
+      "off": "--no-write-info-json",
+      "kind": "flag"
+    },
+    {
+      "key": "--write-subs",
+      "off": "--no-write-subs",
+      "kind": "flag"
+    },
+    {
+      "key": "--write-auto-subs",
+      "kind": "flag",
+      "off": "--no-write-auto-subs"
+    },
+    {
+      "key": "--sub-langs",
+      "kind": "value",
+      "aliases": [
+        "--srt-langs",
+        "--sub-lang"
+      ],
+      "check": "langs"
+    },
+    {
+      "key": "--convert-subs",
+      "aliases": [
+        "--convert-sub",
+        "--convert-subtitles"
+      ],
+      "kind": "value",
+      "check": "enum:ass|lrc|srt|vtt|none"
+    },
+    {
+      "key": "--embed-subs",
+      "kind": "flag"
+    },
+    {
+      "key": "-k",
+      "aliases": [
+        "--keep-video"
+      ],
+      "off": "--no-keep-video",
+      "kind": "flag"
+    },
+    {
+      "key": "--no-overwrites",
+      "kind": "flag"
+    },
+    {
+      "key": "--download-archive",
+      "kind": "value",
+      "check": "path"
+    },
+    {
+      "key": "--proxy",
+      "kind": "value",
+      "check": "proxy"
+    },
+    {
+      "key": "--user-agent",
+      "kind": "value",
+      "check": "free"
+    },
+    {
+      "key": "--force-ipv4",
+      "aliases": [
+        "-4"
+      ],
+      "kind": "flag"
+    },
+    {
+      "key": "-N",
+      "aliases": [
+        "--concurrent-fragments"
+      ],
+      "kind": "value",
+      "check": "int:1..inf"
+    },
+    {
+      "key": "-r",
+      "aliases": [
+        "--limit-rate"
+      ],
+      "kind": "value",
+      "check": "rate"
+    },
+    {
+      "key": "-R",
+      "aliases": [
+        "--retries"
+      ],
+      "kind": "value",
+      "check": "retries"
+    },
+    {
+      "key": "--fragment-retries",
+      "kind": "value",
+      "check": "retries"
+    },
+    {
+      "key": "--retry-sleep",
+      "kind": "value",
+      "check": "sleep"
+    },
+    {
+      "key": "--sleep-interval",
+      "kind": "value",
+      "aliases": [
+        "--min-sleep-interval"
+      ],
+      "check": "num:0..inf"
+    },
+    {
+      "key": "--max-sleep-interval",
+      "kind": "value",
+      "check": "num:0..inf"
+    },
+    {
+      "key": "--file-access-retries",
+      "kind": "value",
+      "check": "retries"
+    },
+    {
+      "key": "--throttled-rate",
+      "kind": "value",
+      "check": "rate"
+    },
+    {
+      "key": "--socket-timeout",
+      "kind": "value",
+      "check": "num:0..inf"
+    },
+    {
+      "key": "--remote-components",
+      "kind": "value",
+      "check": "remote"
+    },
+    {
+      "key": "--sponsorblock-remove",
+      "kind": "value",
+      "check": "sponsor"
+    },
+    {
+      "key": "--sponsorblock-mark",
+      "kind": "value",
+      "check": "sponsor"
+    },
+    {
+      "key": "--embed-chapters",
+      "kind": "flag"
+    },
+    {
+      "key": "--js-runtimes",
+      "kind": "value",
+      "check": "runtime"
+    },
+    {
+      "key": "--ignore-errors",
+      "aliases": [
+        "-i"
+      ],
+      "kind": "flag"
+    },
+    {
+      "key": "--break-on-existing",
+      "kind": "flag"
+    },
+    {
+      "key": "--break-per-input",
+      "kind": "flag"
+    },
+    {
+      "key": "--continue",
+      "aliases": [
+        "-c"
+      ],
+      "kind": "flag",
+      "off": "--no-continue"
+    }
+  ]
 }

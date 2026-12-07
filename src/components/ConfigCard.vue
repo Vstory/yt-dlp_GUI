@@ -1,19 +1,26 @@
 <script setup lang="ts">
-import { computed, ref } from 'vue'
+import { computed, nextTick, ref, watch } from 'vue'
 import { useI18n } from 'vue-i18n'
 import OptionRow from './OptionRow.vue'
 import DerivedRow from './DerivedRow.vue'
 import { groups, panel, rows } from '../lib/options'
+import { keyForFlag } from '../lib/invalid'
+import { checkOf, parseRule } from '../lib/validate'
+import { problemText } from '../lib/validateText'
 import type { Group, ManagedKey, OptionValue, PanelRow, YtdlpOptions } from '../lib/options'
 import type { Derived } from '../lib/derive'
 import type { ConfigLayout, WriteState } from '../composables/useConfig'
+import type { DecodedError } from '../lib/errorCode'
+import type { Problem } from '../lib/validate'
 
 const props = defineProps<{
   layout: ConfigLayout | null
   options: YtdlpOptions
   derived: Derived
   state: WriteState
-  errorCode: string | null
+  error: DecodedError | null
+  /** A row the download gate asked for: the page opens it and scrolls to it. */
+  focus: string | null
 }>()
 const emit = defineEmits<{
   update: [key: ManagedKey, value: OptionValue | null]
@@ -30,6 +37,28 @@ const probeText = computed(() => {
     reason.stage === 'create-dir' ? 'createDir' : reason.stage === 'write-probe' ? 'writeProbe' : 'unknownExeDir'
   const base = t(`config.probe.${key}`, { path: reason.path })
   return reason.osError ? base + t('config.probe.osError', { code: reason.osError }) : base
+})
+
+/**
+ * The file layer's refusal names a row and a rule; the sentence under the field would have said the
+ * same thing, so it is reused here rather than written twice. An unknown rule falls back to naming
+ * itself instead of showing an unfilled `{list}`.
+ */
+const errorText = computed(() => {
+  const failure = props.error
+  if (!failure) return ''
+  if (failure.code !== 'E_OPTION_INVALID' || !failure.rule) return t(`error.${failure.code}`)
+  const key = failure.flag ? keyForFlag(failure.flag) : null
+  const rule = parseRule(key ? checkOf(key) : failure.rule)
+  const text = problemText({
+    rule: failure.rule as Problem['rule'],
+    min: rule.min,
+    choices: rule.choices,
+  })
+  const why = rule.choices?.length === 0 && failure.rule !== 'linebreak' && failure.rule !== 'quote'
+    ? t('error.E_OPTION_INVALID_UNKNOWN', { rule: failure.rule })
+    : t(text.key, text.params)
+  return t('error.E_OPTION_INVALID', { flag: failure.flag ?? '', why })
 })
 
 const stateText = computed(() => {
@@ -86,10 +115,29 @@ function toggle(group: Group) {
   open.value = next
   localStorage.setItem(OPEN_KEY, JSON.stringify([...next]))
 }
+
+const card = ref<HTMLElement | null>(null)
+
+/** Opening the group is what puts the row into the DOM, hence the wait before scrolling to it. */
+async function reveal(key: string) {
+  const group = groups.find((name) => panel[name].some((row) => idOf(row) === key))
+  if (group && !open.value.has(group)) {
+    const next = new Set(open.value)
+    next.add(group)
+    open.value = next
+    localStorage.setItem(OPEN_KEY, JSON.stringify([...next]))
+  }
+  await nextTick()
+  card.value?.querySelector(`[data-key="${CSS.escape(key)}"]`)?.scrollIntoView({ block: 'center' })
+}
+
+/** `immediate`, because the gate may have asked for a row before this card was ever shown. */
+watch(() => props.focus, (key) => { if (key) void reveal(key) }, { immediate: true })
+
 </script>
 
 <template>
-  <section class="card">
+  <section ref="card" class="card">
     <header class="head">
       <div class="title">
         <h2>{{ t('config.title') }}</h2>
@@ -105,7 +153,7 @@ function toggle(group: Group) {
       {{ t('config.fellBack', { dir: layout.dataDir }) }}
     </p>
     <p v-if="probeText" class="probe">{{ probeText }}</p>
-    <p v-if="errorCode" class="warn">{{ t(`error.${errorCode}`) }}</p>
+    <p v-if="errorText" class="warn">{{ errorText }}</p>
 
     <div v-for="entry in grouped" :key="entry.group" class="group">
       <h3>{{ t(`config.group.${entry.group}`) }}</h3>

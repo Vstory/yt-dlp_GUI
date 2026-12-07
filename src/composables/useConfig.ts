@@ -1,10 +1,14 @@
-import { ref, watch } from 'vue'
+import { computed, ref, watch } from 'vue'
 import { invoke } from '@tauri-apps/api/core'
 import { downloadDir } from '@tauri-apps/api/path'
 import { pushLog } from './useLog'
 import { apply, defaults, fromOptions } from '../lib/derive'
 import { derivedKeys } from '../lib/options'
+import { invalidOptions } from '../lib/invalid'
+import { decodeError } from '../lib/errorCode'
 import type { Derived } from '../lib/derive'
+import type { DecodedError } from '../lib/errorCode'
+import type { InvalidOption } from '../lib/invalid'
 import type { ManagedKey, OptionValue, YtdlpOptions } from '../lib/options'
 
 export interface ConfigLayout {
@@ -73,6 +77,23 @@ const derived = ref<Derived>(loadDerived(options.value))
 const layout = ref<ConfigLayout | null>(null)
 const state = ref<WriteState>('idle')
 const errorCode = ref<string | null>(null)
+/** The same failure, kept in pieces: the file layer's refusal names both a row and a rule. */
+const error = ref<DecodedError | null>(null)
+
+/** Set by the download gate so the config page can scroll to the row that has to be fixed. */
+const focusKey = ref<ManagedKey | null>(null)
+
+/** Every stored option the rules would refuse today; the sidebar badge and the download gate read it. */
+const invalid = computed<InvalidOption[]>(() => invalidOptions(options.value))
+
+function focusOn(key: ManagedKey | null) {
+  focusKey.value = key
+}
+
+function recordError(err: unknown) {
+  error.value = decodeError(err)
+  errorCode.value = error.value.code
+}
 
 /**
  * The derived keys are owned by `derived`, not by `options`: clear them first so switching a
@@ -102,12 +123,13 @@ async function flush() {
   if (!layout.value) return
   state.value = 'saving'
   errorCode.value = null
+  error.value = null
   try {
     await invoke<WriteResult>('config_write', { options: options.value })
     state.value = 'saved'
   } catch (err) {
     state.value = 'failed'
-    errorCode.value = String(err).split('|')[0]
+    recordError(err)
     pushLog(`config: ${String(err)}`)
   }
 }
@@ -194,7 +216,7 @@ async function refreshPaths() {
     layout.value = await invoke<ConfigLayout>('config_paths')
   } catch (err) {
     layout.value = null
-    errorCode.value = String(err).split('|')[0]
+    recordError(err)
     pushLog(`config: ${String(err)}`)
     return
   }
@@ -254,6 +276,10 @@ export function useConfig() {
     layout,
     state,
     errorCode,
+    error,
+    invalid,
+    focusKey,
+    focusOn,
     importError,
     refreshPaths,
     setOption,

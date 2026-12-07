@@ -9,6 +9,7 @@ import { useProbe } from '../composables/useProbe'
 import { useDownload } from '../composables/useDownload'
 import { hostOf, useCookies } from '../composables/useCookies'
 import { useTools } from '../composables/useTools'
+import { useConfig } from '../composables/useConfig'
 
 const emit = defineEmits<{ started: []; fixConfig: [] }>()
 
@@ -17,12 +18,15 @@ const { status } = useTools()
 const { media, loading, errorCode, errorDetail, probe } = useProbe()
 const { starting, start } = useDownload()
 const { files: cookieFiles, matchFor } = useCookies()
+const { invalid, focusOn } = useConfig()
 
 const url = ref('')
 // Off by default: a cookie file is only worth sending when the site actually asks for it.
 const cookiesEnabled = ref(localStorage.getItem('useCookies') === '1')
 const cookiePanel = ref(false)
 const startError = ref<string | null>(null)
+/** The gate: an illegal value in the config is a failed download waiting to happen. */
+const blocked = ref(false)
 const hint = ref('')
 let hintTimer: ReturnType<typeof setTimeout> | undefined
 
@@ -41,6 +45,12 @@ const needsCookie = computed(() =>
 
 function localized(code: string): string {
   return te(`error.${code}`) ? t(`error.${code}`) : t(`error.unknown`)
+}
+
+/** Jump to the config page with the first broken row already open and in view. */
+function goFix() {
+  focusOn(invalid.value[0]?.key ?? null)
+  emit('fixConfig')
 }
 
 function flashHint(text: string) {
@@ -62,6 +72,11 @@ function onPasted(pasted: string) {
 async function startDownload() {
   if (!media.value) return
   startError.value = null
+  if (invalid.value.length > 0) {
+    blocked.value = true
+    return
+  }
+  blocked.value = false
   try {
     await start({
       url: url.value.trim(),
@@ -113,6 +128,10 @@ async function startDownload() {
     <section v-if="media" class="card">
       <MediaCard :media="media" />
       <DownloadBar :disabled="toolMissing" :busy="starting" @start="startDownload" />
+      <p v-if="blocked && invalid.length" class="error">
+        {{ t('config.invalid.blocked', { n: invalid.length }) }}
+        <button class="linkish" @click="goFix">{{ t('config.invalid.fix') }}</button>
+      </p>
       <p v-if="startError" class="error">{{ startError }}</p>
       <p v-if="toolMissing" class="error">
         {{ t('tools.missingHint') }}

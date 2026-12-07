@@ -48,6 +48,27 @@ export interface Rule {
 
 export type Platform = 'windows' | 'posix'
 
+/**
+ * The SponsorBlock categories `yt_dlp/postprocessor/sponsorblock.py` knows about — the list
+ * `--sponsorblock-mark` / `--sponsorblock-remove` take when their `check` names no set of its own.
+ */
+export const SPONSOR_CATEGORIES = [
+  'sponsor',
+  'intro',
+  'outro',
+  'selfpromo',
+  'preview',
+  'filler',
+  'interaction',
+  'music_offtopic',
+  'poi_highlight',
+  'chapter',
+  'hook',
+]
+
+/** Two shorthands on top of the categories: `all`, and `default`, which is `all,-filler`. */
+const SPONSOR_SHORTHAND = ['all', 'default']
+
 const KNOWN: RuleId[] = [
   'free',
   'enum',
@@ -89,8 +110,12 @@ export function parseRule(raw: string | undefined): Rule {
     case 'enum':
     case 'enumlist':
     case 'enumrules':
-    case 'sponsor':
-      return { id: name, choices: arg.split('|').filter((part) => part !== '') }
+    case 'sponsor': {
+      const choices = arg.split('|').filter((part) => part !== '')
+      // A bare `sponsor` means "the category list", not "no value is legal".
+      const fallback = name === 'sponsor' && choices.length === 0 ? SPONSOR_CATEGORIES : choices
+      return { id: name, choices: fallback }
+    }
     case 'int':
     case 'num': {
       const [min, max] = arg.split('..')
@@ -155,20 +180,22 @@ export function validate(raw: string, rule: Rule, platform: Platform): Problem |
     case 'proxy':
       return /^(https?|socks4a?|socks5h?):\/\/\S+$/i.test(text) ? null : { rule: 'proxy' }
     case 'path':
-      return pathProblem(stripTypes(text), platform)
+      return pathProblem(stripTypes(text), platform, 'path')
     case 'template':
       // `%(title)s` is syntax, not a path, so only characters that are illegal everywhere are cut.
-      return pathProblem(stripTypes(text).replace(/%\([^)]*\)[a-zA-Z]/g, ''), platform)
+      return pathProblem(stripTypes(text).replace(/%\([^)]*\)[a-zA-Z]/g, ''), platform, 'template')
     case 'langs':
       // A language code, a regex such as `en.*`, `all`, or a `-` prefixed exclusion.
       return text.split(',').every((part) => LANGUAGE.test(part.trim())) ? null : { rule: 'langs' }
-    case 'sponsor':
+    case 'sponsor': {
+      const known = rule.choices?.length ? rule.choices : SPONSOR_CATEGORIES
       return everySegment(text, ',', (part) => {
-        const bare = part.startsWith('-') ? part.slice(1) : part
-        return rule.choices?.includes(bare.trim()) === true
+        const bare = (part.startsWith('-') ? part.slice(1) : part).trim()
+        return SPONSOR_SHORTHAND.includes(bare) || known.includes(bare)
       })
         ? null
-        : { rule: 'sponsor', choices: rule.choices }
+        : { rule: 'sponsor', choices: known }
+    }
     case 'runtime':
       return /^(deno|node|quickjs|bun)(:.+)?$/.test(text) ? null : { rule: 'runtime' }
     case 'remote':
@@ -204,10 +231,12 @@ function stripTypes(text: string): string {
  * `C:\Downloads` is legal on Windows even though it holds a colon, so a drive letter is the one
  * place a colon is exempt. Treating every colon as illegal would reject the default paths.
  */
-function pathProblem(text: string, platform: Platform): Problem | null {
-  if (platform !== 'windows') return null
-  if (/[<>"|?*]/.test(text)) return { rule: 'path' }
-  if (text.replace(/^[A-Za-z]:/, '').includes(':')) return { rule: 'path' }
+function pathProblem(text: string, platform: Platform, rule: 'path' | 'template'): Problem | null {
+  // The name of the rule matters: the message has to talk about the field the user edited.
+  if (/[<>"|?*]/.test(text)) return platform === 'windows' ? { rule } : null
+  // A NUL byte truncates the value in the conf on every platform.
+  if (text.includes('\0')) return { rule }
+  if (platform === 'windows' && text.replace(/^[A-Za-z]:/, '').includes(':')) return { rule }
   return null
 }
 

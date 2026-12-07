@@ -12,6 +12,14 @@
 - 新增参数校验：yt-dlp 自己会拒绝的值在输入框就被拦下，原样留在框里并说明该长什么样，绝不写进配置
 - 每行在短键旁标出 yt-dlp 的长名（`-N` 显示为 `--concurrent-fragments`），写进配置的也用长名
 
+- 同一套规则落到 Rust 侧：`config_write` 拒绝面板本会拦下的值，返回 `E_OPTION_INVALID:<flag>:<rule>`，文件原样不动
+- 侧栏「配置」项显示红色计数；新建下载页在存在待修正项时拦下开始下载，并直接跳到第一个出错行
+- 新增 `src/shared/validateSamples.json`：一份样本由 `validate.samples.test.ts` 与 `option_validate.rs` 共同断言，两端实现无法各说各话
+
+### 修复
+- 修复 `--sponsorblock-mark` / `--sponsorblock-remove`：规则自身没带类别表，任何值都判非法，这两行根本设不上
+- 修复输出模板报成路径不合法 —— 文案曾指着一个用户没改过的字段
+
 ### 变更
 - 面板的文本与数字输入框改为失焦或回车才提交，不再每敲一个键就落盘 —— 半截的速率或输出模板不会再写进 conf
 
