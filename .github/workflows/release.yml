@@ -50,11 +50,12 @@ jobs:
           echo "release tag: $tag"
 
       # The changelog is the only place a version's changes are written down; the release page
-      # reads from it instead of carrying a second copy that goes stale.
+      # reads from it instead of carrying a second copy that goes stale. The script writes the
+      # multi-line output itself: a shell redirect would turn every `\n` into `\r\n` on Windows.
       - name: Compose the release notes
         id: notes
         shell: bash
-        run: python3 .github/scripts/release_notes.py >> "$GITHUB_OUTPUT"
+        run: python3 .github/scripts/release_notes.py "$GITHUB_OUTPUT"
 
       # A manual run reuses whatever version the manifest already carries - stopping here
       # beats silently attaching a second build to an existing page.

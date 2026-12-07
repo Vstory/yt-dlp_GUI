@@ -41,7 +41,20 @@ def fail(message: str) -> int:
     return 1
 
 
-def main() -> int:
+def emit(payload: str, target: pathlib.Path | None) -> None:
+    """Write the output block.
+
+    Actions matches the heredoc delimiter against the raw bytes, so a Windows build must not
+    translate `\n` into `\r\n` on the way out: `newline=""` keeps the line endings as written.
+    """
+    if target is None:
+        sys.stdout.write(payload)
+        return
+    with target.open("a", encoding="utf-8", newline="") as fh:
+        fh.write(payload)
+
+
+def main(argv: list[str]) -> int:
     version = json.loads(MANIFEST.read_text(encoding="utf-8"))["version"]
     text = CHANGELOG.read_text(encoding="utf-8")
 
@@ -60,11 +73,10 @@ def main() -> int:
     if not body:
         return fail(f"the {version} section carries no changes")
 
-    print("body<<NOTES_EOF")
-    print((HEAD + body + TAIL).rstrip())
-    print("NOTES_EOF")
+    target = pathlib.Path(argv[1]) if len(argv) > 1 else None
+    emit("body<<NOTES_EOF\n" + (HEAD + body + TAIL).rstrip() + "\nNOTES_EOF\n", target)
     return 0
 
 
 if __name__ == "__main__":
-    sys.exit(main())
+    sys.exit(main(sys.argv))
