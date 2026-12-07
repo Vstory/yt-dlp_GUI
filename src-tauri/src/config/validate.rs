@@ -4,13 +4,32 @@
 //! hand edit, an import. The front end refuses what it can see; this is the floor under it, and it
 //! speaks in rule names only — the sentence the user reads lives in `src/locales/`.
 //!
-//! The rules mirror what yt-dlp itself accepts (see §四 of `DESIGN-gui-validate.md`). They are
-//! deliberately not stricter: `--audio-quality 128K`, `-N 32` and `--sub-langs en.*` are all legal,
-//! and a rule that disagrees with yt-dlp turns a working configuration into a refused write.
+//! Eight of the rules are pure shape and live as data in `src/shared/validatePatterns.json`, the same
+//! file `src/lib/validate.ts` compiles: a pattern has one spelling, so it cannot drift. What is left
+//! here is what no regular expression expresses — comparing a number against a range, splitting a
+//! list and checking each member, or deciding what a path may contain on this platform.
 //!
-//! The sample file `src/shared/validateSamples.json` is asserted by both
-//! `src/lib/validate.samples.test.ts` and `src-tauri/tests/option_validate.rs`, so the two
-//! implementations cannot drift apart without a red test.
+//! `src/shared/validateSamples.json` is asserted by both sides (`option_validate.rs` here,
+//! `validate.samples.test.ts` there), which is what pins the doubled half.
+
+use regex::Regex;
+use serde::Deserialize;
+use std::collections::HashMap;
+use std::sync::OnceLock;
+
+const PATTERNS_JSON: &str = include_str!("../../../src/shared/validatePatterns.json");
+
+/// The rules that are nothing but a pattern, in the order the JSON lists them.
+const PATTERN_RULES: [&str; 8] = [
+    "quality",
+    "rate",
+    "retries",
+    "sleep",
+    "proxy",
+    "langs",
+    "runtime",
+    "remote",
+];
 
 /// The categories in `yt_dlp/postprocessor/sponsorblock.py`, plus its two shorthands: `all`, and
 /// `default`, which stands for `all,-filler`.
@@ -45,6 +64,16 @@ const FILE_TYPES: [&str; 12] = [
     "pl_description",
     "pl_infojson",
 ];
+
+#[derive(Deserialize)]
+struct Shape {
+    pattern: String,
+    #[serde(default)]
+    flags: String,
+    /// Compare each separated part on its own (`--sub-langs en,ja`) instead of the whole value.
+    #[serde(default)]
+    split: Option<String>,
+}
 
 /// `None` when the value may be written, otherwise the name of the rule it broke.
 ///
@@ -91,26 +120,21 @@ pub fn judge(check: Option<&str>, value: &str, windows: bool) -> Option<&'static
         }
         "int" => verdict(number_in_range(text, arg, true), "int"),
         "num" => verdict(number_in_range(text, arg, false), "num"),
-        "quality" => verdict(is_quality(text), "quality"),
-        "rate" => verdict(is_rate(text), "rate"),
-        "retries" => verdict(is_count(text), "retries"),
-        "sleep" => verdict(is_sleep(text), "sleep"),
-        "proxy" => verdict(is_proxy(text), "proxy"),
         "path" | "template" => path_verdict(text, windows, name),
-        "langs" => verdict(text.split(',').all(|part| is_language(part.trim())), "langs"),
         "sponsor" => {
             let known = sponsor_choices(arg);
             verdict(
                 every_segment(text, ',', |part| {
                     let bare = part.strip_prefix('-').unwrap_or(part);
-                    bare == "all" || known.contains(&bare)
+                    known.contains(&bare)
                 }),
                 "sponsor",
             )
         }
-        "runtime" => verdict(is_runtime(text), "runtime"),
-        "remote" => verdict(text == "ejs:npm" || text == "ejs:github", "remote"),
-        _ => None,
+        other => match pattern_rule(other) {
+            Some(rule) => verdict(matches(rule, text), rule),
+            None => None,
+        },
     }
 }
 
@@ -119,6 +143,45 @@ fn verdict(ok: bool, rule: &'static str) -> Option<&'static str> {
         None
     } else {
         Some(rule)
+    }
+}
+
+/// Maps a runtime name back to a `'static` one, which is what the caller needs to return.
+fn pattern_rule(name: &str) -> Option<&'static str> {
+    PATTERN_RULES.iter().copied().find(|known| *known == name)
+}
+
+fn patterns() -> &'static HashMap<String, (Regex, Option<String>)> {
+    static TABLE: OnceLock<HashMap<String, (Regex, Option<String>)>> = OnceLock::new();
+    TABLE.get_or_init(|| {
+        let declared: HashMap<String, Shape> =
+            serde_json::from_str(PATTERNS_JSON).expect("validatePatterns.json is valid");
+        declared
+            .into_iter()
+            .map(|(name, shape)| {
+                // `regex` has no flags argument, so the one flag the file uses goes inline.
+                let source = if shape.flags.contains('i') {
+                    format!("(?i){}", shape.pattern)
+                } else {
+                    shape.pattern
+                };
+                let compiled = Regex::new(&source).expect("a declared pattern compiles");
+                (name, (compiled, shape.split))
+            })
+            .collect()
+    })
+}
+
+/// A rule with no declaration is free, which is what the panel does too.
+fn matches(name: &'static str, text: &str) -> bool {
+    let Some((pattern, split)) = patterns().get(name) else {
+        return true;
+    };
+    match split {
+        None => pattern.is_match(text),
+        Some(separator) => text
+            .split(separator.as_str())
+            .all(|part| !part.trim().is_empty() && pattern.is_match(part.trim())),
     }
 }
 
@@ -198,126 +261,12 @@ fn parse_number(text: &str) -> Option<f64> {
     text.parse::<f64>().ok()
 }
 
-fn is_unsigned(text: &str) -> bool {
-    !text.starts_with('-') && parse_number(text).is_some()
-}
-
-/// `0` (best) to `10` (worst), or a bitrate such as `128K`.
-fn is_quality(text: &str) -> bool {
-    let one_digit = text.len() == 1 && text.chars().all(|c| c.is_ascii_digit());
-    one_digit || text == "10" || is_bitrate(text)
-}
-
-fn is_bitrate(text: &str) -> bool {
-    let (body, unit) = split_unit(text);
-    matches!(unit, Some('K' | 'M' | 'G' | 'k' | 'm' | 'g')) && is_unsigned(body)
-}
-
-fn split_unit(text: &str) -> (&str, Option<char>) {
-    match text.chars().last() {
-        Some(last) if last.is_ascii_alphabetic() => (&text[..text.len() - last.len_utf8()], Some(last)),
-        _ => (text, None),
-    }
-}
-
-/// `500K`, `2M`, `50K-2M`.
-fn is_rate(text: &str) -> bool {
-    let rate_part = |part: &str| {
-        let (body, unit) = split_unit(part);
-        let unit_ok = match unit {
-            None => true,
-            Some(c) => matches!(c, 'K' | 'M' | 'G' | 'k' | 'm' | 'g'),
-        };
-        unit_ok && is_unsigned(body)
-    };
-    let mut halves = text.splitn(2, '-');
-    let first = halves.next().unwrap_or("");
-    match halves.next() {
-        None => rate_part(first),
-        Some(second) => rate_part(first) && rate_part(second),
-    }
-}
-
-/// A count, or `infinite`.
-fn is_count(text: &str) -> bool {
-    (!text.is_empty() && text.chars().all(|c| c.is_ascii_digit()))
-        || text.eq_ignore_ascii_case("infinite")
-}
-
-/// `1`, `exp=1:20`, `linear=1::2`, each optionally behind a `http:`-style prefix.
-fn is_sleep(text: &str) -> bool {
-    let body = strip_sleep_prefix(text);
-    if is_unsigned(body) {
-        return true;
-    }
-    let Some(rest) = strip_prefix_ci(body, "linear").or_else(|| strip_prefix_ci(body, "exp")) else {
-        return false;
-    };
-    let Some(rest) = rest.strip_prefix('=') else {
-        return false;
-    };
-    let mut parts = rest.split(':');
-    if !is_unsigned(parts.next().unwrap_or("")) {
-        return false;
-    }
-    let mut extra = 0;
-    for part in parts {
-        extra += 1;
-        if extra > 2 {
-            return false;
-        }
-        // `linear=1::2` leaves the middle bound empty on purpose.
-        if !part.is_empty() && !is_unsigned(part) {
-            return false;
-        }
-    }
-    true
-}
-
-fn strip_sleep_prefix(text: &str) -> &str {
-    for prefix in ["http", "fragment", "file_access", "extractor"] {
-        if let Some(rest) = strip_prefix_ci(text, prefix) {
-            if let Some(rest) = rest.strip_prefix(':') {
-                return rest;
-            }
-        }
-    }
-    text
-}
-
-fn is_proxy(text: &str) -> bool {
-    let Some((scheme, rest)) = text.split_once("://") else {
-        return false;
-    };
-    let known = matches!(
-        scheme.to_ascii_lowercase().as_str(),
-        "http" | "https" | "socks4" | "socks4a" | "socks5" | "socks5h"
-    );
-    known && !rest.is_empty() && !rest.chars().any(char::is_whitespace)
-}
-
-/// A language tag, a regex such as `en.*`, or a `-` prefixed exclusion.
-fn is_language(part: &str) -> bool {
-    !part.is_empty()
-        && part.chars().all(|c| {
-            c.is_ascii_alphanumeric() || matches!(c, '_' | '.' | '*' | '+' | '?' | '|' | '[' | ']' | '(' | ')' | '\\' | '-')
-        })
-}
-
-fn is_runtime(text: &str) -> bool {
-    let (name, rest) = match text.split_once(':') {
-        Some((name, rest)) => (name, Some(rest)),
-        None => (text, None),
-    };
-    matches!(name, "deno" | "node" | "quickjs" | "bun") && rest.map_or(true, |rest| !rest.is_empty())
-}
-
 fn path_verdict(text: &str, windows: bool, name: &str) -> Option<&'static str> {
     let rule = if name == "template" { "template" } else { "path" };
     let body = strip_file_type(text);
     // `%(title)s` is syntax rather than a path, so only what sits outside a field can be illegal.
     let body = if name == "template" {
-        strip_format_fields(&body)
+        strip_format_fields(body)
     } else {
         body.to_string()
     };

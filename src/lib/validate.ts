@@ -5,11 +5,14 @@
  * bitrate, `--sub-langs` also takes a regex, `--remux-video` also takes `aac>m4a` chains. A rule that
  * is stricter than yt-dlp turns a working configuration into a red row.
  *
- * The same JSON is read by `src-tauri/src/config/serialize.rs`, so a rule lives in exactly one place
- * and the Rust side never learns a second opinion about what is legal.
+ * Eight of the rules are nothing but a shape, so they live as data in `shared/validatePatterns.json`
+ * and both sides compile the same string — nothing here can drift. The rest compare numbers or split
+ * a list, which no regular expression expresses; those are written twice and pinned by
+ * `shared/validateSamples.json`.
  */
 import type { ManagedKey } from './options'
 import manifest from '../shared/ytdlpOptions.json'
+import patterns from '../shared/validatePatterns.json'
 
 export type RuleId =
   | 'free'
@@ -164,29 +167,11 @@ export function validate(raw: string, rule: Rule, platform: Platform): Problem |
       return inRange(text, rule, /^-?\d+$/) ? null : { rule: 'int', min: rule.min, max: rule.max }
     case 'num':
       return inRange(text, rule, /^-?\d+(\.\d+)?$/) ? null : { rule: 'num', min: rule.min }
-    case 'quality':
-      // "a value between 0 (best) and 10 (worst) for VBR or a specific bitrate like 128K"
-      return /^(10|[0-9])$/.test(text) || /^\d+(\.\d+)?[KMGkmg]$/.test(text) ? null : { rule: 'quality' }
-    case 'rate':
-      return RATE.test(text) ? null : { rule: 'rate' }
-    case 'retries':
-      return /^(\d+|infinite)$/i.test(text) ? null : { rule: 'retries' }
-    case 'sleep':
-      return /^((http|fragment|file_access|extractor):)?(\d+(\.\d+)?|(linear|exp)=\d+(\.\d+)?(:(\d+(\.\d+)?)?){0,2})$/.test(
-        text,
-      )
-        ? null
-        : { rule: 'sleep' }
-    case 'proxy':
-      return /^(https?|socks4a?|socks5h?):\/\/\S+$/i.test(text) ? null : { rule: 'proxy' }
     case 'path':
       return pathProblem(stripTypes(text), platform, 'path')
     case 'template':
       // `%(title)s` is syntax, not a path, so only characters that are illegal everywhere are cut.
       return pathProblem(stripTypes(text).replace(/%\([^)]*\)[a-zA-Z]/g, ''), platform, 'template')
-    case 'langs':
-      // A language code, a regex such as `en.*`, `all`, or a `-` prefixed exclusion.
-      return text.split(',').every((part) => LANGUAGE.test(part.trim())) ? null : { rule: 'langs' }
     case 'sponsor': {
       const known = rule.choices?.length ? rule.choices : SPONSOR_CATEGORIES
       return everySegment(text, ',', (part) => {
@@ -196,13 +181,42 @@ export function validate(raw: string, rule: Rule, platform: Platform): Problem |
         ? null
         : { rule: 'sponsor', choices: known }
     }
-    case 'runtime':
-      return /^(deno|node|quickjs|bun)(:.+)?$/.test(text) ? null : { rule: 'runtime' }
-    case 'remote':
-      return /^ejs:(npm|github)$/.test(text) ? null : { rule: 'remote' }
     default:
-      return null
+      return shapeProblem(rule.id, text)
   }
+}
+
+interface Shape {
+  pattern: string
+  /** Only `i` is used; the Rust side maps it to an inline `(?i)` because `regex` has no flags argument. */
+  flags?: string
+  /** Compare each separated part on its own (`--sub-langs en,ja`) instead of the whole value. */
+  split?: string
+}
+
+const SHAPES = patterns as Record<string, Shape>
+const COMPILED = new Map<string, RegExp>()
+
+function shape(id: string): RegExp | null {
+  const spec = SHAPES[id]
+  if (!spec) return null
+  let compiled = COMPILED.get(id)
+  if (!compiled) {
+    compiled = new RegExp(spec.pattern, spec.flags)
+    COMPILED.set(id, compiled)
+  }
+  return compiled
+}
+
+/** An unknown rule is `free`, as it always was: a typo in the manifest must not lock a row shut. */
+function shapeProblem(id: string, text: string): Problem | null {
+  const spec = SHAPES[id]
+  const re = shape(id)
+  if (!spec || !re) return null
+  const ok = spec.split
+    ? text.split(spec.split).every((part) => part.trim() !== '' && re.test(part.trim()))
+    : re.test(text)
+  return ok ? null : { rule: id as Problem['rule'] }
 }
 
 function everySegment(text: string, sep: string, ok: (part: string) => boolean): boolean {
@@ -240,7 +254,3 @@ function pathProblem(text: string, platform: Platform, rule: 'path' | 'template'
   return null
 }
 
-const RATE = /^\d+(\.\d+)?[KMGkmg]?(-\d+(\.\d+)?[KMGkmg]?)?$/
-
-/** A tag, `all`, or a regex (`en.*`, `zh-Hans`), optionally `-` prefixed to exclude. */
-const LANGUAGE = /^-?[\w.*+?|[\]()\\-]+$/

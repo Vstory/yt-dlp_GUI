@@ -1,0 +1,29 @@
+{
+  "quality": {
+    "pattern": "^(10|[0-9]|\\d+(\\.\\d+)?[KMGkmg])$"
+  },
+  "rate": {
+    "pattern": "^\\d+(\\.\\d+)?[KMGkmg]?(-\\d+(\\.\\d+)?[KMGkmg]?)?$"
+  },
+  "retries": {
+    "pattern": "^(\\d+|infinite)$",
+    "flags": "i"
+  },
+  "sleep": {
+    "pattern": "^((http|fragment|file_access|extractor):)?(\\d+(\\.\\d+)?|(linear|exp)=\\d+(\\.\\d+)?(:(\\d+(\\.\\d+)?)?){0,2})$"
+  },
+  "proxy": {
+    "pattern": "^(https?|socks4a?|socks5h?)://\\S+$",
+    "flags": "i"
+  },
+  "langs": {
+    "pattern": "^-?[\\w.*+?|\\[\\]()\\\\-]+$",
+    "split": ","
+  },
+  "runtime": {
+    "pattern": "^(deno|node|quickjs|bun)(:.+)?$"
+  },
+  "remote": {
+    "pattern": "^ejs:(npm|github)$"
+  }
+}
