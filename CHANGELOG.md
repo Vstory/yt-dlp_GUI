@@ -6,7 +6,7 @@ This project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0.htm
 
 **English** · [简体中文](CHANGELOG.zh-CN.md)
 
-## [0.1.0-alpha.16] - 2026-12-??
+## [0.1.0-alpha.16] - 2026-12-07
 
 ### Added
 - added option validation: a value yt-dlp itself would refuse is stopped at the field, kept in the box with a sentence saying which shape is expected, and never written to the config
