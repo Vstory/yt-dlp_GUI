@@ -20,6 +20,10 @@ export interface Task {
    *  by versions that did not store it. */
   url?: string
   useCookies?: boolean
+  /** Per-URL switches, kept so a retry repeats what the user actually asked for. */
+  format?: string
+  extraArgs?: string[]
+  ignoreArchive?: boolean
   /** Non-zero yt-dlp exit code, kept so a failed row can say more than "failed". */
   exitCode?: number
 }
@@ -119,7 +123,14 @@ async function subscribe() {
 export function useDownload() {
   const starting = ref(false)
 
-  async function start(opts: { url: string; title: string; useCookies: boolean }) {
+  async function start(opts: {
+    url: string
+    title: string
+    useCookies: boolean
+    format?: string
+    extraArgs?: string[]
+    ignoreArchive?: boolean
+  }) {
     await subscribe()
     const id = crypto.randomUUID()
     tasks.value.push({
@@ -135,6 +146,9 @@ export function useDownload() {
       cancelled: false,
       url: opts.url,
       useCookies: opts.useCookies,
+      format: opts.format || undefined,
+      extraArgs: opts.extraArgs?.length ? opts.extraArgs : undefined,
+      ignoreArchive: opts.ignoreArchive || undefined,
     })
 
     starting.value = true
@@ -144,6 +158,9 @@ export function useDownload() {
         url: opts.url,
         useCookies: opts.useCookies,
         logLevel: readYtdlpLevel(),
+        format: opts.format || null,
+        extraArgs: opts.extraArgs ?? null,
+        ignoreArchive: opts.ignoreArchive ?? false,
       })
     } catch (err) {
       const task = find(id)
@@ -183,6 +200,9 @@ export function useDownload() {
       url: task.url,
       useCookies: task.useCookies ?? false,
       logLevel: readYtdlpLevel(),
+      format: task.format || null,
+      extraArgs: task.extraArgs ?? null,
+      ignoreArchive: task.ignoreArchive ?? false,
     })
   }
 

@@ -6,6 +6,25 @@ This project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0.htm
 
 **English** · [简体中文](CHANGELOG.zh-CN.md)
 
+## [0.1.0-alpha.20] - 2026-12-08
+
+### Added
+- added a "what this download will be" card above the download button: video, audio, subtitles, save path and extras, read from yt-dlp's own `-O` output on the fetched dump, so the format, container, subtitle languages and filename shown are the ones the download will really use
+- added the warnings a *successful* fetch carries back, shown on the page instead of only in `Logs/yt-dlp`: an expired cookie file now says so where the user is looking, with "re-import" and "retry without cookies" beside it
+- added a read-mode switch: `-J` full info (default) or `-f` with an expression, for checking what a selector picks without touching the config
+- added a temporary-arguments box and an "ignore archive" checkbox, both scoped to the current URL; the archive switch adds `--no-download-archive --no-break-on-existing`, so a video already in the archive can be downloaded again without editing the config
+- added a "change format" button to the card when the config's `-f` matches nothing: it reopens the box with that expression and re-reads, instead of sending the user to the config page
+
+### Changed
+- changed the fetch to take only the connectivity settings from the config (`--proxy`, `--add-headers`, `--force-ipv4`, `--socket-timeout`) plus the cookie: a download preference no longer decides whether fetching the info succeeds
+- changed the fetch to pass `--ignore-config`, so a config the user keeps for their own `yt-dlp` runs cannot leak into what the GUI shows
+- moved the cookie file name to its own line under the switches, so a long domain no longer pushes the "Cookies" button around
+- split fetching into two steps: read the media with `-J`, then compute the plan offline with `--load-info-json`, so a refused `-f` costs a warning row instead of the whole page
+
+### Fixed
+- fixed fetch and download running under different configurations: a proxy set in the panel was ignored by "fetch info" while the download used it
+- fixed an unmatchable `-f` failing the whole fetch; the media now loads, and the card names the expression that lost
+
 ## [0.1.0-alpha.19] - 2026-12-08
 
 ### Added

@@ -1,8 +1,10 @@
 import { ref } from 'vue'
 import { invoke } from '@tauri-apps/api/core'
-import type { MediaInfo } from '../types'
+import type { MediaInfo, Plan, ProbeResult } from '../types'
 
 const media = ref<MediaInfo | null>(null)
+const plan = ref<Plan | null>(null)
+const warnings = ref<string[]>([])
 const loading = ref(false)
 const errorCode = ref<string | null>(null)
 const errorDetail = ref('')
@@ -20,15 +22,25 @@ function splitError(err: unknown): { code: string; detail: string } {
 }
 
 export function useProbe() {
-  async function probe(url: string, useCookies: boolean) {
+  /** `format` is the read-mode expression; empty means "let the config decide", as `-J` always did. */
+  async function probe(url: string, useCookies: boolean, format = '') {
     if (!url.trim()) return
     loading.value = true
     errorCode.value = null
     errorDetail.value = ''
     try {
-      media.value = await invoke<MediaInfo>('probe', { url: url.trim(), useCookies })
+      const result = await invoke<ProbeResult>('probe', {
+        url: url.trim(),
+        useCookies,
+        format: format.trim() || null,
+      })
+      media.value = result.media
+      plan.value = result.plan
+      warnings.value = result.warnings
     } catch (err) {
       media.value = null
+      plan.value = null
+      warnings.value = []
       const { code, detail } = splitError(err)
       errorCode.value = code
       errorDetail.value = detail
@@ -37,5 +49,5 @@ export function useProbe() {
     }
   }
 
-  return { media, loading, errorCode, errorDetail, probe }
+  return { media, plan, warnings, loading, errorCode, errorDetail, probe }
 }

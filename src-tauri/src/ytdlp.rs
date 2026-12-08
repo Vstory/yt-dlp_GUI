@@ -3,10 +3,11 @@
 use serde::Serialize;
 use serde_json::Value;
 use std::env;
-use std::path::Path;
+use std::path::{Path, PathBuf};
 use std::process::Command;
 
-use crate::{cookies, logging};
+use crate::plan::{self, Plan};
+use crate::{config, cookies, logging};
 
 #[cfg(windows)]
 const CREATE_NO_WINDOW: u32 = 0x0800_0000;
@@ -65,11 +66,30 @@ pub async fn tools_status() -> ToolsStatus {
         })
 }
 
+/// What one metadata read produces: the media itself, the plan the card draws, and the warnings
+/// yt-dlp printed while resolving it. Warnings are part of the payload because the run succeeded —
+/// a failed read reports through the error, and that is the only place the user would otherwise
+/// ever see "your cookies are no longer valid".
+#[derive(Debug, Serialize)]
+#[serde(rename_all = "camelCase")]
+pub struct Probe {
+    pub media: MediaInfo,
+    pub plan: Plan,
+    pub warnings: Vec<String>,
+}
+
 #[tauri::command]
-pub async fn probe(url: String, use_cookies: bool) -> Result<MediaInfo, String> {
-    tauri::async_runtime::spawn_blocking(move || probe_url(&url, use_cookies))
-        .await
-        .map_err(|e| format!("E_SPAWN_FAILED|{e}"))?
+pub async fn probe(
+    app: tauri::AppHandle,
+    url: String,
+    use_cookies: bool,
+    format: Option<String>,
+) -> Result<Probe, String> {
+    tauri::async_runtime::spawn_blocking(move || {
+        probe_url(&app, &url, use_cookies, format.as_deref())
+    })
+    .await
+    .map_err(|e| format!("E_SPAWN_FAILED|{e}"))?
 }
 
 pub fn collect_tools() -> ToolsStatus {
@@ -144,35 +164,148 @@ impl ToolInfo {
     }
 }
 
-/// `yt-dlp -J --no-playlist <url>`; metadata comes from JSON only, never from
-/// `--list-formats`. The user's own yt-dlp config is honoured as-is (cookies, proxy, everything);
-/// we only add `--cookies` when the caller opted in and a matching file exists.
+/// Reads metadata, then asks yt-dlp what the config would make of it.
+///
+/// Two runs, for a reason: the read must not fail because of a download preference. `-f`, `-x` and
+/// the rest describe what to *save*, and a `-f` that matches nothing on this particular video used
+/// to cost the user the title as well. So the read carries only what decides whether the request
+/// can reach the site (proxy, headers, address family, timeout) plus the cookie; the plan is then
+/// computed from the dump with the full config, offline.
 ///
 /// `--no-warnings` is deliberately *not* passed: a probe that fails over cookies or signatures
-/// usually says so at warning level, and this is the only place that output can be read. Everything
-/// yt-dlp says therefore goes to `Logs/yt-dlp` under the `probe` task, and the failure detail
-/// carries the same lines back to the page.
-pub fn probe_url(url: &str, use_cookies: bool) -> Result<MediaInfo, String> {
+/// usually says so at warning level, and those lines are returned with a successful read too.
+pub fn probe_url(
+    app: &tauri::AppHandle,
+    url: &str,
+    use_cookies: bool,
+    format: Option<&str>,
+) -> Result<Probe, String> {
     let exe = find_tool("yt-dlp").ok_or_else(|| "E_NO_YTDLP".to_string())?;
+    let conf = config::config_location(app);
+    let conf_text = conf
+        .as_deref()
+        .and_then(|path| std::fs::read(path).ok())
+        .map(|bytes| String::from_utf8_lossy(&bytes).into_owned())
+        .unwrap_or_default();
+    let network = plan::network_args(&conf_text);
+    let cookie = cookies::cookie_file_for(url, use_cookies);
+    let expr = format.map(str::trim).filter(|value| !value.is_empty());
+
+    let mut attempt = run_dump(&exe, url, &network, cookie.as_deref(), expr)
+        .map_err(|e| format!("E_SPAWN_FAILED|{e}"))?;
+    log_stream(&attempt.stderr);
+    let mut warnings = collect_warnings(&attempt.stderr);
+
+    // A temporary `-f` this video cannot satisfy is worth a second look, not a dead end: drop it and
+    // the same read succeeds, so the page can show the media and name the expression that lost.
+    let mut rejected = None;
+    if !attempt.status.success()
+        && expr.is_some()
+        && String::from_utf8_lossy(&attempt.stderr).contains("Requested format is not available")
+    {
+        rejected = expr.map(str::to_string);
+        attempt = run_dump(&exe, url, &network, cookie.as_deref(), None)
+            .map_err(|e| format!("E_SPAWN_FAILED|{e}"))?;
+        log_stream(&attempt.stderr);
+        for line in collect_warnings(&attempt.stderr) {
+            if !warnings.contains(&line) {
+                warnings.push(line);
+            }
+        }
+    }
+    if !attempt.status.success() {
+        log_stream(&attempt.stdout);
+        return Err(format!("E_PROBE_FAILED|{}", exit_detail(&attempt)));
+    }
+
+    let stdout = String::from_utf8_lossy(&attempt.stdout).into_owned();
+    // The head of stdout is what tells the failure shapes apart, so it travels with the error.
+    let media = parse_probe_json(&stdout)
+        .map_err(|e| format!("{e}|stdout started with: {}", head(&stdout, 300)))?;
+
+    let dump = TempDump::write(&stdout)?;
+    let extra: Vec<String> = match (&rejected, expr) {
+        (None, Some(value)) => vec!["-f".to_string(), value.to_string()],
+        _ => Vec::new(),
+    };
+    let mut plan = plan::compute(&dump.path, conf.as_deref(), &extra, rejected.clone()).unwrap_or_else(|err| {
+        // The card is worth less than the media: a plan that cannot be computed leaves the rows
+        // empty instead of failing the read that already succeeded.
+        log::warn!(target: "probe", "plan unavailable: {err}");
+        Plan { rejected_format: rejected.clone(), ..Plan::default() }
+    });
+    let value: Value = serde_json::from_str(&stdout).unwrap_or(Value::Null);
+    let (subs, auto_subs) = plan::subtitle_selection(&conf_text, &value);
+    plan.subs = subs;
+    plan.auto_subs = auto_subs;
+
+    warnings.truncate(20);
+    Ok(Probe { media, plan, warnings })
+}
+
+/// One `-J` invocation. Kept apart so the retry above reads as the same command twice.
+fn run_dump(
+    exe: &Path,
+    url: &str,
+    network: &[String],
+    cookie: Option<&Path>,
+    format: Option<&str>,
+) -> std::io::Result<std::process::Output> {
     let mut cmd = Command::new(exe);
+    // `--ignore-config` keeps the user's own `yt-dlp` config out of this: the GUI's panel is the
+    // only source of preferences, so a proxy set there must be the one used here.
+    cmd.arg("--ignore-config");
+    cmd.args(network);
+    if let Some(file) = cookie {
+        cmd.arg("--cookies").arg(file);
+    }
+    if let Some(expr) = format {
+        cmd.arg("-f").arg(expr);
+    }
     // `--encoding` pins the JSON as UTF-8; a zh-CN Windows would otherwise emit cp936 and every
     // non-ASCII title would arrive as replacement characters.
     cmd.args(["-J", "--no-playlist", "--encoding", "utf-8"]);
-    if let Some(file) = cookies::cookie_file_for(url, use_cookies) {
-        cmd.arg("--cookies").arg(file);
-    }
     cmd.arg(url);
     log::info!(target: "probe", "yt-dlp -J {}", logging::redact_query(url));
     hide_window(&mut cmd);
-    let out = cmd.output().map_err(|e| format!("E_SPAWN_FAILED|{e}"))?;
-    log_stream(&out.stderr);
-    if !out.status.success() {
-        log_stream(&out.stdout);
-        return Err(format!("E_PROBE_FAILED|{}", exit_detail(&out)));
+    cmd.output()
+}
+
+/// A `-J` dump on disk, deleted when the read ends. `--load-info-json` needs a path, not a pipe.
+struct TempDump {
+    path: PathBuf,
+}
+
+impl TempDump {
+    fn write(text: &str) -> Result<Self, String> {
+        let stamp = std::time::SystemTime::now()
+            .duration_since(std::time::UNIX_EPOCH)
+            .map(|d| d.as_nanos())
+            .unwrap_or(0);
+        let path = env::temp_dir().join(format!("ytdlp-gui-probe-{}-{stamp}.json", std::process::id()));
+        std::fs::write(&path, text.as_bytes()).map_err(|e| format!("E_TEMP_FAILED|{e}"))?;
+        Ok(Self { path })
     }
-    let stdout = String::from_utf8_lossy(&out.stdout);
-    // The head of stdout is what tells the failure shapes apart, so it travels with the error.
-    parse_probe_json(&stdout).map_err(|e| format!("{e}|stdout started with: {}", head(&stdout, 300)))
+}
+
+impl Drop for TempDump {
+    fn drop(&mut self) {
+        let _ = std::fs::remove_file(&self.path);
+    }
+}
+
+/// The `WARNING:` / `ERROR:` lines of one run, deduplicated: yt-dlp repeats a cookie complaint once
+/// per format it tries, and four identical rows would bury everything else.
+fn collect_warnings(raw: &[u8]) -> Vec<String> {
+    let text = String::from_utf8_lossy(raw);
+    let mut out: Vec<String> = Vec::new();
+    for line in text.lines() {
+        let line = line.trim();
+        if (line.starts_with("WARNING:") || line.starts_with("ERROR:")) && !out.iter().any(|seen| seen == line) {
+            out.push(line.to_string());
+        }
+    }
+    out
 }
 
 /// yt-dlp writes its own diagnostics to stderr, including on the runs that succeed. Verbatim, one
@@ -307,6 +440,12 @@ fn tail(bytes: &[u8], lines: usize) -> String {
     all[all.len().saturating_sub(lines)..].join("\n")
 }
 
+/// Same window, exposed as text: the plan's own failures are formatted from a `String` already.
+pub(crate) fn tail_text(text: &str, lines: usize) -> String {
+    let all: Vec<&str> = text.lines().collect();
+    all[all.len().saturating_sub(lines)..].join("\n")
+}
+
 /// Hands a folder to the platform's file manager. Only the spawn is checked: `explorer` reports a
 /// non-zero status even when it opened the window, so waiting on it would fail on success.
 pub fn open_folder(dir: &Path) -> Result<(), String> {
@@ -368,5 +507,21 @@ mod tests {
     fn head_flattens_newlines_and_stops_at_the_char_budget() {
         assert_eq!(head("a\nbcdef", 4), "a bc");
         assert_eq!(head("短文", 10), "短文");
+    }
+
+    /// The reported case: four identical cookie complaints, one line worth showing.
+    #[test]
+    fn repeated_warnings_collapse_to_one() {
+        let raw = b"WARNING: [youtube] The provided YouTube account cookies are no longer valid.\n\
+WARNING: [youtube] The provided YouTube account cookies are no longer valid.\n\
+[info] something harmless\n\
+ERROR: [youtube] nope\n";
+        assert_eq!(
+            collect_warnings(raw),
+            vec![
+                "WARNING: [youtube] The provided YouTube account cookies are no longer valid.".to_string(),
+                "ERROR: [youtube] nope".to_string()
+            ]
+        );
     }
 }

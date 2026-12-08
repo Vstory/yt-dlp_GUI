@@ -382,5 +382,59 @@
       "done": "Nothing finished yet",
       "failed": "No failures — good"
     }
+  },
+  "plan": {
+    "title": "What this download will be",
+    "badge": "from config · {n} settings",
+    "viewConfig": "View config →",
+    "video": "Video",
+    "audio": "Audio",
+    "subs": "Subtitles",
+    "path": "Saves to",
+    "extras": "Extras",
+    "total": "Total",
+    "approxSize": "~{size}",
+    "unknownSize": "size unknown",
+    "merged": "merged into {ext}",
+    "extractAudio": "extracted to {format} · quality {quality}",
+    "audioOnly": "audio only",
+    "singleFile": "single {ext} file",
+    "noPlan": "no format selected",
+    "noSubs": "none",
+    "noPath": "unknown",
+    "toFormat": "converted to {format}",
+    "embedded": "embedded in the container",
+    "autoLang": "{lang} (automatic)",
+    "thumb": "thumbnail",
+    "embedThumb": "thumbnail embedded",
+    "chapters": "chapters",
+    "none": "nothing extra",
+    "mergeFfmpegOk": "merging needs ffmpeg (ready)",
+    "mergeFfmpegMissing": "merging needs ffmpeg (not found)",
+    "archiveOff": "archive ignored for this run",
+    "rejected": "The config's -f {expr} matches no format for this video.",
+    "changeFormat": "Change format",
+    "stale": "The address changed — fetch info again to update this card."
+  },
+  "readMode": {
+    "label": "Read with",
+    "full": "-J full info",
+    "format": "-f format",
+    "placeholder": "bv*[height<=720]+ba",
+    "hint": "affects this read only, never the config"
+  },
+  "overrides": {
+    "archive": "Ignore archive",
+    "archiveHint": "this run only",
+    "extra": "Temporary arguments",
+    "extraPlaceholder": "--no-write-subs",
+    "extraHint": "appended to this download only"
+  },
+  "warn": {
+    "cookieTitle": "The site rejected this cookie file (the session has expired)",
+    "many": "yt-dlp reported {n} warning(s)",
+    "more": "{n} more",
+    "reimport": "Re-import",
+    "dropCookie": "Retry without cookies"
   }
 }

@@ -12,6 +12,7 @@ use tauri::{AppHandle, Emitter, State};
 
 use crate::config;
 use crate::cookies;
+use crate::plan;
 use crate::logging;
 use crate::proctree::ProcessTree;
 use crate::ytdlp;
@@ -92,11 +93,13 @@ struct DoneEvent {
 /// Kept out of `start_download` so a test can assert on it without an `AppHandle`. `-P`, `-f` and
 /// `-x` are deliberately absent: they belong to the option panel, reach yt-dlp through the config
 /// file, and repeating them here is exactly what used to make the panel's format choice ineffective.
+/// `overrides` is the exception — the download page's own switches, which must not touch the file.
 pub fn download_args(
     config: Option<&Path>,
     url: &str,
     cookie: Option<&Path>,
     level: &str,
+    overrides: &plan::Overrides,
 ) -> Vec<String> {
     // Always ignored: a config the user maintains for their own `yt-dlp` runs must not leak into a
     // download the GUI configured. What the GUI writes is then the only source of preferences, and
@@ -122,6 +125,9 @@ pub fn download_args(
         args.push("--cookies".into());
         args.push(file.display().to_string());
     }
+    // After the config, before the URL: yt-dlp keeps the last occurrence, so anything typed on the
+    // page beats the file the panel wrote.
+    args.extend(overrides.args());
     args.push(url.to_string());
     args
 }
@@ -195,6 +201,9 @@ fn format_option(config: Option<&Path>) -> Option<String> {
 }
 
 /// Returns immediately; progress arrives through `dl://progress` / `dl://log` / `dl://done`.
+///
+/// `format`, `extra_args` and `ignore_archive` are the download page's per-URL switches. They are
+/// optional on the wire so a retry from an older task record still starts.
 #[tauri::command]
 pub fn start_download(
     app: AppHandle,
@@ -203,16 +212,33 @@ pub fn start_download(
     url: String,
     use_cookies: bool,
     log_level: String,
+    format: Option<String>,
+    extra_args: Option<Vec<String>>,
+    ignore_archive: Option<bool>,
 ) -> Result<(), String> {
     let exe = ytdlp::find_tool("yt-dlp").ok_or_else(|| "E_NO_YTDLP".to_string())?;
 
+    let overrides = plan::Overrides {
+        format: format.filter(|value| !value.trim().is_empty()),
+        extra_args: extra_args.unwrap_or_default(),
+        ignore_archive: ignore_archive.unwrap_or(false),
+    };
+
     let config = config::config_location(&app);
     let cookie = cookies::cookie_file_for(&url, use_cookies);
-    let args = download_args(config.as_deref(), &url, cookie.as_deref(), &log_level);
+    let args = download_args(config.as_deref(), &url, cookie.as_deref(), &log_level, &overrides);
 
     log::info!(target: "task", "{task_id} start {}", logging::redact_query(&url));
-    if let Some(expr) = format_option(config.as_deref()) {
-        log::info!(target: "task", "{task_id} format {expr}");
+    if overrides.ignore_archive {
+        log::info!(target: "task", "{task_id} archive off (this run only)");
+    }
+    match overrides.explicit_format() {
+        Some(expr) => log::info!(target: "task", "{task_id} format {expr} (temporary)"),
+        None => {
+            if let Some(expr) = format_option(config.as_deref()) {
+                log::info!(target: "task", "{task_id} format {expr}");
+            }
+        }
     }
     log::info!(target: "task", "{task_id} argv {}", logging::redact_argv(&args));
 
@@ -389,5 +415,36 @@ mod tests {
         let mut lines = Vec::new();
         read_lines(Cursor::new(b"a\r\nb"), |line| lines.push(line));
         assert_eq!(lines, vec!["a".to_string(), "b".to_string()]);
+    }
+
+    /// The per-URL switches land after the config and before the URL: yt-dlp resolves in that
+    /// order, so what the page offers beats what the file says, and the URL stays last.
+    #[test]
+    fn overrides_are_appended_before_the_url() {
+        let overrides = plan::Overrides {
+            format: Some("bv*[height<=720]+ba".to_string()),
+            extra_args: vec!["--no-write-subs".to_string()],
+            ignore_archive: true,
+        };
+        let args = download_args(
+            Some(Path::new("C:\\conf.ini")),
+            "https://example.com/v",
+            Some(Path::new("C:\\c.txt")),
+            "info",
+            &overrides,
+        );
+        let tail: Vec<&str> = args[args.len() - 6..].iter().map(String::as_str).collect();
+        assert_eq!(
+            tail,
+            vec![
+                "-f",
+                "bv*[height<=720]+ba",
+                "--no-write-subs",
+                "--no-download-archive",
+                "--no-break-on-existing",
+                "https://example.com/v",
+            ]
+        );
+        assert_eq!(args.first().map(String::as_str), Some("--ignore-config"));
     }
 }
