@@ -407,7 +407,15 @@ mod tests {
             ignore_archive: false,
         };
         // `-f` from the box is appended last, so yt-dlp keeps it.
-        assert_eq!(overrides.args(), vec!["-f", "bv*[height<=720]+ba", "-f", "22"]);
+        assert_eq!(
+            overrides.args(),
+            vec![
+                "-f".to_string(),
+                "bv*[height<=720]+ba".to_string(),
+                "-f".to_string(),
+                "22".to_string()
+            ]
+        );
         assert_eq!(overrides.explicit_format().as_deref(), Some("22"));
     }
 }
