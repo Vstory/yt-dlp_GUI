@@ -137,9 +137,9 @@ P2 分四批做完：
 - Rust 侧只返回稳定的错误码，从不返回句子——所有文案都在语言文件里。
 - 配置归 GUI 所有，位于 GUI 安装目录下的 `Data/Config/yt-dlp.conf`（与 GUI 可执行文件同层，与 yt-dlp 所在目录无关）；该目录不可写时落在用户配置目录。每次从选项面板整份重写，每次下载都带 `--ignore-config`。用户自己的 yt-dlp 配置只读，仅在按**导入**时读取。
 - Cookie 是 `Data/Cookies/<host>_cookies.txt` 纯文件，导入时统一规整为 Netscape 格式。Cookie 由 GUI 保管，与 `PATH` 上的 yt-dlp 无关；`--cookies` 是否传入由对应勾选框决定。
-- 日志与 `Data/` 平级，住在 `Logs/`：`Logs/gui/` 记录应用侧事件，`Logs/yt-dlp/` 原样保留 yt-dlp 的输出。两边都是每天一个文件、保留七天。
+- 日志与 `Data/` 平级，住在 `Logs/`：`Logs/gui/` 记录应用侧事件，`Logs/yt-dlp/` 原样保留 yt-dlp 的输出，包括**读取信息**那一次 `-J` 调用。两边都是每天一个文件、保留七天。
 - 日志页设两档级别。GUI 自己那四档决定往 `Logs/gui` 里写什么、立即生效——低于该级别的行不会落盘，调回来也补不回这段空白。
-  yt-dlp 那四档只能用 yt-dlp 真有的开关（`-v`、`-q`、`-q --no-warnings`），对下一个下载生效，并会补上 `--progress`，
+  yt-dlp 那四档只能用 yt-dlp 真有的开关（`-v`、`-q`、`-q --no-warnings`），对下一个下载生效（读取信息不受它管），并会补上 `--progress`，
   免得静默档把进度也一起关掉。凭据不落盘：`--proxy` 的密码和 URL 的查询参数在写行之前就被掩掉。
 - 卸载保留 `Data/`（NSIS 卸载器只删空的安装目录），重装可接回原有设置。面板副本存于 WebView 配置；两者都不存在时，首次启动读取 `yt-dlp.conf`。
 

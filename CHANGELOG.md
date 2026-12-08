@@ -6,6 +6,19 @@ This project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0.htm
 
 **English** · [简体中文](CHANGELOG.zh-CN.md)
 
+## [0.1.0-alpha.19] - 2026-12-08
+
+### Added
+- added yt-dlp's own output to `Logs/yt-dlp/` for **fetch info**, under a `probe` task: a failed probe used to return its stderr to the page and throw it away, so the yt-dlp log stayed empty exactly when it was wanted
+- added yt-dlp's last lines under the error on the new-download page, so a failed fetch explains itself without a trip to the log page
+
+### Changed
+- changed the probe to stop passing `--no-warnings`: a fetch that fails over cookies or signatures usually says so at warning level, and this is the only place that output surfaces
+
+### Fixed
+- fixed a failed "fetch info" being invisible in the app's own log as well; the URL and the yt-dlp invocation are now recorded
+- stopped writing tao's two event-loop debug lines, which fire on every window focus and drowned the debug level
+
 ## [0.1.0-alpha.18] - 2026-12-08
 
 ### Changed

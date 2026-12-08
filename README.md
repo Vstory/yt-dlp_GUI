@@ -156,11 +156,13 @@ P2 shipped in four batches:
   import. They are kept by the GUI, independent of the yt-dlp on `PATH`; the opt-in checkbox alone
   decides whether `--cookies` is passed.
 - Logs live in `Logs/` beside `Data/`: `Logs/gui/` records app-side events, `Logs/yt-dlp/` keeps
-  yt-dlp's own output verbatim. One file per day each, seven days kept.
+  yt-dlp's own output verbatim, including the one-shot `-J` run behind **fetch info**. One file per
+  day each, seven days kept.
 - The log page sets two levels. The GUI's own four steps decide what the app writes to `Logs/gui` and
   take effect at once — below that level nothing reaches the file, so turning it back up cannot
   recover the gap. The yt-dlp steps are the flags that exist (`-v`, `-q`, `-q --no-warnings`), apply to
-  the next download, and add `--progress` back so a quiet run still reports progress. Credentials
+  the next download (never to **fetch info**), and add `--progress` back so a quiet run still reports
+  progress. Credentials
   never reach disk: `--proxy` passwords and URL query values are masked before a line is written.
 - Uninstalling leaves `Data/` in place (the NSIS uninstaller only removes an empty install folder),
   so reinstalling picks the settings back up. The panel's stored copy lives in the WebView profile;
