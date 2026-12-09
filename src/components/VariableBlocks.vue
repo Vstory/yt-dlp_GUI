@@ -72,6 +72,18 @@ function toggle(id: string) {
   <div v-if="drawers.length" class="blocks">
     <p v-if="optionKey === '-o'" class="note">{{ t('blocks.note') }}</p>
 
+    <!--
+      The three modifiers are worth naming because none of them is discoverable from the field list,
+      and one of them silently ruins the filename when used on the wrong field: `>` only formats a
+      value that parses as a date, and yields NA anywhere else.
+    -->
+    <div v-if="optionKey === '-o'" class="mods">
+      <span class="mod"><code>%(title).50s</code> {{ t('blocks.mod.truncate') }}</span>
+      <span class="mod"><code>%(upload_date&gt;%Y-%m-%d)s</code> {{ t('blocks.mod.date') }}</span>
+      <span class="mod"><code>%(title|{{ t('blocks.mod.fallbackWord') }})s</code> {{ t('blocks.mod.fallback') }}</span>
+      <span class="mod warn">{{ t('blocks.mod.dateOnly') }}</span>
+    </div>
+
     <div class="tabs">
       <button
         v-for="drawer in drawers"
@@ -116,6 +128,35 @@ function toggle(id: string) {
   font-size: 11.5px;
   line-height: 1.45;
   color: var(--muted);
+}
+
+.mods {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 4px 10px;
+  font-size: 11.5px;
+  line-height: 1.6;
+  color: var(--muted);
+}
+
+.mod {
+  display: inline-flex;
+  align-items: baseline;
+  gap: 5px;
+  white-space: nowrap;
+}
+
+.mod code {
+  font-family: ui-monospace, SFMono-Regular, Menlo, monospace;
+  font-size: 11px;
+  color: var(--accent);
+  user-select: text;
+}
+
+/* The one line here that is a warning rather than an example. */
+.mod.warn {
+  color: var(--warn);
+  white-space: normal;
 }
 
 .tabs {

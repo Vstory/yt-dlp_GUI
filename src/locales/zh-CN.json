@@ -165,7 +165,14 @@
     "rate": "每秒 {min} 字节（yt-dlp 把 1K 当 1024）",
     "rateRange": "每秒 {min}–{max} 字节",
     "unlimited": "不限次数",
-    "proxyLine": "{scheme} · {where}"
+    "proxyLine": "{scheme} · {where}",
+    "fallbackWord": "未知",
+    "mod": {
+      "truncate": "截断到 50 个字",
+      "date": "日期写成 2009-10-25",
+      "fallback": "字段为空时用这个词代替",
+      "dateOnly": "`>` 只能用在日期类字段上，用在别的字段会变成 NA"
+    }
   },
   "config": {
     "fellBack": "安装目录不可写，配置已存放在 {dir}",

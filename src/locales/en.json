@@ -165,7 +165,14 @@
     "rate": "{min} bytes per second (yt-dlp counts 1K as 1024)",
     "rateRange": "{min}–{max} bytes per second",
     "unlimited": "No limit on retries",
-    "proxyLine": "{scheme} · {where}"
+    "proxyLine": "{scheme} · {where}",
+    "fallbackWord": "unknown",
+    "mod": {
+      "truncate": "cut to 50 characters",
+      "date": "a date written as 2009-10-25",
+      "fallback": "use this word when the field is empty",
+      "dateOnly": "`>` only works on date fields — on anything else it yields NA"
+    }
   },
   "config": {
     "fellBack": "The install folder is not writable — settings are written to {dir}",
