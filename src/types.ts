@@ -21,6 +21,8 @@ export interface FormatInfo {
   vcodec: string | null
   acodec: string | null
   tbr: number | null
+  /** Frames per second; null for audio-only formats and for sites that do not report it. */
+  fps: number | null
   note: string | null
 }
 

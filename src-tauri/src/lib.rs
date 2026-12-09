@@ -101,6 +101,11 @@ pub fn run() {
                 ),
             }
             ytdlp::log_tools();
+            // A dump left behind means the previous run died mid-read; nobody is reading it now.
+            let stale = config::clear_probe_cache();
+            if stale > 0 {
+                log::info!(target: "paths", "cleared {stale} stale probe dump(s)");
+            }
             if let Some(migration) = cookies::migrate_legacy() {
                 log::info!(
                     target: "cookie",

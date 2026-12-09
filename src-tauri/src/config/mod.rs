@@ -20,6 +20,11 @@ use tauri::Manager;
 
 use crate::ytdlp;
 
+/// Scratch files the app writes and deletes itself; nothing outside `Data/Cache` is ever touched.
+const CACHE_DIR: &str = "Cache";
+/// Prefix `clear_probe_cache` recognises. Shared with the fetch that creates them.
+pub const PROBE_PREFIX: &str = "probe-";
+
 fn normalize_label(raw: &str) -> &'static str {
     match raw.trim().to_ascii_lowercase().as_str() {
         "portable" => "portable",
@@ -214,6 +219,39 @@ pub fn logs_dir(app: &tauri::AppHandle) -> Option<PathBuf> {
 /// so this costs a `OnceLock` read.
 pub fn data_dir() -> Option<PathBuf> {
     CACHE.get().map(|layout| layout.data_dir.clone())
+}
+
+/// Scratch space for a single fetch: the `-J` dump the plan is computed from. Kept under `Data/`
+/// rather than the system temp folder so everything this app leaves behind sits in one place a
+/// user can point at — and so a leftover file is something `clear_probe_cache` can find.
+pub fn cache_dir() -> Option<PathBuf> {
+    let dir = data_dir()?.join(CACHE_DIR);
+    match fs::create_dir_all(&dir) {
+        Ok(()) => Some(dir),
+        Err(err) => {
+            log::warn!(target: "paths", "cache dir unavailable: {err}");
+            None
+        }
+    }
+}
+
+/// Dumps outlive their fetch only when the app was killed mid-read. Deleting them at startup keeps
+/// `Data/Cache` honest without ever competing with a read that is still running.
+pub fn clear_probe_cache() -> usize {
+    let Some(dir) = data_dir().map(|root| root.join(CACHE_DIR)) else {
+        return 0;
+    };
+    let Ok(entries) = fs::read_dir(&dir) else {
+        return 0;
+    };
+    let mut removed = 0;
+    for entry in entries.flatten() {
+        let name = entry.file_name().to_string_lossy().into_owned();
+        if name.starts_with(PROBE_PREFIX) && fs::remove_file(entry.path()).is_ok() {
+            removed += 1;
+        }
+    }
+    removed
 }
 
 fn write_atomic(path: &Path, bytes: &[u8]) -> Result<(), String> {

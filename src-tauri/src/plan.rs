@@ -19,6 +19,11 @@ use crate::ytdlp;
 /// resolved fine. Proxy and friends are the exception — without them YouTube answers nothing.
 pub const NETWORK_KEYS: [&str; 4] = ["--proxy", "--add-headers", "--force-ipv4", "--socket-timeout"];
 
+/// The one list of flags the panel writes, taken whole so the aliases are not typed twice:
+/// `--force-ipv4` is spelled `-4` in a hand-written conf, and a private copy here would stop
+/// matching the day that alias changed.
+const OPTIONS_JSON: &str = include_str!("../../src/shared/ytdlpOptions.json");
+
 /// The `PLAN` line `-O` prints. `|` cannot appear in a filename on any platform we ship to.
 const PLAN_TEMPLATE: &str =
     "PLAN|%(format_id)s|%(ext)s|%(resolution)s|%(vcodec)s|%(acodec)s|%(filename)s";
@@ -96,19 +101,45 @@ pub struct Plan {
 /// Lines of the GUI's conf that a metadata read may carry. Values are split the way the conf
 /// quotes them, because the caller passes them as separate argv entries, not as a shell word.
 pub fn network_args(conf: &str) -> Vec<String> {
+    let keys = network_keys();
     let mut args = Vec::new();
     for line in conf.lines().map(str::trim) {
         if line.is_empty() || line.starts_with('#') {
             continue;
         }
-        let named = NETWORK_KEYS
-            .iter()
-            .any(|key| line == *key || line.starts_with(&format!("{key} ")));
+        let named = keys.iter().any(|key| line == *key || line.starts_with(&format!("{key} ")));
         if named {
             args.extend(split_line(line));
         }
     }
     args
+}
+
+/// The four keys above plus every spelling the manifest knows for them.
+fn network_keys() -> Vec<String> {
+    let mut keys: Vec<String> = NETWORK_KEYS.iter().map(|key| key.to_string()).collect();
+    let parsed: Value = match serde_json::from_str(OPTIONS_JSON) {
+        Ok(value) => value,
+        // A manifest this build cannot read is not worth failing a fetch over.
+        Err(_) => return keys,
+    };
+    let Some(entries) = parsed.get("managed").and_then(Value::as_array) else {
+        return keys;
+    };
+    for entry in entries {
+        let key = entry.get("key").and_then(Value::as_str).unwrap_or_default();
+        if !NETWORK_KEYS.contains(&key) {
+            continue;
+        }
+        // `legacy` is normally import-only, but a hand-edited conf can still spell a proxy that
+        // way, and a connectivity line is worth honouring wherever it is written.
+        for field in ["aliases", "legacy"] {
+            if let Some(list) = entry.get(field).and_then(Value::as_array) {
+                keys.extend(list.iter().filter_map(Value::as_str).map(str::to_string));
+            }
+        }
+    }
+    keys
 }
 
 /// Splits one conf line into argv entries. Only double quotes appear in what this crate writes,
@@ -242,7 +273,9 @@ pub fn subtitle_selection(conf: &str, dump: &Value) -> (Vec<String>, Vec<String>
     let mut write_auto = false;
     let mut patterns: Vec<String> = Vec::new();
     for line in conf.lines().map(str::trim) {
-        if line == "--write-subs" {
+        // `--embed-subs` downloads the subtitle files before muxing them, so a config that only
+        // embeds still asks for languages: reporting "none" there was a lie about the download.
+        if line == "--write-subs" || line == "--embed-subs" {
             write_subs = true;
         } else if line == "--write-auto-subs" {
             write_auto = true;
@@ -319,6 +352,19 @@ fn known(raw: &str) -> Option<String> {
 mod tests {
     use super::*;
 
+    /// The manifest is the single source for spellings: `-4` has to be recognised as `--force-ipv4`
+    /// without either file listing it by hand.
+    #[test]
+    fn the_manifest_aliases_come_along() {
+        let keys = network_keys();
+        assert!(keys.contains(&"-4".to_string()));
+        let conf = "-4\n--proxy http://127.0.0.1:7890\n";
+        assert_eq!(
+            network_args(conf),
+            vec!["-4".to_string(), "--proxy".to_string(), "http://127.0.0.1:7890".to_string()]
+        );
+    }
+
     #[test]
     fn only_network_lines_survive_the_filter() {
         let conf = "# header\n-f bv*+ba/b\n--proxy http://127.0.0.1:7890\n-P D:\\out\n--sub-langs \"zh.*,en\"\n--force-ipv4\n";
@@ -381,6 +427,14 @@ mod tests {
         let (subs, auto) = subtitle_selection(conf, &dump);
         assert_eq!(subs, vec!["en".to_string()]);
         assert_eq!(auto, vec!["zh-Hans".to_string()]);
+    }
+
+    /// `--embed-subs` alone still downloads the subtitle files; the card must not claim otherwise.
+    #[test]
+    fn embedding_counts_as_wanting_subtitles() {
+        let dump: Value = serde_json::json!({"subtitles": {"en": [{"ext": "vtt"}]}});
+        let (subs, _auto) = subtitle_selection("--embed-subs\n--sub-langs \"en\"\n", &dump);
+        assert_eq!(subs, vec!["en".to_string()]);
     }
 
     #[test]

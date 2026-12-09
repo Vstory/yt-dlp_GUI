@@ -414,7 +414,8 @@
     "archiveOff": "本次忽略归档（不查不写）",
     "rejected": "配置里的 -f {expr} 在这个视频上没有可用格式。",
     "changeFormat": "临时改格式",
-    "stale": "地址已改，重新读取以更新这张卡片。"
+    "stale": "地址已改，重新读取以更新这张卡片。",
+    "tempParam": "本次临时参数"
   },
   "readMode": {
     "label": "读取方式",

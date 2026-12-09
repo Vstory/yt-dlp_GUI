@@ -414,7 +414,8 @@
     "archiveOff": "archive ignored for this run",
     "rejected": "The config's -f {expr} matches no format for this video.",
     "changeFormat": "Change format",
-    "stale": "The address changed — fetch info again to update this card."
+    "stale": "The address changed — fetch info again to update this card.",
+    "tempParam": "temporary arguments"
   },
   "readMode": {
     "label": "Read with",

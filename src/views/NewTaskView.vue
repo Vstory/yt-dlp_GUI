@@ -13,6 +13,7 @@ import { hostOf, useCookies } from '../composables/useCookies'
 import { useTools } from '../composables/useTools'
 import { useConfig } from '../composables/useConfig'
 import { splitArgs } from '../lib/args'
+import type { ManagedKey } from '../lib/options'
 
 const emit = defineEmits<{ started: []; fixConfig: [] }>()
 
@@ -106,6 +107,12 @@ async function fetchInfo() {
 function onPasted(pasted: string) {
   url.value = pasted
   void fetchInfo()
+}
+
+/** A grey label on the card: open that row on the config page, already expanded and in view. */
+function openConfigKey(key: ManagedKey) {
+  focusOn(key)
+  emit('fixConfig')
 }
 
 /** The card says the config's `-f` lost; open the box with that value ready to edit. */
@@ -237,9 +244,12 @@ async function startDownload() {
         :media="media"
         :options="options"
         :ignore-archive="ignoreArchive"
+        :has-temp="tempArgv.length > 0"
         :class="{ stale }"
         @open-config="emit('fixConfig')"
         @change-format="focusFormat"
+        @open-key="openConfigKey"
+        @edit-temp="showTemp = true"
       />
       <p v-if="stale" class="hint">{{ t('plan.stale') }}</p>
 

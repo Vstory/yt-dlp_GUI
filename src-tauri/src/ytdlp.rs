@@ -52,6 +52,8 @@ pub struct FormatInfo {
     pub vcodec: Option<String>,
     pub acodec: Option<String>,
     pub tbr: Option<f64>,
+    /// Frames per second; absent for audio-only formats and for sites that do not report it.
+    pub fps: Option<f64>,
     pub note: Option<String>,
 }
 
@@ -223,7 +225,7 @@ pub fn probe_url(
     let media = parse_probe_json(&stdout)
         .map_err(|e| format!("{e}|stdout started with: {}", head(&stdout, 300)))?;
 
-    let dump = TempDump::write(&stdout)?;
+    let dump = TempDump::write(config::cache_dir().as_deref(), &stdout)?;
     let extra: Vec<String> = match (&rejected, expr) {
         (None, Some(value)) => vec!["-f".to_string(), value.to_string()],
         _ => Vec::new(),
@@ -277,12 +279,16 @@ struct TempDump {
 }
 
 impl TempDump {
-    fn write(text: &str) -> Result<Self, String> {
+    /// `dir` is `Data/Cache` when it could be created; the system temp folder is the fallback, so a
+    /// read-only install still gets a working plan instead of no card at all.
+    fn write(dir: Option<&Path>, text: &str) -> Result<Self, String> {
         let stamp = std::time::SystemTime::now()
             .duration_since(std::time::UNIX_EPOCH)
             .map(|d| d.as_nanos())
             .unwrap_or(0);
-        let path = env::temp_dir().join(format!("ytdlp-gui-probe-{}-{stamp}.json", std::process::id()));
+        let dir = dir.map(Path::to_path_buf).unwrap_or_else(env::temp_dir);
+        let name = format!("{}{}-{stamp}.json", config::PROBE_PREFIX, std::process::id());
+        let path = dir.join(name);
         std::fs::write(&path, text.as_bytes()).map_err(|e| format!("E_TEMP_FAILED|{e}"))?;
         Ok(Self { path })
     }
@@ -375,6 +381,7 @@ fn parse_format(v: &Value) -> Option<FormatInfo> {
         vcodec: str_field(v, "vcodec"),
         acodec: str_field(v, "acodec"),
         tbr: v.get("tbr").and_then(Value::as_f64),
+        fps: v.get("fps").and_then(Value::as_f64),
         note: str_field(v, "format_note"),
     })
 }

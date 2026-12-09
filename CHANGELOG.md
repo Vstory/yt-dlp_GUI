@@ -6,6 +6,20 @@ This project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0.htm
 
 **English** · [简体中文](CHANGELOG.zh-CN.md)
 
+## [0.1.0-alpha.21] - 2026-12-09
+
+### Added
+- added `fps` to the format list, and to the card's video row: `1080p 1920×1080 · vp9 · 24 fps`
+- added `Data/Cache` for the probe dump, swept at startup: a dump only outlives its fetch when the app was killed mid-read, and then nothing else would ever remove it
+
+### Changed
+- changed the plan card's grey labels from text into buttons: each one opens the config row it came from, already expanded, so "which row is this from" no longer costs a search through fifty flags
+- changed those labels to say "temporary arguments" while the temporary box holds anything, because an override can move any row and naming a config key there would be a guess
+- moved the network whitelist's aliases out of a hand-kept copy and into `ytdlpOptions.json`, so `-4` and `--user-agent` keep working even though neither is spelled `--force-ipv4` / `--add-headers`
+
+### Fixed
+- fixed a config with `--embed-subs` alone reporting "no subtitles": embedding downloads the subtitle files first, so the card now lists the languages it will fetch
+
 ## [0.1.0-alpha.20] - 2026-12-08
 
 ### Added

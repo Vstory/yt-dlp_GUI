@@ -4,15 +4,22 @@ import { useI18n } from 'vue-i18n'
 import { formatBytes } from '../lib/format'
 import { useTools } from '../composables/useTools'
 import type { MediaInfo, Plan } from '../types'
-import type { YtdlpOptions } from '../lib/options'
+import type { ManagedKey, YtdlpOptions } from '../lib/options'
 
 const props = defineProps<{
   plan: Plan
   media: MediaInfo
   options: YtdlpOptions
   ignoreArchive: boolean
+  /** Temporary arguments are in play, so the grey labels stop naming config keys. */
+  hasTemp: boolean
 }>()
-const emit = defineEmits<{ openConfig: []; changeFormat: [] }>()
+const emit = defineEmits<{
+  openConfig: []
+  changeFormat: []
+  openKey: [key: ManagedKey]
+  editTemp: []
+}>()
 
 const { t } = useI18n()
 const { status } = useTools()
@@ -27,11 +34,31 @@ function sizeOf(id: string | undefined): number | null {
 const ffmpegReady = computed(() => !!status.value?.ffmpeg.found)
 const settingCount = computed(() => Object.keys(props.options).length)
 
+/** One clickable label per config key a row depends on; `-P` and `-o` are two separate rows. */
+interface Param {
+  label: string
+  key: ManagedKey
+}
+const TEMP_KEY = '__temp__' as ManagedKey
+
+function labels(list: Param[]): Param[] {
+  // A temporary argument can change any row, so naming a config key would be a guess: say so once
+  // and let the button open the box that holds them.
+  return props.hasTemp ? [{ label: t('plan.tempParam'), key: TEMP_KEY }] : list
+}
+
+function pick(param: Param) {
+  if (param.key === TEMP_KEY) emit('editTemp')
+  else emit('openKey', param.key)
+}
+
 const videoText = computed(() => {
   const stream = props.plan.video
   if (!stream) return null
+  const format = byId.value.get(stream.formatId)
   const size = formatBytes(sizeOf(stream.formatId))
-  return [stream.resolution, stream.vcodec, size ? t('plan.approxSize', { size }) : '']
+  const fps = format?.fps ? `${Math.round(format.fps)} fps` : ''
+  return [stream.resolution, stream.vcodec, fps, size ? t('plan.approxSize', { size }) : '']
     .filter(Boolean)
     .join(' · ')
 })
@@ -93,18 +120,38 @@ const totalText = computed(() => {
   return parts.join(' · ')
 })
 
-/** The参数 names on the right; they are what the user follows back to the config page. */
-const videoParam = computed(() => (props.plan.video ? `format ${props.plan.video.formatId}` : ''))
-const audioParam = computed(() => (props.plan.audio ? `format ${props.plan.audio.formatId}` : ''))
-const subsParam = computed(() =>
-  ['--write-subs', '--write-auto-subs', '--convert-subs', '--embed-subs']
-    .filter((key) => props.options[key as keyof YtdlpOptions])
-    .join(' '),
+const videoParams = computed<Param[]>(() =>
+  labels(props.plan.video ? [{ label: `format ${props.plan.video.formatId}`, key: '-f' }] : []),
 )
-const extrasParam = computed(() =>
-  ['--write-thumbnail', '--embed-thumbnail', '--write-info-json', '--embed-chapters']
-    .filter((key) => props.options[key as keyof YtdlpOptions])
-    .join(' '),
+const audioParams = computed<Param[]>(() =>
+  labels(props.plan.audio ? [{ label: `format ${props.plan.audio.formatId}`, key: '-f' }] : []),
+)
+const subsParams = computed<Param[]>(() =>
+  labels(
+    (['--write-subs', '--write-auto-subs', '--convert-subs', '--embed-subs'] as ManagedKey[])
+      .filter((key) => props.options[key])
+      .map((key) => ({ label: key, key })),
+  ),
+)
+const pathParams = computed<Param[]>(() =>
+  labels([
+    { label: '-P', key: '-P' },
+    { label: '-o', key: '-o' },
+  ]),
+)
+const extrasParams = computed<Param[]>(() =>
+  labels(
+    (
+      [
+        '--write-thumbnail',
+        '--embed-thumbnail',
+        '--write-info-json',
+        '--embed-chapters',
+      ] as ManagedKey[]
+    )
+      .filter((key) => props.options[key])
+      .map((key) => ({ label: key, key })),
+  ),
 )
 </script>
 
@@ -125,27 +172,47 @@ const extrasParam = computed(() =>
       <template v-if="videoText">
         <dt>{{ t('plan.video') }}</dt>
         <dd>{{ videoText }}</dd>
-        <span class="param">{{ videoParam }}</span>
+        <span class="params">
+          <button v-for="param in videoParams" :key="param.label" class="chip" @click="pick(param)">
+            {{ param.label }}
+          </button>
+        </span>
       </template>
       <template v-if="audioText">
         <dt>{{ t('plan.audio') }}</dt>
         <dd>{{ audioText }}</dd>
-        <span class="param">{{ audioParam }}</span>
+        <span class="params">
+          <button v-for="param in audioParams" :key="param.label" class="chip" @click="pick(param)">
+            {{ param.label }}
+          </button>
+        </span>
       </template>
       <template v-if="!videoText && !audioText">
         <dt>{{ t('plan.video') }}</dt>
         <dd>{{ plan.ext ? t('plan.singleFile', { ext: plan.ext }) : t('plan.noPlan') }}</dd>
-        <span class="param">{{ plan.ext ?? '' }}</span>
+        <span class="params" />
       </template>
       <dt>{{ t('plan.subs') }}</dt>
       <dd>{{ subsText }}</dd>
-      <span class="param">{{ subsParam }}</span>
+      <span class="params">
+        <button v-for="param in subsParams" :key="param.label" class="chip" @click="pick(param)">
+          {{ param.label }}
+        </button>
+      </span>
       <dt>{{ t('plan.path') }}</dt>
       <dd class="path" :title="plan.path ?? ''">{{ plan.path ?? t('plan.noPath') }}</dd>
-      <span class="param">-P · -o</span>
+      <span class="params">
+        <button v-for="param in pathParams" :key="param.label" class="chip" @click="pick(param)">
+          {{ param.label }}
+        </button>
+      </span>
       <dt>{{ t('plan.extras') }}</dt>
       <dd>{{ extrasText }}</dd>
-      <span class="param">{{ extrasParam }}</span>
+      <span class="params">
+        <button v-for="param in extrasParams" :key="param.label" class="chip" @click="pick(param)">
+          {{ param.label }}
+        </button>
+      </span>
     </dl>
 
     <p class="total">{{ t('plan.total') }} {{ totalText }}</p>
@@ -178,7 +245,14 @@ dl {
 dt { color: var(--muted); }
 dd { margin: 0; min-width: 0; }
 dd.path { font-family: ui-monospace, Consolas, monospace; font-size: 11.5px; overflow-wrap: anywhere; }
-.param { color: var(--muted); font-size: 11px; font-family: ui-monospace, Consolas, monospace; white-space: nowrap; }
+.params { display: inline-flex; gap: 4px; flex-wrap: wrap; justify-content: flex-end; }
+/* Every grey label leads somewhere: the config row it came from, or the box that overrode it. */
+.chip {
+  background: transparent; color: var(--muted); border: 1px solid var(--line);
+  border-radius: 999px; padding: 0 7px; cursor: pointer;
+  font-size: 11px; font-family: ui-monospace, Consolas, monospace; white-space: nowrap;
+}
+.chip:hover { border-color: var(--accent); color: var(--text); }
 .total { margin: 0; font-size: 11.5px; color: var(--muted); }
 .ghost {
   background: transparent; color: var(--text); border: 1px solid var(--line);
