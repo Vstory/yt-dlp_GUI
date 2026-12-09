@@ -94,10 +94,16 @@ def label_map():
     return out
 
 
+def literal(text):
+    """vue-i18n reads `@` as a linked message and `|` as a plural, so yt-dlp's example URLs and
+    pipes have to be wrapped in the literal syntax; the panel still shows the bare character."""
+    return text.replace("@", "{'@'}").replace("|", "{'|'}")
+
+
 def build():
     help_text = json.loads(HELP.read_text(encoding="utf-8"))["options"]
     labels = label_map()
-    english = {labels[key]: entry["help"] for key, entry in help_text.items() if key in labels}
+    english = {labels[key]: literal(entry["help"]) for key, entry in help_text.items() if key in labels}
     unknowable = [label for label in labels.values() if label not in ZH]
     unknown_key = [label for label in ZH if label not in labels.values()]
     return english, unknowable, unknown_key
@@ -115,7 +121,7 @@ def main():
     for label in stray_zh:
         print("Chinese text for %s matches no row" % label)
 
-    payload = {"en": english, "zh-CN": {label: ZH[label] for label in english if label in ZH}}
+    payload = {"en": english, "zh-CN": {label: literal(ZH[label]) for label in english if label in ZH}}
 
     if args.check:
         stale = []
