@@ -171,6 +171,7 @@
       "truncate": "cut to 50 characters",
       "date": "a date written as 2009-10-25",
       "fallback": "use this word when the field is empty",
+      "fallbackWord": "keywords",
       "dateOnly": "`>` only works on date fields — on anything else it yields NA"
     }
   },

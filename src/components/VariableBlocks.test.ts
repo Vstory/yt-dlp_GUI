@@ -47,8 +47,6 @@ describe('VariableBlocks', () => {
         )
         expect(chips.length, `${key} drawer "${labels[index]}"`).toBeGreaterThan(0)
       }
-
-      console.log(`[${key}] html=${wrapper.html().slice(0, 500)}`)
     })
   }
 })

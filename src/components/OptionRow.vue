@@ -33,6 +33,17 @@ const check = computed(() => checkOf(props.optionKey))
 const suggestions = computed(() => suggestOf(props.optionKey))
 
 /**
+ * Typing updates only this draft. The value reaches `useConfig` when the field is left, because a
+ * half-typed rate or template would otherwise be written, flagged and rewritten on every keystroke.
+ *
+ * Declared before `useOptionPreview` on purpose: that composable watches its sources immediately,
+ * which reads this ref during setup, so anything below it would still be in its temporal dead zone.
+ */
+const draft = ref(text.value)
+const problem = ref<Problem | null>(null)
+const message = computed(() => (problem.value ? problemText(problem.value) : null))
+
+/**
  * A handful of rows can say what they produce without a real download. All of them are answered by
  * yt-dlp on a sample, never by a second implementation here.
  */
@@ -91,14 +102,6 @@ const placeholder = computed(() => {
 })
 
 const set = computed(() => isSet(props.value))
-
-/**
- * Typing updates only this draft. The value reaches `useConfig` when the field is left, because a
- * half-typed rate or template would otherwise be written, flagged and rewritten on every keystroke.
- */
-const draft = ref(text.value)
-const problem = ref<Problem | null>(null)
-const message = computed(() => (problem.value ? problemText(problem.value) : null))
 
 watch(text, (next) => {
   draft.value = next
