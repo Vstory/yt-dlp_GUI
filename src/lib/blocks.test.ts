@@ -3,6 +3,7 @@ import {
   fieldCategories,
   fieldNames,
   fieldsOf,
+  implicationFor,
   insertAt,
   parseBytes,
   parseProxy,
@@ -146,5 +147,47 @@ describe('reading a value back', () => {
       port: '7890',
     })
     expect(parseProxy('127.0.0.1:1080')).toBeNull()
+  })
+})
+
+describe('what a value means once yt-dlp reads it', () => {
+  it('turns a rate into the bytes per second it really is', () => {
+    expect(implicationFor('-r', '500K')).toEqual({ kind: 'rate', min: 512000 })
+    expect(implicationFor('-r', '4.2M')).toEqual({ kind: 'rate', min: Math.round(4.2 * 1024 ** 2) })
+  })
+
+  it('reads a rate range as a range', () => {
+    expect(implicationFor('-r', '500K-1M')).toEqual({ kind: 'rate', min: 512000, max: 1048576 })
+  })
+
+  it('says nothing about a rate it cannot parse', () => {
+    expect(implicationFor('-r', 'fast')).toBeNull()
+    expect(implicationFor('-r', '500K-fast')).toBeNull()
+  })
+
+  // A plain count is already the whole message; only the word for „no limit" needs spelling out.
+  it('speaks up for an unlimited retry count and stays quiet for a number', () => {
+    expect(implicationFor('-R', 'infinite')).toEqual({ kind: 'retries', value: 'infinite' })
+    expect(implicationFor('-R', '3')).toBeNull()
+  })
+
+  it('takes a proxy apart so the three parts are visible', () => {
+    expect(implicationFor('--proxy', 'socks5h://127.0.0.1:1080')).toEqual({
+      kind: 'proxy',
+      scheme: 'socks5h',
+      host: '127.0.0.1',
+      port: '1080',
+    })
+    expect(implicationFor('--proxy', 'not a proxy')).toBeNull()
+  })
+
+  it('has nothing to say about rows whose value speaks for itself', () => {
+    for (const key of ['-o', '-f', 'formatExpr', '-S', '--sub-langs', '--audio-quality'] as const) {
+      expect(implicationFor(key, '500K'), key).toBeNull()
+    }
+  })
+
+  it('has nothing to say about an empty box', () => {
+    expect(implicationFor('-r', '  ')).toBeNull()
   })
 })

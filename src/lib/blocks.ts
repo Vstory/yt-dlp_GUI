@@ -231,3 +231,41 @@ export function problemsFor(key: ManagedKey | 'formatExpr', value: string): Temp
   if (key === '-P') return templateProblems(value).filter((one) => one.kind === 'unknown-prefix')
   return []
 }
+
+/**
+ * What a value means once yt-dlp has read it — the one thing the box itself does not show.
+ *
+ * `500K` looks like 500,000 and is not: yt-dlp counts 1024 to the K. A proxy string hides three
+ * facts behind one URL. Retry counts hide nothing, so a plain number returns `None` — only the word
+ * `infinite` is worth turning into a sentence.
+ */
+export type Implication =
+  | { kind: 'rate'; min: number; max?: number }
+  | { kind: 'retries'; value: 'infinite' }
+  | { kind: 'proxy'; scheme: string; host: string; port: string }
+
+/** `-r` takes `500K` and also `500K-1M`; splitting on `-` is safe because no part is negative. */
+export function implicationFor(key: ManagedKey | 'formatExpr', value: string): Implication | null {
+  const text = value.trim()
+  if (!text) return null
+
+  if (key === '-r' || key === '--throttled-rate') {
+    const [low = '', high] = text.split('-')
+    const min = parseBytes(low)
+    if (min === null) return null
+    if (high === undefined) return { kind: 'rate', min }
+    const max = parseBytes(high)
+    return max === null ? null : { kind: 'rate', min, max }
+  }
+
+  if (key === '-R' || key === '--fragment-retries' || key === '--file-access-retries') {
+    return parseRetries(text) === 'infinite' ? { kind: 'retries', value: 'infinite' } : null
+  }
+
+  if (key === '--proxy') {
+    const proxy = parseProxy(text)
+    return proxy ? { kind: 'proxy', ...proxy } : null
+  }
+
+  return null
+}

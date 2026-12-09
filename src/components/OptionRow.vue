@@ -3,14 +3,14 @@ import { computed, ref, watch } from 'vue'
 import { useI18n } from 'vue-i18n'
 import OptionPreview from './OptionPreview.vue'
 import VariableBlocks from './VariableBlocks.vue'
-import { insertAt, problemsFor } from '../lib/blocks'
+import { implicationFor, insertAt, problemsFor } from '../lib/blocks'
 import { hasPreview, useOptionPreview } from '../composables/useOptionPreview'
 import { isSet, suggestOf } from '../lib/options'
 import { defaultOf } from '../lib/optionHelp'
 import { settle } from '../lib/draft'
 import { checkOf } from '../lib/validate'
 import { problemText } from '../lib/validateText'
-import type { TemplateProblem } from '../lib/blocks'
+import type { Implication, TemplateProblem } from '../lib/blocks'
 import type { Problem } from '../lib/validate'
 import type { ManagedKey, OptionValue, RowSpec } from '../lib/options'
 
@@ -47,6 +47,31 @@ const {
   computed(() => draft.value),
   previewable,
 )
+
+/**
+ * Rows whose value means more than it says: `500K` is 512000 bytes to yt-dlp, and a proxy string
+ * hides three parts behind one URL. Cheap enough to recompute on every keystroke.
+ */
+const implication = computed(() => implicationFor(props.optionKey, draft.value))
+const implicationText = computed(() => (implication.value ? describe(implication.value) : null))
+
+function describe(one: Implication): string {
+  if (one.kind === 'rate') {
+    const min = thousands(one.min)
+    return one.max === undefined
+      ? t('blocks.rate', { min })
+      : t('blocks.rateRange', { min, max: thousands(one.max) })
+  }
+  if (one.kind === 'retries') return t('blocks.unlimited')
+  return t('blocks.proxyLine', {
+    scheme: one.scheme,
+    where: one.port ? `${one.host}:${one.port}` : one.host,
+  })
+}
+
+function thousands(value: number): string {
+  return new Intl.NumberFormat('en-US').format(value)
+}
 
 /**
  * One paragraph: what yt-dlp says this flag is, plus the sentence the panel needs to add (what an
@@ -261,6 +286,13 @@ function reset() {
       />
 
       <OptionPreview v-if="previewable" :line="preview?.line ?? null" :error="preview?.error ?? null" :busy="previewBusy" />
+      <OptionPreview
+        v-else-if="implicationText"
+        :line="implicationText"
+        :error="null"
+        :busy="false"
+        :label="t('blocks.readAs')"
+      />
 
       <p v-for="warning in warnings" :key="warning" class="warn">{{ warning }}</p>
 

@@ -160,7 +160,12 @@
       "missingType": "A conversion character is missing after {token}; yt-dlp reads the whole thing as plain text."
     },
     "sample": "Sample:",
-    "failed": "yt-dlp says:"
+    "failed": "yt-dlp says:",
+    "readAs": "Reads as:",
+    "rate": "{min} bytes per second (yt-dlp counts 1K as 1024)",
+    "rateRange": "{min}–{max} bytes per second",
+    "unlimited": "No limit on retries",
+    "proxyLine": "{scheme} · {where}"
   },
   "config": {
     "fellBack": "The install folder is not writable — settings are written to {dir}",

@@ -5,16 +5,24 @@
  * It is the sample video's result, not the user's: the settings page has no video of its own, and a
  * made-up name is what makes a template legible. The label says so.
  */
+import { computed } from 'vue'
 import { useI18n } from 'vue-i18n'
 
-defineProps<{ line: string | null; error: string | null; busy: boolean }>()
+const props = defineProps<{
+  line: string | null
+  error: string | null
+  busy: boolean
+  /** "Sample:" is only true of the yt-dlp runs; a value read back locally says so instead. */
+  label?: string
+}>()
 
 const { t } = useI18n()
+const tag = computed(() => props.label ?? t('blocks.sample'))
 </script>
 
 <template>
   <p v-if="line" class="preview" :class="{ waiting: busy }">
-    <span class="tag">{{ t('blocks.sample') }}</span>
+    <span class="tag">{{ tag }}</span>
     <code>{{ line }}</code>
   </p>
   <p v-else-if="error" class="preview bad" :title="error">

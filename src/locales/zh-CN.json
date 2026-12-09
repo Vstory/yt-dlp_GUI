@@ -160,7 +160,12 @@
       "missingType": "{token} 后面缺转换类型字符，yt-dlp 会把整段当纯文本。"
     },
     "sample": "示例：",
-    "failed": "yt-dlp 报错："
+    "failed": "yt-dlp 报错：",
+    "readAs": "换算：",
+    "rate": "每秒 {min} 字节（yt-dlp 把 1K 当 1024）",
+    "rateRange": "每秒 {min}–{max} 字节",
+    "unlimited": "不限次数",
+    "proxyLine": "{scheme} · {where}"
   },
   "config": {
     "fellBack": "安装目录不可写，配置已存放在 {dir}",
