@@ -1,8 +1,10 @@
 <script setup lang="ts">
 import { computed, reactive, ref, watch } from 'vue'
 import { useI18n } from 'vue-i18n'
+import OptionPreview from './OptionPreview.vue'
 import VariableBlocks from './VariableBlocks.vue'
 import { insertAt } from '../lib/blocks'
+import { hasPreview, useOptionPreview } from '../composables/useOptionPreview'
 import { heightDisabled, heights, sponsorCategories } from '../lib/derive'
 import { settle } from '../lib/draft'
 import { checkOf } from '../lib/validate'
@@ -117,6 +119,16 @@ function onDraftInput(field: DraftField, event: Event) {
  */
 const formatExprEl = ref<HTMLInputElement | null>(null)
 const formatCaret = ref<{ start: number; end: number } | null>(null)
+const formatPreviewable = computed(() => props.field === 'formatExpr' && hasPreview('formatExpr'))
+const {
+  result: formatPreview,
+  busy: formatPreviewBusy,
+  flush: flushFormatPreview,
+} = useOptionPreview(
+  computed(() => 'formatExpr'),
+  computed(() => drafts.formatExpr),
+  formatPreviewable,
+)
 
 function rememberFormatCaret() {
   const el = formatExprEl.value
@@ -141,6 +153,7 @@ function insertFormatChip(snippet: string) {
 }
 
 function commitDraft(field: DraftField) {
+  if (field === 'formatExpr') flushFormatPreview()
   const result = settle(CHECKS[field], drafts[field])
   problems[field] = result.problem
   if (result.problem) return
@@ -237,6 +250,11 @@ function toggleCategory(name: string, on: boolean) {
           @blur="commitDraft('formatExpr')"
           @keydown.enter.prevent="commitDraft('formatExpr')"
           @keydown.esc.prevent="revertDraft('formatExpr')"
+        />
+        <OptionPreview
+          :line="formatPreview?.line ?? null"
+          :error="formatPreview?.error ?? null"
+          :busy="formatPreviewBusy"
         />
         <VariableBlocks option-key="formatExpr" @insert="insertFormatChip" />
       </template>

@@ -1,15 +1,39 @@
 {
   "-o": {
-    "prefixes": ["subtitle:", "thumbnail:", "infojson:", "chapter:"]
+    "prefixes": [
+      "subtitle:",
+      "thumbnail:",
+      "infojson:",
+      "chapter:"
+    ]
   },
   "-P": {
     "groups": [
-      { "id": "pathType", "blocks": ["temp:", "subtitle:", "thumbnail:", "infojson:"] }
+      {
+        "id": "pathType",
+        "blocks": [
+          "temp:",
+          "subtitle:",
+          "thumbnail:",
+          "infojson:"
+        ]
+      }
     ]
   },
   "-f": {
     "groups": [
-      { "id": "selector", "blocks": ["bv*", "bv", "ba", "b", "wv*", "w", "wa"] },
+      {
+        "id": "selector",
+        "blocks": [
+          "bv*",
+          "bv",
+          "ba",
+          "b",
+          "wv*",
+          "w",
+          "wa"
+        ]
+      },
       {
         "id": "filter",
         "blocks": [
@@ -22,47 +46,151 @@
           "[fps>30]"
         ]
       },
-      { "id": "join", "blocks": ["+", "/", ","] }
+      {
+        "id": "join",
+        "blocks": [
+          "+",
+          "/",
+          ","
+        ]
+      }
     ]
   },
   "-S": {
     "groups": [
-      { "id": "sortKey", "blocks": ["res", "fps", "vcodec", "acodec", "ext", "br", "tbr", "filesize"] },
-      { "id": "sortValue", "blocks": ["res:1080", "res:720", "vcodec:h264", "vcodec:vp9", "ext:mp4"] },
-      { "id": "sortDir", "blocks": ["+", "-"] }
+      {
+        "id": "sortKey",
+        "blocks": [
+          "res",
+          "fps",
+          "vcodec",
+          "acodec",
+          "ext",
+          "br",
+          "tbr",
+          "filesize"
+        ]
+      },
+      {
+        "id": "sortValue",
+        "blocks": [
+          "res:1080",
+          "res:720",
+          "vcodec:h264",
+          "vcodec:vp9",
+          "ext:mp4"
+        ]
+      },
+      {
+        "id": "sortDir",
+        "blocks": [
+          "+",
+          "-"
+        ]
+      }
     ]
   },
   "--sub-langs": {
     "groups": [
-      { "id": "langCommon", "blocks": ["zh-Hans", "zh-Hant", "en", "ja", "ko"] },
-      { "id": "langWild", "blocks": ["all", "all,-live_chat", "original"] },
-      { "id": "langExclude", "blocks": ["-live_chat", "-danmaku", "-en"] }
-    ]
-  },
-  "--add-headers": {
-    "groups": [
       {
-        "id": "headerName",
-        "blocks": ["User-Agent:", "Referer:", "Cookie:", "Origin:", "Accept-Language:"]
+        "id": "langCommon",
+        "blocks": [
+          "zh-Hans",
+          "zh-Hant",
+          "en",
+          "ja",
+          "ko"
+        ]
+      },
+      {
+        "id": "langWild",
+        "blocks": [
+          "all",
+          "all,-live_chat",
+          "original"
+        ]
+      },
+      {
+        "id": "langExclude",
+        "blocks": [
+          "-live_chat",
+          "-danmaku",
+          "-en"
+        ]
       }
     ]
   },
   "-r": {
-    "groups": [{ "id": "rateSample", "blocks": ["500K", "1M", "5M", "10M"] }]
+    "groups": [
+      {
+        "id": "rateSample",
+        "blocks": [
+          "500K",
+          "1M",
+          "5M",
+          "10M"
+        ]
+      }
+    ]
   },
   "--throttled-rate": {
-    "groups": [{ "id": "rateSample", "blocks": ["100K", "1M"] }]
+    "groups": [
+      {
+        "id": "rateSample",
+        "blocks": [
+          "100K",
+          "1M"
+        ]
+      }
+    ]
   },
   "-R": {
-    "groups": [{ "id": "retryCount", "blocks": ["3", "10", "infinite"] }]
+    "groups": [
+      {
+        "id": "retryCount",
+        "blocks": [
+          "3",
+          "10",
+          "infinite"
+        ]
+      }
+    ]
   },
   "--fragment-retries": {
-    "groups": [{ "id": "retryCount", "blocks": ["3", "10", "infinite"] }]
+    "groups": [
+      {
+        "id": "retryCount",
+        "blocks": [
+          "3",
+          "10",
+          "infinite"
+        ]
+      }
+    ]
   },
   "--file-access-retries": {
-    "groups": [{ "id": "retryCount", "blocks": ["3", "infinite"] }]
+    "groups": [
+      {
+        "id": "retryCount",
+        "blocks": [
+          "3",
+          "infinite"
+        ]
+      }
+    ]
   },
   "--audio-quality": {
-    "groups": [{ "id": "quality", "blocks": ["0", "5", "9", "128K", "192K"] }]
+    "groups": [
+      {
+        "id": "quality",
+        "blocks": [
+          "0",
+          "5",
+          "9",
+          "128K",
+          "192K"
+        ]
+      }
+    ]
   }
 }

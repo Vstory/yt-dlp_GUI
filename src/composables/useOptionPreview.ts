@@ -4,6 +4,16 @@ import { invoke } from '@tauri-apps/api/core'
 /** Long enough that a burst of typing starts one run, short enough to feel tied to the box. */
 const SETTLE_MS = 400
 
+/**
+ * Rows whose value yt-dlp can turn into a result without a download. Kept here so the panel and the
+ * derived `-f` row cannot disagree about which ones those are.
+ */
+const PREVIEWABLE = ['-o', '-P', '-S', '--sub-langs', 'formatExpr']
+
+export function hasPreview(option: string): boolean {
+  return PREVIEWABLE.includes(option)
+}
+
 export interface Preview {
   line: string | null
   error: string | null

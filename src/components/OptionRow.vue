@@ -4,7 +4,7 @@ import { useI18n } from 'vue-i18n'
 import OptionPreview from './OptionPreview.vue'
 import VariableBlocks from './VariableBlocks.vue'
 import { insertAt, problemsFor } from '../lib/blocks'
-import { useOptionPreview } from '../composables/useOptionPreview'
+import { hasPreview, useOptionPreview } from '../composables/useOptionPreview'
 import { isSet, suggestOf } from '../lib/options'
 import { defaultOf } from '../lib/optionHelp'
 import { settle } from '../lib/draft'
@@ -33,11 +33,11 @@ const check = computed(() => checkOf(props.optionKey))
 const suggestions = computed(() => suggestOf(props.optionKey))
 
 /**
- * Two rows can say what they produce without a real download: the output template and the path in
- * front of it. Both are answered by yt-dlp on a sample, never by a second implementation here.
+ * A handful of rows can say what they produce without a real download. All of them are answered by
+ * yt-dlp on a sample, never by a second implementation here.
  */
-const previewKey = computed(() => (props.optionKey === '-o' || props.optionKey === '-P' ? props.optionKey : ''))
-const previewable = computed(() => previewKey.value !== '')
+const previewable = computed(() => hasPreview(props.optionKey))
+const previewKey = computed(() => (previewable.value ? props.optionKey : ''))
 const {
   result: preview,
   busy: previewBusy,
