@@ -6,6 +6,13 @@ This project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0.htm
 
 **English** · [简体中文](CHANGELOG.zh-CN.md)
 
+## [0.1.0-alpha.23] - 2026-12-10
+
+### Fixed
+- fixed the config rows that never showed up: the row's draft was declared below the preview that watches it, so setup threw `Cannot access 'draft' before initialization` and the card rendered nothing below the group headers
+- fixed the `--proxy` description taking the panel with it: vue-i18n reads a bare `@` as a linked message, and yt-dlp's own example URL is full of it — generated help text is now escaped, and a test refuses any message that cannot compile
+- added the missing `fallbackWord` line, so the fallback modifier shows a word instead of its translation key
+
 ## [0.1.0-alpha.22] - 2026-12-09
 
 ### Added

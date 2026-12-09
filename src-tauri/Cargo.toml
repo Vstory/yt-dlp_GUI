@@ -1,6 +1,6 @@
 [package]
 name = "yt-dlp-gui"
-version = "0.1.0-alpha.22"
+version = "0.1.0-alpha.23"
 description = "A thin desktop shell for yt-dlp"
 authors = ["Vstory"]
 license = "AGPL-3.0-only"
