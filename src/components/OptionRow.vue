@@ -1,11 +1,14 @@
 <script setup lang="ts">
 import { computed, ref, watch } from 'vue'
 import { useI18n } from 'vue-i18n'
+import VariableBlocks from './VariableBlocks.vue'
+import { insertAt, problemsFor } from '../lib/blocks'
 import { isSet, suggestOf } from '../lib/options'
 import { defaultOf } from '../lib/optionHelp'
 import { settle } from '../lib/draft'
 import { checkOf } from '../lib/validate'
 import { problemText } from '../lib/validateText'
+import type { TemplateProblem } from '../lib/blocks'
 import type { Problem } from '../lib/validate'
 import type { ManagedKey, OptionValue, RowSpec } from '../lib/options'
 
@@ -63,6 +66,7 @@ function onInput(event: Event) {
   draft.value = (event.target as HTMLInputElement).value
   // The old complaint is about a value that is no longer in the box.
   problem.value = null
+  rememberCaret()
 }
 
 function commit() {
@@ -89,6 +93,55 @@ function applyChip(choice: string) {
   }
   draft.value = choice
   emit('update', choice)
+}
+
+/**
+ * Chips insert, so they need to know where the caret was. Clicking a chip blurs the input, and a
+ * blurred box reports `selectionStart` 0 — remembering the position on every interaction is what
+ * keeps a fragment from landing at the front of the template.
+ */
+const inputEl = ref<HTMLInputElement | null>(null)
+const caret = ref<{ start: number; end: number } | null>(null)
+
+function rememberCaret() {
+  const input = inputEl.value
+  if (input) caret.value = { start: input.selectionStart ?? 0, end: input.selectionEnd ?? 0 }
+}
+
+/**
+ * A template yt-dlp accepts but misreads is worth saying out loud: `%(titel)s` silently becomes `NA`,
+ * `thumnail:` silently becomes part of the filename. It does not block the value — yt-dlp takes it,
+ * and refusing here would be stricter than the tool.
+ */
+const warnings = computed(() => problemsFor(props.optionKey, draft.value).map(warningText))
+
+function warningText(one: TemplateProblem): string {
+  if (one.kind === 'unknown-field') {
+    return one.suggestion
+      ? t('blocks.problem.unknownField', { token: one.token, suggestion: one.suggestion })
+      : t('blocks.problem.unknownFieldNoGuess', { token: one.token })
+  }
+  if (one.kind === 'unknown-prefix') return t('blocks.problem.unknownPrefix', { token: one.token })
+  return t('blocks.problem.missingType', { token: one.token })
+}
+
+/** Insert, not commit. `execCommand` is the only programmatic insert that keeps Ctrl+Z working. */
+function insertChip(snippet: string) {
+  const input = inputEl.value
+  if (!input) return
+  const start = caret.value?.start ?? draft.value.length
+  const end = caret.value?.end ?? start
+  input.focus()
+  input.setSelectionRange(start, end)
+  const inserted = document.execCommand('insertText', false, snippet)
+  if (!inserted) {
+    const next = insertAt(draft.value, start, end, snippet)
+    input.value = next.text
+    input.setSelectionRange(next.caret, next.caret)
+  }
+  draft.value = input.value
+  problem.value = null
+  rememberCaret()
 }
 
 /** Esc abandons the draft: the row goes back to what the conf actually says. */
@@ -151,6 +204,7 @@ function reset() {
 
       <input
         v-else-if="spec.control?.type === 'number'"
+        ref="inputEl"
         type="text"
         inputmode="numeric"
         :class="{ bad: problem }"
@@ -159,6 +213,9 @@ function reset() {
         :aria-label="t(`config.opt.${spec.label}`)"
         :aria-invalid="problem ? 'true' : undefined"
         @input="onInput"
+        @click="rememberCaret"
+        @keyup="rememberCaret"
+        @select="rememberCaret"
         @blur="commit"
         @keydown.enter.prevent="commit"
         @keydown.esc.prevent="revert"
@@ -166,6 +223,7 @@ function reset() {
 
       <input
         v-else
+        ref="inputEl"
         :class="{ bad: problem }"
         :value="draft"
         spellcheck="false"
@@ -173,10 +231,17 @@ function reset() {
         :aria-label="t(`config.opt.${spec.label}`)"
         :aria-invalid="problem ? 'true' : undefined"
         @input="onInput"
+        @click="rememberCaret"
+        @keyup="rememberCaret"
+        @select="rememberCaret"
         @blur="commit"
         @keydown.enter.prevent="commit"
         @keydown.esc.prevent="revert"
       />
+
+      <p v-for="warning in warnings" :key="warning" class="warn">{{ warning }}</p>
+
+      <VariableBlocks v-if="spec.control?.type !== 'switch' && spec.control?.type !== 'select'" :option-key="optionKey" @insert="insertChip" />
 
       <div v-if="suggestions.length" class="chips">
         <button
@@ -264,6 +329,12 @@ function reset() {
    does, the complaint explains why the value was refused. */
 .error {
   margin: 0; font-size: 12px; line-height: 1.45; color: var(--bad);
+  user-select: text;
+}
+/* Yellow, not red: yt-dlp takes this value, it just misreads it. Refusing to write it would be
+   stricter than the tool itself. */
+.warn {
+  margin: 0; font-size: 11.5px; line-height: 1.45; color: var(--warn);
   user-select: text;
 }
 /* A chip row scrolls sideways instead of wrapping: a wrapping row changes the height of the panel

@@ -122,6 +122,44 @@
     "autoFilled": "detected",
     "cancelEdit": "Cancel edit"
   },
+  "blocks": {
+    "note": "These pieces only put what the video already says into the filename. They do not change what gets downloaded — that is the Format & quality group.",
+    "prefix": "File type",
+    "prefixHint": "Applies to this kind of file only; the video needs a line of its own",
+    "categories": {
+      "ident": "Identifiers",
+      "title": "Title",
+      "uploader": "Uploader & channel",
+      "time": "Date & time",
+      "playlist": "Playlist",
+      "media": "Media info (read-only)",
+      "music": "Music",
+      "extra": "Extra",
+      "table": "Tables"
+    },
+    "groups": {
+      "selector": "Selector",
+      "filter": "Filter",
+      "join": "Combine",
+      "sortKey": "Sort key",
+      "sortValue": "Common values",
+      "sortDir": "Direction",
+      "langCommon": "Common languages",
+      "langWild": "Wildcards",
+      "langExclude": "Exclude",
+      "headerName": "Header",
+      "rateSample": "Common values",
+      "retryCount": "Count",
+      "quality": "Quality",
+      "pathType": "Path type"
+    },
+    "problem": {
+      "unknownField": "yt-dlp does not know {token}, so NA goes in the filename. Did you mean {suggestion}?",
+      "unknownFieldNoGuess": "yt-dlp does not know {token}, so NA goes in the filename.",
+      "unknownPrefix": "{token}: is not a file-type prefix, so it becomes part of the filename.",
+      "missingType": "A conversion character is missing after {token}; yt-dlp reads the whole thing as plain text."
+    }
+  },
   "config": {
     "fellBack": "The install folder is not writable — settings are written to {dir}",
     "probe": {

@@ -122,6 +122,44 @@
     "autoFilled": "已自动识别",
     "cancelEdit": "取消编辑"
   },
+  "blocks": {
+    "note": "这些块只把视频已有的信息写进文件名，不会改变下载的画质或格式；要改画质请到「格式与质量」分组。",
+    "prefix": "文件类型",
+    "prefixHint": "只对这一类文件生效，视频要单独写一行",
+    "categories": {
+      "ident": "标识",
+      "title": "标题",
+      "uploader": "UP主与频道",
+      "time": "时间与日期",
+      "playlist": "播放列表",
+      "media": "音视频参数（只取值）",
+      "music": "音乐",
+      "extra": "附加信息",
+      "table": "表格类"
+    },
+    "groups": {
+      "selector": "选择器",
+      "filter": "过滤条件",
+      "join": "组合",
+      "sortKey": "排序键",
+      "sortValue": "常用取值",
+      "sortDir": "方向",
+      "langCommon": "常用语种",
+      "langWild": "通配",
+      "langExclude": "排除",
+      "headerName": "请求头",
+      "rateSample": "常用值",
+      "retryCount": "次数",
+      "quality": "质量",
+      "pathType": "路径类型"
+    },
+    "problem": {
+      "unknownField": "yt-dlp 不认识字段 {token}，这里会变成 NA。要用 {suggestion} 吗？",
+      "unknownFieldNoGuess": "yt-dlp 不认识字段 {token}，这里会变成 NA。",
+      "unknownPrefix": "{token}: 不是文件类型前缀，会被当成文件名的一部分。",
+      "missingType": "{token} 后面缺转换类型字符，yt-dlp 会把整段当纯文本。"
+    }
+  },
   "config": {
     "fellBack": "安装目录不可写，配置已存放在 {dir}",
     "probe": {

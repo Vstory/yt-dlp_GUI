@@ -1,6 +1,8 @@
 <script setup lang="ts">
-import { computed, reactive, watch } from 'vue'
+import { computed, reactive, ref, watch } from 'vue'
 import { useI18n } from 'vue-i18n'
+import VariableBlocks from './VariableBlocks.vue'
+import { insertAt } from '../lib/blocks'
 import { heightDisabled, heights, sponsorCategories } from '../lib/derive'
 import { settle } from '../lib/draft'
 import { checkOf } from '../lib/validate'
@@ -109,6 +111,35 @@ function onDraftInput(field: DraftField, event: Event) {
   problems[field] = null
 }
 
+/**
+ * The `-f` box is the one field here assembled out of pieces rather than typed whole, so it carries
+ * the same caret memory and insert-not-commit behaviour as `OptionRow`'s chips.
+ */
+const formatExprEl = ref<HTMLInputElement | null>(null)
+const formatCaret = ref<{ start: number; end: number } | null>(null)
+
+function rememberFormatCaret() {
+  const el = formatExprEl.value
+  if (el) formatCaret.value = { start: el.selectionStart ?? 0, end: el.selectionEnd ?? 0 }
+}
+
+function insertFormatChip(snippet: string) {
+  const el = formatExprEl.value
+  if (!el) return
+  const start = formatCaret.value?.start ?? drafts.formatExpr.length
+  const end = formatCaret.value?.end ?? start
+  el.focus()
+  el.setSelectionRange(start, end)
+  if (!document.execCommand('insertText', false, snippet)) {
+    const next = insertAt(drafts.formatExpr, start, end, snippet)
+    el.value = next.text
+    el.setSelectionRange(next.caret, next.caret)
+  }
+  drafts.formatExpr = el.value
+  problems.formatExpr = null
+  rememberFormatCaret()
+}
+
 function commitDraft(field: DraftField) {
   const result = settle(CHECKS[field], drafts[field])
   problems[field] = result.problem
@@ -191,18 +222,24 @@ function toggleCategory(name: string, on: boolean) {
         </option>
       </select>
 
-      <input
-        v-else-if="field === 'formatExpr'"
-        :class="{ bad: problems.formatExpr }"
-        :value="drafts.formatExpr"
-        spellcheck="false"
-        placeholder="bv*[height<=1080]+ba/b"
-        :aria-label="t('config.derived.formatExpr')"
-        @input="onDraftInput('formatExpr', $event)"
-        @blur="commitDraft('formatExpr')"
-        @keydown.enter.prevent="commitDraft('formatExpr')"
-        @keydown.esc.prevent="revertDraft('formatExpr')"
-      />
+      <template v-else-if="field === 'formatExpr'">
+        <input
+          ref="formatExprEl"
+          :class="{ bad: problems.formatExpr }"
+          :value="drafts.formatExpr"
+          spellcheck="false"
+          placeholder="bv*[height<=1080]+ba/b"
+          :aria-label="t('config.derived.formatExpr')"
+          @input="onDraftInput('formatExpr', $event)"
+          @click="rememberFormatCaret"
+          @keyup="rememberFormatCaret"
+          @select="rememberFormatCaret"
+          @blur="commitDraft('formatExpr')"
+          @keydown.enter.prevent="commitDraft('formatExpr')"
+          @keydown.esc.prevent="revertDraft('formatExpr')"
+        />
+        <VariableBlocks option-key="formatExpr" @insert="insertFormatChip" />
+      </template>
 
       <template v-else-if="field === 'retry'">
         <select

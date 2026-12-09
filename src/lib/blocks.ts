@@ -221,3 +221,13 @@ export function parseProxy(text: string): ProxyInfo | null {
     return null
   }
 }
+
+/**
+ * Which rows get checked, and for what. `-o` spells fields; `-P` only carries a file-type prefix.
+ * Everything else is plain text and yt-dlp's own parser is the only judge.
+ */
+export function problemsFor(key: ManagedKey | 'formatExpr', value: string): TemplateProblem[] {
+  if (key === '-o') return templateProblems(value)
+  if (key === '-P') return templateProblems(value).filter((one) => one.kind === 'unknown-prefix')
+  return []
+}
