@@ -233,9 +233,26 @@ function inRange(text: string, rule: Rule, shape: RegExp): boolean {
 /**
  * `-P temp:D:\tmp` and `-o thumbnail:%(title)s.png` carry a file-type prefix. Only the types yt-dlp
  * documents are peeled off, so a Windows drive letter is never mistaken for one.
+ *
+ * Shared with `blocks.ts`, which uses the same list to tell a misspelt prefix (`thumnail:`) from a
+ * bare filename: two lists would drift and let through what the other rejects.
  */
-const TYPES =
-  /^(home|temp|subtitle|thumbnail|description|infojson|link|chapter|pl_video|pl_thumbnail|pl_description|pl_infojson):/i
+export const TYPE_PREFIXES = [
+  'home',
+  'temp',
+  'subtitle',
+  'thumbnail',
+  'description',
+  'infojson',
+  'link',
+  'chapter',
+  'pl_video',
+  'pl_thumbnail',
+  'pl_description',
+  'pl_infojson',
+]
+
+const TYPES = new RegExp(`^(${TYPE_PREFIXES.join('|')}):`, 'i')
 
 function stripTypes(text: string): string {
   return text.replace(TYPES, '')

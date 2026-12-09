@@ -1,0 +1,544 @@
+{
+  "count": 132,
+  "categories": [
+    "ident",
+    "title",
+    "uploader",
+    "time",
+    "playlist",
+    "media",
+    "music",
+    "extra",
+    "table"
+  ],
+  "fields": {
+    "id": {
+      "type": "string",
+      "category": "ident"
+    },
+    "display_id": {
+      "type": "string",
+      "category": "ident"
+    },
+    "webpage_url": {
+      "type": "string",
+      "category": "ident"
+    },
+    "webpage_url_basename": {
+      "type": "string",
+      "category": "ident"
+    },
+    "webpage_url_domain": {
+      "type": "string",
+      "category": "ident"
+    },
+    "original_url": {
+      "type": "string",
+      "category": "ident"
+    },
+    "extractor": {
+      "type": "string",
+      "category": "ident"
+    },
+    "extractor_key": {
+      "type": "string",
+      "category": "ident"
+    },
+    "filename": {
+      "type": "string",
+      "category": "ident"
+    },
+    "filepath": {
+      "type": "numeric",
+      "category": "ident"
+    },
+    "urls": {
+      "type": "string",
+      "category": "ident"
+    },
+    "title": {
+      "type": "string",
+      "category": "title"
+    },
+    "fulltitle": {
+      "type": "string",
+      "category": "title"
+    },
+    "alt_title": {
+      "type": "string",
+      "category": "title"
+    },
+    "description": {
+      "type": "string",
+      "category": "title"
+    },
+    "uploader": {
+      "type": "string",
+      "category": "uploader"
+    },
+    "uploader_id": {
+      "type": "string",
+      "category": "uploader"
+    },
+    "uploader_url": {
+      "type": "string",
+      "category": "uploader"
+    },
+    "channel": {
+      "type": "string",
+      "category": "uploader"
+    },
+    "channel_id": {
+      "type": "string",
+      "category": "uploader"
+    },
+    "channel_url": {
+      "type": "string",
+      "category": "uploader"
+    },
+    "channel_follower_count": {
+      "type": "numeric",
+      "category": "uploader"
+    },
+    "channel_is_verified": {
+      "type": "boolean",
+      "category": "uploader"
+    },
+    "creator": {
+      "type": "string",
+      "category": "uploader"
+    },
+    "creators": {
+      "type": "list",
+      "category": "uploader"
+    },
+    "cast": {
+      "type": "list",
+      "category": "uploader"
+    },
+    "upload_date": {
+      "type": "string",
+      "category": "time"
+    },
+    "timestamp": {
+      "type": "numeric",
+      "category": "time"
+    },
+    "release_date": {
+      "type": "string",
+      "category": "time"
+    },
+    "release_timestamp": {
+      "type": "numeric",
+      "category": "time"
+    },
+    "release_year": {
+      "type": "numeric",
+      "category": "time"
+    },
+    "modified_date": {
+      "type": "string",
+      "category": "time"
+    },
+    "modified_timestamp": {
+      "type": "numeric",
+      "category": "time"
+    },
+    "duration": {
+      "type": "numeric",
+      "category": "time"
+    },
+    "duration_string": {
+      "type": "string",
+      "category": "time"
+    },
+    "epoch": {
+      "type": "numeric",
+      "category": "time"
+    },
+    "playlist": {
+      "type": "string",
+      "category": "playlist"
+    },
+    "playlist_id": {
+      "type": "string",
+      "category": "playlist"
+    },
+    "playlist_title": {
+      "type": "string",
+      "category": "playlist"
+    },
+    "playlist_count": {
+      "type": "numeric",
+      "category": "playlist"
+    },
+    "playlist_index": {
+      "type": "numeric",
+      "category": "playlist"
+    },
+    "playlist_autonumber": {
+      "type": "numeric",
+      "category": "playlist"
+    },
+    "playlist_uploader": {
+      "type": "string",
+      "category": "playlist"
+    },
+    "playlist_uploader_id": {
+      "type": "string",
+      "category": "playlist"
+    },
+    "playlist_channel": {
+      "type": "string",
+      "category": "playlist"
+    },
+    "playlist_channel_id": {
+      "type": "string",
+      "category": "playlist"
+    },
+    "playlist_webpage_url": {
+      "type": "string",
+      "category": "playlist"
+    },
+    "n_entries": {
+      "type": "numeric",
+      "category": "playlist"
+    },
+    "autonumber": {
+      "type": "numeric",
+      "category": "playlist"
+    },
+    "video_autonumber": {
+      "type": "numeric",
+      "category": "playlist"
+    },
+    "resolution": {
+      "type": "numeric",
+      "category": "media"
+    },
+    "height": {
+      "type": "numeric",
+      "category": "media"
+    },
+    "width": {
+      "type": "numeric",
+      "category": "media"
+    },
+    "fps": {
+      "type": "numeric",
+      "category": "media"
+    },
+    "vcodec": {
+      "type": "numeric",
+      "category": "media"
+    },
+    "acodec": {
+      "type": "numeric",
+      "category": "media"
+    },
+    "format_id": {
+      "type": "numeric",
+      "category": "media"
+    },
+    "format": {
+      "type": "numeric",
+      "category": "media"
+    },
+    "format_note": {
+      "type": "numeric",
+      "category": "media"
+    },
+    "ext": {
+      "type": "string",
+      "category": "media"
+    },
+    "container": {
+      "type": "numeric",
+      "category": "media"
+    },
+    "dynamic_range": {
+      "type": "numeric",
+      "category": "media"
+    },
+    "aspect_ratio": {
+      "type": "numeric",
+      "category": "media"
+    },
+    "stretched_ratio": {
+      "type": "numeric",
+      "category": "media"
+    },
+    "tbr": {
+      "type": "numeric",
+      "category": "media"
+    },
+    "abr": {
+      "type": "numeric",
+      "category": "media"
+    },
+    "vbr": {
+      "type": "numeric",
+      "category": "media"
+    },
+    "asr": {
+      "type": "numeric",
+      "category": "media"
+    },
+    "audio_channels": {
+      "type": "numeric",
+      "category": "media"
+    },
+    "filesize": {
+      "type": "numeric",
+      "category": "media"
+    },
+    "filesize_approx": {
+      "type": "numeric",
+      "category": "media"
+    },
+    "url": {
+      "type": "numeric",
+      "category": "media"
+    },
+    "protocol": {
+      "type": "numeric",
+      "category": "media"
+    },
+    "language": {
+      "type": "numeric",
+      "category": "media"
+    },
+    "artist": {
+      "type": "string",
+      "category": "music"
+    },
+    "artists": {
+      "type": "list",
+      "category": "music"
+    },
+    "album": {
+      "type": "string",
+      "category": "music"
+    },
+    "album_type": {
+      "type": "string",
+      "category": "music"
+    },
+    "album_artist": {
+      "type": "string",
+      "category": "music"
+    },
+    "album_artists": {
+      "type": "list",
+      "category": "music"
+    },
+    "track": {
+      "type": "string",
+      "category": "music"
+    },
+    "track_number": {
+      "type": "numeric",
+      "category": "music"
+    },
+    "track_id": {
+      "type": "string",
+      "category": "music"
+    },
+    "disc_number": {
+      "type": "numeric",
+      "category": "music"
+    },
+    "genre": {
+      "type": "string",
+      "category": "music"
+    },
+    "genres": {
+      "type": "list",
+      "category": "music"
+    },
+    "composer": {
+      "type": "string",
+      "category": "music"
+    },
+    "composers": {
+      "type": "list",
+      "category": "music"
+    },
+    "categories": {
+      "type": "list",
+      "category": "extra"
+    },
+    "category": {
+      "type": "string",
+      "category": "extra"
+    },
+    "tags": {
+      "type": "list",
+      "category": "extra"
+    },
+    "chapter": {
+      "type": "string",
+      "category": "extra"
+    },
+    "chapter_number": {
+      "type": "numeric",
+      "category": "extra"
+    },
+    "chapter_id": {
+      "type": "string",
+      "category": "extra"
+    },
+    "location": {
+      "type": "string",
+      "category": "extra"
+    },
+    "license": {
+      "type": "string",
+      "category": "extra"
+    },
+    "age_limit": {
+      "type": "numeric",
+      "category": "extra"
+    },
+    "live_status": {
+      "type": "string",
+      "category": "extra"
+    },
+    "is_live": {
+      "type": "boolean",
+      "category": "extra"
+    },
+    "was_live": {
+      "type": "boolean",
+      "category": "extra"
+    },
+    "playable_in_embed": {
+      "type": "string",
+      "category": "extra"
+    },
+    "availability": {
+      "type": "string",
+      "category": "extra"
+    },
+    "media_type": {
+      "type": "string",
+      "category": "extra"
+    },
+    "start_time": {
+      "type": "numeric",
+      "category": "extra"
+    },
+    "end_time": {
+      "type": "numeric",
+      "category": "extra"
+    },
+    "view_count": {
+      "type": "numeric",
+      "category": "extra"
+    },
+    "concurrent_view_count": {
+      "type": "numeric",
+      "category": "extra"
+    },
+    "like_count": {
+      "type": "numeric",
+      "category": "extra"
+    },
+    "dislike_count": {
+      "type": "numeric",
+      "category": "extra"
+    },
+    "repost_count": {
+      "type": "numeric",
+      "category": "extra"
+    },
+    "average_rating": {
+      "type": "numeric",
+      "category": "extra"
+    },
+    "comment_count": {
+      "type": "numeric",
+      "category": "extra"
+    },
+    "save_count": {
+      "type": "numeric",
+      "category": "extra"
+    },
+    "series": {
+      "type": "string",
+      "category": "extra"
+    },
+    "series_id": {
+      "type": "string",
+      "category": "extra"
+    },
+    "season": {
+      "type": "string",
+      "category": "extra"
+    },
+    "season_number": {
+      "type": "numeric",
+      "category": "extra"
+    },
+    "season_id": {
+      "type": "string",
+      "category": "extra"
+    },
+    "episode": {
+      "type": "string",
+      "category": "extra"
+    },
+    "episode_number": {
+      "type": "numeric",
+      "category": "extra"
+    },
+    "episode_id": {
+      "type": "string",
+      "category": "extra"
+    },
+    "section_title": {
+      "type": "string",
+      "category": "extra"
+    },
+    "section_number": {
+      "type": "numeric",
+      "category": "extra"
+    },
+    "section_start": {
+      "type": "numeric",
+      "category": "extra"
+    },
+    "section_end": {
+      "type": "numeric",
+      "category": "extra"
+    },
+    "category_names": {
+      "type": "list",
+      "category": "extra"
+    },
+    "name": {
+      "type": "string",
+      "category": "extra"
+    },
+    "type": {
+      "type": "string",
+      "category": "extra"
+    },
+    "formats_table": {
+      "type": "table",
+      "category": "table"
+    },
+    "thumbnails_table": {
+      "type": "table",
+      "category": "table"
+    },
+    "subtitles_table": {
+      "type": "table",
+      "category": "table"
+    },
+    "automatic_captions_table": {
+      "type": "table",
+      "category": "table"
+    }
+  }
+}
