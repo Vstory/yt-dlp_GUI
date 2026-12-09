@@ -6,6 +6,19 @@ This project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0.htm
 
 **English** · [简体中文](CHANGELOG.zh-CN.md)
 
+## [0.1.0-alpha.22] - 2026-12-09
+
+### Added
+- added the pieces a template is made of, under the four rows that take free syntax (`-o`, `-P`, `-S`, `--sub-langs`): 132 fields in nine categories, clicked into the cursor instead of typed by hand — `%(title)s`, `%(upload_date)s`, `%(playlist_index)02d`
+- added a preview under those rows: yt-dlp runs the value against a sample video shipped with the app and prints the name it would really produce, so `%(title)s.%(ext)s` shows `示例视频标题 [dQw4w9WgXcQ].webm` rather than being taken on faith
+- added the same preview for the format expression, the sort order and the subtitle filter: which streams `-S` picked, which languages `--sub-langs` matched
+- added a reading for `-r`, `-R` and `--proxy`: `500K` is 512,000 bytes per second to yt-dlp, and `socks5h://127.0.0.1:1080` reads as `socks5h · 127.0.0.1:1080`
+- added the three template modifiers as a note on the `-o` panel: truncation `.50s`, dating `>%Y-%m-%d`, fallback `|unknown` — with the warning that `>` yields NA on any field that is not a date
+
+### Changed
+- changed a misspelt field from a silently wrong filename into a red note under the row: unknown field names and missing type letters are named where they are typed
+- changed the previews to be cached on disk in `Data/Cache/preview-cache.json`, keyed by yt-dlp version, so reopening the config page — or restarting the app — no longer re-runs yt-dlp for a value that has not changed
+
 ## [0.1.0-alpha.21] - 2026-12-09
 
 ### Added
