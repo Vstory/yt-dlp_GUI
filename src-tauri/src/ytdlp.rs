@@ -419,7 +419,7 @@ fn candidates(name: &str) -> Vec<String> {
     }
 }
 
-fn version_of(exe: &Path, args: &[&str]) -> Option<String> {
+pub(crate) fn version_of(exe: &Path, args: &[&str]) -> Option<String> {
     let mut cmd = Command::new(exe);
     cmd.args(args);
     hide_window(&mut cmd);
