@@ -171,6 +171,7 @@
       "truncate": "截断到 50 个字",
       "date": "日期写成 2009-10-25",
       "fallback": "字段为空时用这个词代替",
+      "fallbackWord": "关键词",
       "dateOnly": "`>` 只能用在日期类字段上，用在别的字段会变成 NA"
     }
   },
@@ -272,7 +273,7 @@
       "mergeOutputFormat": "合并音视频时可用的容器，用 / 分隔，例如 \"mp4/mkv\"。不需要合并时忽略。当前支持：avi、flv、mkv、mov、mp4、webm。",
       "noMtime": "不用 Last-modified 头设置文件修改时间（默认）。",
       "noOverwrites": "不覆盖任何已存在的文件。",
-      "proxy": "走指定的 HTTP/HTTPS/SOCKS 代理。SOCKS 代理要写对协议头，例如 socks5://user:pass@127.0.0.1:1080/。传空字符串（--proxy \"\"）表示直连。",
+      "proxy": "走指定的 HTTP/HTTPS/SOCKS 代理。SOCKS 代理要写对协议头，例如 socks5://user:pass{'@'}127.0.0.1:1080/。传空字符串（--proxy \"\"）表示直连。",
       "remoteComponents": "允许 yt-dlp 必要时从网上获取的远程组件。用官方可执行文件、或装了足够新版本的 yt-dlp-ejs 时不需要本项。可多次使用以允许多个组件。支持的取值：ejs:npm（来自 npm 的外部 JS 组件）、ejs:github（来自 yt-dlp-ejs GitHub 的外部 JS 组件）。默认不允许任何远程组件。",
       "remuxVideo": "必要时把视频重封装进别的容器（当前支持：avi、flv、gif、mkv、mov、mp4、webm，以及 aac、aiff、alac、flac、m4a、mka、mp3、ogg、opus、vorbis、wav）。目标容器不支持该编码时会失败。可以写多条规则，例如 \"aac>m4a/mov>mp4/mkv\" 表示 aac 转 m4a、mov 转 mp4、其余转 mkv。",
       "retrySleep": "重试之间的等待秒数，可在前面加适用类型（http（默认）、fragment、file_access、extractor）。可写数字、linear=START[:END[:STEP=1]] 或 exp=START[:END[:BASE=2]]。可多次使用，分别为不同类型设置，例如 --retry-sleep linear=1::2 --retry-sleep fragment:exp=1:20。",
