@@ -1,8 +1,10 @@
 <script setup lang="ts">
 import { computed, ref, watch } from 'vue'
 import { useI18n } from 'vue-i18n'
+import OptionPreview from './OptionPreview.vue'
 import VariableBlocks from './VariableBlocks.vue'
 import { insertAt, problemsFor } from '../lib/blocks'
+import { useOptionPreview } from '../composables/useOptionPreview'
 import { isSet, suggestOf } from '../lib/options'
 import { defaultOf } from '../lib/optionHelp'
 import { settle } from '../lib/draft'
@@ -29,6 +31,22 @@ const shortName = computed(() => (props.spec.alias ? props.optionKey : null))
 const check = computed(() => checkOf(props.optionKey))
 
 const suggestions = computed(() => suggestOf(props.optionKey))
+
+/**
+ * Two rows can say what they produce without a real download: the output template and the path in
+ * front of it. Both are answered by yt-dlp on a sample, never by a second implementation here.
+ */
+const previewKey = computed(() => (props.optionKey === '-o' || props.optionKey === '-P' ? props.optionKey : ''))
+const previewable = computed(() => previewKey.value !== '')
+const {
+  result: preview,
+  busy: previewBusy,
+  flush: flushPreview,
+} = useOptionPreview(
+  previewKey,
+  computed(() => draft.value),
+  previewable,
+)
 
 /**
  * One paragraph: what yt-dlp says this flag is, plus the sentence the panel needs to add (what an
@@ -72,6 +90,9 @@ function onInput(event: Event) {
 function commit() {
   const result = settle(check.value, draft.value)
   problem.value = result.problem
+  // Left the box, so the preview should not keep waiting out a timer for a value that is no longer
+  // being typed.
+  flushPreview()
   if (result.problem) return
   draft.value = result.emit ?? ''
   emit('update', result.emit)
@@ -238,6 +259,8 @@ function reset() {
         @keydown.enter.prevent="commit"
         @keydown.esc.prevent="revert"
       />
+
+      <OptionPreview v-if="previewable" :line="preview?.line ?? null" :error="preview?.error ?? null" :busy="previewBusy" />
 
       <p v-for="warning in warnings" :key="warning" class="warn">{{ warning }}</p>
 

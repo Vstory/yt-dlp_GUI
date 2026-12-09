@@ -2,6 +2,7 @@ pub mod config;
 pub mod cookies;
 pub mod logging;
 pub mod plan;
+pub mod preview;
 pub mod proctree;
 pub mod tasks;
 pub mod ytdlp;
@@ -138,6 +139,7 @@ pub fn run() {
             cookies::cookies_import,
             cookies::cookies_delete,
             cookies::open_cookies_dir,
+            preview::preview_option,
             tasks::start_download,
             tasks::cancel
         ])

@@ -158,7 +158,9 @@
       "unknownFieldNoGuess": "yt-dlp does not know {token}, so NA goes in the filename.",
       "unknownPrefix": "{token}: is not a file-type prefix, so it becomes part of the filename.",
       "missingType": "A conversion character is missing after {token}; yt-dlp reads the whole thing as plain text."
-    }
+    },
+    "sample": "Sample:",
+    "failed": "yt-dlp says:"
   },
   "config": {
     "fellBack": "The install folder is not writable — settings are written to {dir}",

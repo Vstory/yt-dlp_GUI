@@ -1,0 +1,98 @@
+{
+  "id": "dQw4w9WgXcQ",
+  "display_id": "dQw4w9WgXcQ",
+  "title": "示例视频标题",
+  "fulltitle": "示例视频标题",
+  "ext": "mp4",
+  "description": "A fixed sample, used only to show what a template produces on the settings page.",
+  "uploader": "Some Channel",
+  "uploader_id": "@somechannel",
+  "channel": "Some Channel",
+  "channel_id": "UC0000000000000000000000",
+  "upload_date": "20091025",
+  "timestamp": 1256428800,
+  "duration": 212,
+  "view_count": 1234567,
+  "like_count": 89012,
+  "age_limit": 0,
+  "live_status": "not_live",
+  "playlist": "示例播放列表",
+  "playlist_id": "PL0000000000000000000000",
+  "playlist_title": "示例播放列表",
+  "playlist_index": 3,
+  "n_entries": 12,
+  "extractor": "generic",
+  "extractor_key": "Generic",
+  "webpage_url": "https://example.com/watch?v=dQw4w9WgXcQ",
+  "original_url": "https://example.com/watch?v=dQw4w9WgXcQ",
+  "_type": "video",
+  "formats": [
+    {
+      "format_id": "137",
+      "ext": "mp4",
+      "vcodec": "avc1.640028",
+      "acodec": "none",
+      "width": 1920,
+      "height": 1080,
+      "fps": 30,
+      "tbr": 4500,
+      "resolution": "1920x1080",
+      "protocol": "https",
+      "url": "https://example.com/v/137.mp4"
+    },
+    {
+      "format_id": "248",
+      "ext": "webm",
+      "vcodec": "vp9",
+      "acodec": "none",
+      "width": 1920,
+      "height": 1080,
+      "fps": 30,
+      "tbr": 3200,
+      "resolution": "1920x1080",
+      "protocol": "https",
+      "url": "https://example.com/v/248.webm"
+    },
+    {
+      "format_id": "136",
+      "ext": "mp4",
+      "vcodec": "avc1.4d401f",
+      "acodec": "none",
+      "width": 1280,
+      "height": 720,
+      "fps": 30,
+      "tbr": 2200,
+      "resolution": "1280x720",
+      "protocol": "https",
+      "url": "https://example.com/v/136.mp4"
+    },
+    {
+      "format_id": "140",
+      "ext": "m4a",
+      "vcodec": "none",
+      "acodec": "mp4a.40.2",
+      "tbr": 128,
+      "abr": 128,
+      "protocol": "https",
+      "url": "https://example.com/a/140.m4a"
+    },
+    {
+      "format_id": "251",
+      "ext": "webm",
+      "vcodec": "none",
+      "acodec": "opus",
+      "tbr": 160,
+      "abr": 160,
+      "protocol": "https",
+      "url": "https://example.com/a/251.webm"
+    }
+  ],
+  "subtitles": {
+    "zh-Hans": [{ "ext": "vtt", "url": "https://example.com/sub/zh-Hans.vtt" }],
+    "en": [{ "ext": "vtt", "url": "https://example.com/sub/en.vtt" }]
+  },
+  "automatic_captions": {
+    "en": [{ "ext": "vtt", "url": "https://example.com/sub/en-auto.vtt" }],
+    "ja": [{ "ext": "vtt", "url": "https://example.com/sub/ja-auto.vtt" }]
+  }
+}
